@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useGame } from './game'
-import { getSocket } from './socket'
+import { emitAck, getSocket } from './socket'
 import { VoiceMesh, type PeerState } from './voice'
 
 type Voice = {
@@ -24,7 +24,7 @@ export const useVoice = () => useContext(Ctx)
 const supported = typeof RTCPeerConnection !== 'undefined' && !!navigator.mediaDevices?.getUserMedia
 
 export function VoiceProvider({ children }: { children: ReactNode }) {
-  const { state, send, setError } = useGame()
+  const { state, setError } = useGame()
   const [micOn, setMicOn] = useState(false)
   const [speaking, setSpeaking] = useState<Set<string>>(new Set())
   const [peerState, setPeerState] = useState<Record<string, PeerState>>({})
@@ -60,6 +60,18 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
     }
   }, [selfId])
 
+  // Idempotent state assertion: never toast (the throttle rejection is not a real
+  // error), retry once past the 250ms server throttle window. Safe because
+  // voice:mic is idempotent and the guard re-checks mesh.current.micOn before
+  // re-sending, so a user who toggled again in the meantime isn't reasserted stale.
+  const assertMic = (on: boolean) => {
+    void emitAck('voice:mic', { on }).catch(() => {
+      window.setTimeout(() => {
+        if (mesh.current && mesh.current.micOn === on) void emitAck('voice:mic', { on }).catch(() => {})
+      }, 400)
+    })
+  }
+
   // peer list + receiver-side spectator muting follow the snapshot
   useEffect(() => {
     const m = mesh.current
@@ -75,7 +87,7 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
     const m = mesh.current
     const me = state?.players.find((p) => p.id === state.you.id)
     if (!m || !me) return
-    if (me.micOn !== m.micOn) void send('voice:mic', { on: m.micOn }).catch(() => {})
+    if (me.micOn !== m.micOn) assertMic(m.micOn)
   }, [state?.players, state?.you.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // eliminated players stop transmitting immediately
@@ -84,7 +96,7 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
     if (alive === false && mesh.current?.micOn) {
       mesh.current.disableMic()
       setMicOn(false)
-      void send('voice:mic', { on: false }).catch(() => {})
+      assertMic(false)
       setError('Bạn đã bị loại — mic đã tắt')
     }
   }, [alive]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -95,7 +107,7 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
     if (m.micOn) {
       m.disableMic()
       setMicOn(false)
-      void send('voice:mic', { on: false }).catch(() => {})
+      assertMic(false)
       return
     }
     if (state?.you.alive === false) {
@@ -110,10 +122,7 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
           return
         }
         setMicOn(true)
-        void send('voice:mic', { on: true }).catch(() => {
-          m.disableMic()
-          setMicOn(false)
-        })
+        assertMic(true)
       },
       () => setError('Không truy cập được mic'),
     )
