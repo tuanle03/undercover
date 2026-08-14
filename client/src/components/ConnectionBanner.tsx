@@ -1,8 +1,10 @@
 import { useEffect } from 'react'
 import { useGame } from '../game'
+import { useT } from '../i18n'
 
 export default function ConnectionBanner() {
   const { connected, error, setError, state } = useGame()
+  const { t, tErr } = useT()
 
   useEffect(() => {
     if (!error) return
@@ -12,8 +14,8 @@ export default function ConnectionBanner() {
 
   return (
     <>
-      {!connected && state && <div className="banner">Đang kết nối lại… 📡</div>}
-      {error && <div className="banner error">{error}</div>}
+      {!connected && state && <div className="banner">{t('reconnecting')}</div>}
+      {error && <div className="banner error">{tErr(error)}</div>}
     </>
   )
 }

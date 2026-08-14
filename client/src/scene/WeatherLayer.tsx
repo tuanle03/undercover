@@ -1,15 +1,6 @@
 import { useMemo } from 'react'
 import type { WeatherTheme } from '../../../shared/types'
 
-export const WEATHER_LABEL: Record<WeatherTheme | 'random', string> = {
-  random: '🎲 Ngẫu nhiên',
-  sunny: '☀️ Nắng',
-  rain: '🌧 Mưa',
-  snow: '❄️ Tuyết',
-  night: '🌙 Đêm',
-  fog: '🌫 Sương mù',
-}
-
 const PARTICLE_COUNT = 50
 
 export default function WeatherLayer({ theme }: { theme?: WeatherTheme }) {

@@ -1,16 +1,18 @@
 import { useEffect } from 'react'
 import confetti from 'canvas-confetti'
-import { AVATARS, useGame } from '../game'
+import { useGame } from '../game'
+import { useT } from '../i18n'
+import { AgentFace } from '../scene/AgentSvg'
 
-const WIN_BANNER = {
-  civilian: { text: 'DÂN THƯỜNG THẮNG! 🎉', color: 'var(--good)' },
-  undercover: { text: 'UNDERCOVER THẮNG! 🔪', color: 'var(--accent)' },
-  mrwhite: { text: 'MR. WHITE THẮNG! 🎭', color: 'var(--mrwhite)' },
+const WIN_COLOR = {
+  civilian: 'var(--good)',
+  undercover: 'var(--accent)',
+  mrwhite: 'var(--mrwhite)',
 } as const
-const ROLE_LABEL = { civilian: '🧑‍🌾 Dân thường', undercover: '🕵️ Undercover', mrwhite: '🎭 Mr. White' } as const
 
 export default function GameOver() {
   const { state, send } = useGame()
+  const { t } = useT()
   const winner = state?.winner
 
   useEffect(() => {
@@ -18,30 +20,29 @@ export default function GameOver() {
   }, [winner])
 
   if (!state || !winner || !state.revealAll) return null
-  const banner = WIN_BANNER[winner]
   const name = (id: string) => state.players.find((p) => p.id === id)
   return (
     <div className="gameover">
-      <h1 style={{ color: banner.color, textAlign: 'center' }}>{banner.text}</h1>
+      <h1 style={{ color: WIN_COLOR[winner], textAlign: 'center' }}>{t(`win_${winner}`)}</h1>
       <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         {state.revealAll.map((r) => {
           const p = name(r.playerId)
           return (
             <div key={r.playerId} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <span className="avatar" style={{ width: 36, height: 36, fontSize: 20 }}>
-                {p ? AVATARS[p.avatarIdx] : '❔'}
+              <span className="avatar" style={{ width: 36, height: 36 }}>
+                {p ? <AgentFace idx={p.avatarIdx} size={32} /> : '❔'}
               </span>
               <span style={{ flex: 1 }}>{p?.nickname ?? '?'}</span>
-              <span>{ROLE_LABEL[r.role]}</span>
+              <span>{t(`role_${r.role}`)}</span>
               <span className="muted">{r.word ?? '—'}</span>
             </div>
           )
         })}
       </div>
       {state.you.isHost ? (
-        <button className="btn btn-primary" onClick={() => void send('game:playAgain')}>Chơi lại 🔄</button>
+        <button className="btn btn-primary" onClick={() => void send('game:playAgain')}>{t('play_again')}</button>
       ) : (
-        <p className="muted" style={{ textAlign: 'center' }}>Chờ host bắt đầu ván mới…</p>
+        <p className="muted" style={{ textAlign: 'center' }}>{t('wait_host_replay')}</p>
       )}
     </div>
   )

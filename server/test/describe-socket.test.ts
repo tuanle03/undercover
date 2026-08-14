@@ -76,7 +76,7 @@ describe('describe:submit over sockets', () => {
     const wrong = all.find((p) => p.id !== currentId)!
     const wrongAck = await emit(wrong.socket, 'describe:submit', { text: 'chen ngang' })
     expect(wrongAck.ok).toBe(false)
-    expect(wrongAck.error).toMatch(/lượt/)
+    expect(wrongAck.error).toBe('NOT_YOUR_TURN')
     expect(rooms.get(created.code)!.turnIndex).toBe(0)
 
     const right = all.find((p) => p.id === currentId)!

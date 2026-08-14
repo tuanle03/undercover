@@ -3,7 +3,7 @@ import { createServer } from 'node:http'
 import { fileURLToPath } from 'node:url'
 import { Server, type Socket } from 'socket.io'
 import { Room } from './room'
-import { THROW_ITEMS } from '../../shared/types'
+import { REACTION_EMOJI, THROW_ITEMS } from '../../shared/types'
 
 type Ctx = { playerId?: string; room?: Room }
 type AckFn = (res: { ok: boolean; error?: string; [k: string]: unknown }) => void
@@ -103,7 +103,7 @@ export function createApp() {
         room.reconnect(auth.playerId)
         socket.emit('chat:history', room.chat.slice(-50))
       } else {
-        socket.emit('room:closed', { reason: 'Phiên chơi đã hết hạn' })
+        socket.emit('room:closed', { reason: 'SESSION_EXPIRED' })
       }
     }
 
@@ -111,12 +111,12 @@ export function createApp() {
       (fn: (room: Room, playerId: string, payload: any) => string | null | void) =>
       (payload: unknown, ack?: AckFn) => {
         if (typeof ack !== 'function') return
-        if (!ctx.room || !ctx.playerId) return ack({ ok: false, error: 'Chưa vào phòng' })
+        if (!ctx.room || !ctx.playerId) return ack({ ok: false, error: 'NOT_JOINED' })
         try {
           const err = fn(ctx.room, ctx.playerId, payload ?? {})
           ack(err ? { ok: false, error: err } : { ok: true })
         } catch {
-          ack({ ok: false, error: 'Lỗi máy chủ' })
+          ack({ ok: false, error: 'SERVER_ERROR' })
         }
       }
 
@@ -124,11 +124,11 @@ export function createApp() {
       key: string,
       ms: number,
       fn: (room: Room, playerId: string, payload: any) => string | null | void,
-    ) => guard((room, id, p) => (throttled(key, ms) ? 'Chậm lại chút 😅' : fn(room, id, p)))
+    ) => guard((room, id, p) => (throttled(key, ms) ? 'RATE_LIMIT' : fn(room, id, p)))
 
     socket.on('room:create', (payload: any, ack?: AckFn) => {
       if (typeof ack !== 'function') return
-      if (ctx.room) return ack({ ok: false, error: 'Đang ở trong phòng khác' })
+      if (ctx.room) return ack({ ok: false, error: 'ALREADY_IN_ROOM' })
       const room = new Room(genCode(), send)
       const r = room.addPlayer(String(payload?.nickname ?? ''), Number(payload?.avatarIdx))
       if ('error' in r) return ack({ ok: false, error: r.error })
@@ -140,9 +140,9 @@ export function createApp() {
 
     socket.on('room:join', (payload: any, ack?: AckFn) => {
       if (typeof ack !== 'function') return
-      if (ctx.room) return ack({ ok: false, error: 'Đang ở trong phòng khác' })
+      if (ctx.room) return ack({ ok: false, error: 'ALREADY_IN_ROOM' })
       const room = rooms.get(String(payload?.code ?? '').toUpperCase())
-      if (!room) return ack({ ok: false, error: 'Phòng không tồn tại' })
+      if (!room) return ack({ ok: false, error: 'ROOM_NOT_FOUND' })
       const r = room.addPlayer(String(payload?.nickname ?? ''), Number(payload?.avatarIdx))
       if ('error' in r) return ack({ ok: false, error: r.error })
       bind(r.id, room)
@@ -183,13 +183,13 @@ export function createApp() {
     socket.on('game:playAgain', guard((room, id) => room.playAgain(id)))
 
     socket.on('throw:item', guard((room, id, p) => {
-      if (!room.players.has(id)) return 'Không ở trong phòng'
-      if (throttled('throw:item:any', 250)) return 'Chậm lại chút 😅'
-      if (room.phase === 'lobby') return 'Game chưa bắt đầu'
+      if (!room.players.has(id)) return 'NOT_IN_ROOM'
+      if (throttled('throw:item:any', 250)) return 'RATE_LIMIT'
+      if (room.phase === 'lobby') return 'GAME_NOT_STARTED'
       const target = room.players.get(String(p.targetId ?? ''))
-      if (!target || target.id === id) return 'Mục tiêu không hợp lệ'
-      if (!(THROW_ITEMS as readonly string[]).includes(p.item)) return 'Đồ ném không hợp lệ'
-      if (throttled('throw:item', 3000)) return 'Từ từ thôi 😅'
+      if (!target || target.id === id) return 'INVALID_TARGET'
+      if (!(THROW_ITEMS as readonly string[]).includes(p.item)) return 'INVALID_ITEM'
+      if (throttled('throw:item', 3000)) return 'RATE_LIMIT'
       for (const pl of room.players.values()) {
         if (pl.connected) send(pl.id, 'throw:event', { fromId: id, targetId: target.id, item: p.item })
       }
@@ -213,10 +213,32 @@ export function createApp() {
 
     socket.on('chat:send', guard((room, id, p) => {
       const now = Date.now()
-      if (now - lastChat < CHAT_RATE_MS) return 'Chậm lại chút 😅'
+      if (now - lastChat < CHAT_RATE_MS) return 'RATE_LIMIT'
       const err = room.addChat(id, String(p.text ?? ''))
       if (!err) lastChat = now
       return err
+    }))
+
+    socket.on(
+      'thread:set',
+      throttledGuard('thread:set', 300, (room, id, p) =>
+        room.setThread(id, p.target == null ? null : String(p.target)),
+      ),
+    )
+
+    socket.on('chat:react', guard((room, id, p) => {
+      if (throttled('chat:react', 400)) return 'RATE_LIMIT'
+      if (!(REACTION_EMOJI as readonly string[]).includes(p.emoji)) return 'INVALID_ITEM'
+      const r = room.react(id, String(p.messageId ?? ''), p.emoji)
+      if ('error' in r) return r.error
+      // 🍅 is a throwable in disguise: arc a tomato at the message author.
+      const author = room.players.get(r.msg.playerId)
+      if (r.on && p.emoji === '🍅' && author && author.id !== id && !throttled('throw:item', 3000)) {
+        for (const pl of room.players.values()) {
+          if (pl.connected) send(pl.id, 'throw:event', { fromId: id, targetId: author.id, item: 'tomato' })
+        }
+      }
+      return null
     }))
 
     socket.on('chat:typing', () => {

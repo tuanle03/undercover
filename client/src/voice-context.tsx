@@ -108,7 +108,7 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
       mesh.current.disableMic()
       setMicOn(false)
       assertMic(false)
-      if (alive === false) setError('Bạn đã bị loại — mic đã tắt')
+      if (alive === false) setError('MIC_DISABLED_DEAD')
     }
   }, [alive, micLocked]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -122,7 +122,7 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
       return
     }
     if (state?.you.alive === false) {
-      setError('Bạn đã bị loại — chỉ nghe')
+      setError('MIC_SPECTATOR')
       return
     }
     m.enableMic().then(
@@ -135,7 +135,7 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
         setMicOn(true)
         assertMic(true)
       },
-      () => setError('Không truy cập được mic'),
+      () => setError('MIC_ACCESS'),
     )
   }
 

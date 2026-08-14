@@ -11,24 +11,29 @@ import DialogueBar from '../components/DialogueBar'
 import ResultModal from '../components/ResultModal'
 import MrWhiteGuess from '../components/MrWhiteGuess'
 import GameOver from '../components/GameOver'
+import EvidenceBoard from '../components/EvidenceBoard'
 import { useVoice } from '../voice-context'
+import { useT } from '../i18n'
 
-export const PHASE_LABEL: Record<Phase, string> = {
+export const PHASE_LABEL_KEY: Record<Phase, string> = {
   lobby: '',
-  reveal: 'NHẬN TỪ 🃏',
-  describing: 'MÔ TẢ TỪ ✍️',
-  discussion: 'THẢO LUẬN 💬',
-  voting: 'VOTE! 🗳️',
-  result: 'KẾT QUẢ 📣',
-  mrwhite_guess: 'MR. WHITE ĐOÁN TỪ 🎭',
-  game_over: 'KẾT THÚC 🏁',
+  reveal: 'phase_reveal',
+  describing: 'phase_describing',
+  discussion: 'phase_discussion',
+  voting: 'phase_voting',
+  result: 'phase_result',
+  mrwhite_guess: 'phase_mrwhite',
+  game_over: 'phase_gameover',
 }
 
 export default function Game() {
   const { state } = useGame()
   const { micOn, toggleMic, supported } = useVoice()
+  const { t } = useT()
   const prevPhase = usePrevious(state?.phase)
+  const prevAlive = usePrevious(state?.you.alive)
   const [toast, setToast] = useState<string | null>(null)
+  const [boardOpen, setBoardOpen] = useState(false)
   const [sfxMuted, setSfxMuted] = useState(isSfxMuted())
   const [musicMuted, setMusicMuted] = useState(isMusicMuted())
 
@@ -36,11 +41,12 @@ export default function Game() {
 
   useEffect(() => {
     if (!state || !prevPhase || prevPhase === state.phase) return
-    const label = PHASE_LABEL[state.phase]
-    if (!label) return
-    setToast(label)
-    const t = setTimeout(() => setToast(null), 1200)
-    return () => clearTimeout(t)
+    const key = PHASE_LABEL_KEY[state.phase]
+    if (!key) return
+    setToast(t(key))
+    setBoardOpen(false)
+    const timer = setTimeout(() => setToast(null), 1200)
+    return () => clearTimeout(timer)
   }, [state?.phase]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -58,6 +64,15 @@ export default function Game() {
     setMusicPhase(state.phase, youWon)
     if (state.phase === 'result') drum()
   }, [state?.phase, state?.winner]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const [spectatorBeat, setSpectatorBeat] = useState(false)
+  useEffect(() => {
+    if (prevAlive === true && state?.you.alive === false) {
+      setSpectatorBeat(true)
+      const timer = setTimeout(() => setSpectatorBeat(false), 2000)
+      return () => clearTimeout(timer)
+    }
+  }, [state?.you.alive]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const left = useCountdown(state?.phaseEndsAt)
   useEffect(() => {
@@ -84,10 +99,10 @@ export default function Game() {
               disabled={!state.you.alive || state.phase === 'reveal' || state.phase === 'describing'}
               title={
                 !state.you.alive
-                  ? 'Bạn đã bị loại — chỉ nghe'
+                  ? t('mic_dead_hint')
                   : state.phase === 'reveal' || state.phase === 'describing'
-                    ? 'Chờ tới phần thảo luận'
-                    : 'Bật/tắt mic'
+                    ? t('mic_wait_hint')
+                    : t('mic_toggle_hint')
               }
               onClick={toggleMic}
             >
@@ -114,21 +129,34 @@ export default function Game() {
 
       <DialogueBar />
 
+      {(state.phase === 'describing' || state.phase === 'discussion') && (
+        <button className="board-fab" onClick={() => setBoardOpen(true)}>
+          📌 {t('board_fab')}
+          {(state.clues?.length ?? 0) > 0 && <em>{state.clues!.length}</em>}
+        </button>
+      )}
+      <EvidenceBoard open={boardOpen} onClose={() => setBoardOpen(false)} />
+
       {toast && <div className="phase-toast">{toast}</div>}
+      {spectatorBeat && <div className="phase-toast spectator-beat">{t('spectator_beat')}</div>}
     </div>
   )
 }
 
 function Reveal() {
   const { state } = useGame()
+  const { t } = useT()
   const you = state!.you
   const isMrWhite = you.role === 'mrwhite'
   return (
     <div className="reveal-card">
-      <div className="card" style={{ textAlign: 'center', padding: 32, background: isMrWhite ? 'var(--mrwhite)' : 'var(--panel-2)' }}>
-        <p className="muted" style={{ marginBottom: 8 }}>Từ của bạn</p>
-        <h1>{isMrWhite ? 'Bạn là Mr. White 🤫' : you.word}</h1>
-        {isMrWhite && <p style={{ marginTop: 8 }}>Không có từ — hãy giả vờ như có! 😏</p>}
+      <div className="folder">
+        <span className={`tape ${isMrWhite ? 'wild' : ''}`}>TOP SECRET</span>
+        <div className="doc">
+          <p className="doc-label">{t('your_word')}</p>
+          <p className="doc-word">{isMrWhite ? t('mrwhite_card') : you.word}</p>
+          {isMrWhite && <p className="doc-sub">{t('mrwhite_reveal_sub')}</p>}
+        </div>
       </div>
     </div>
   )

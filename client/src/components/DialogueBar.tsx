@@ -1,22 +1,33 @@
 import { useEffect, useRef, useState } from 'react'
-import { AVATARS, useGame } from '../game'
+import { REACTION_EMOJI, type ChatMessage } from '../../../shared/types'
+import { useGame } from '../game'
 import { getSocket } from '../socket'
+import { useT, renderSysMessage } from '../i18n'
+import { AgentFace } from '../scene/AgentSvg'
+
+const QUICK_REACTS = ['😂', '😱', '🤔', '🍅'] as const
 
 export default function DialogueBar() {
-  const { state, chat, send } = useGame()
+  const { state, chat, send, react, typing } = useGame()
+  const { t } = useT()
   const [text, setText] = useState('')
   const [expanded, setExpanded] = useState(false)
+  const [reactFor, setReactFor] = useState<string | null>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const lastTyping = useRef(0)
 
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' })
-  }, [chat.length, expanded])
+  }, [chat.length, expanded, typing.length])
 
   if (!state) return null
   const { you, players } = state
   const canChat = you.alive && state.phase === 'discussion'
   const visible = expanded ? chat : chat.slice(-3)
+  const avatarIdx = (playerId: string) => players.find((p) => p.id === playerId)?.avatarIdx ?? 0
+  const lastPlayerMsg = [...chat].reverse().find((m) => m.playerId !== 'system')
+  // spectators keep reactions as their voice; everyone else reacts during discussion
+  const canReact = chat.length > 0 && (state.phase === 'discussion' || !you.alive)
 
   const myTurn =
     state.phase === 'describing' && state.turnOrder?.[state.turnIndex ?? 0] === you.id
@@ -26,15 +37,15 @@ export default function DialogueBar() {
     : null
 
   const submitDescribe = () => {
-    const t = text.trim()
-    if (!t) return
-    void send('describe:submit', { text: t }).then(() => setText(''), () => {})
+    const v = text.trim()
+    if (!v) return
+    void send('describe:submit', { text: v }).then(() => setText(''), () => {})
   }
 
   const submit = () => {
-    const t = text.trim()
-    if (!t) return
-    void send('chat:send', { text: t }).then(() => setText(''), () => {})
+    const v = text.trim()
+    if (!v) return
+    void send('chat:send', { text: v }).then(() => setText(''), () => {})
   }
 
   const onType = (v: string) => {
@@ -46,36 +57,83 @@ export default function DialogueBar() {
     }
   }
 
+  const pickReaction = (emoji: string) => {
+    if (reactFor) react(reactFor, emoji)
+    setReactFor(null)
+  }
+
+  const renderMsg = (m: ChatMessage) => {
+    if (m.playerId === 'system') {
+      return <p key={m.id} className="muted dialogue-line">{renderSysMessage(t, m)}</p>
+    }
+    const mine = m.playerId === you.id
+    return (
+      <div key={m.id} className={`msg ${mine ? 'me' : ''}`}>
+        <AgentFace idx={avatarIdx(m.playerId)} size={22} />
+        <button
+          type="button"
+          className="bub"
+          onClick={() => canReact && setReactFor((r) => (r === m.id ? null : m.id))}
+        >
+          <span className="who">{m.nickname}</span>
+          <span className="tx">{m.text}</span>
+          {m.reactions && Object.keys(m.reactions).length > 0 && (
+            <span className="reacts">
+              {Object.entries(m.reactions).map(([emoji, who]) => (
+                <b key={emoji} className={who.includes(you.id) ? 'mine' : ''}>
+                  {emoji} {who.length}
+                </b>
+              ))}
+            </span>
+          )}
+        </button>
+      </div>
+    )
+  }
+
+  const typingPlayers = typing.filter((id) => id !== you.id)
+
   return (
     <div className={`dialogue ${expanded ? 'expanded' : ''}`}>
       <button className="dialogue-handle" onClick={() => setExpanded((e) => !e)}>
-        {expanded ? '▼' : '▲'} Hội thoại
+        {expanded ? '▼' : '▲'} {t('chat_header')}
       </button>
       <div className="dialogue-list" ref={listRef}>
-        {visible.map((m) =>
-          m.playerId === 'system' ? (
-            <p key={m.id} className="muted dialogue-line">{m.text}</p>
-          ) : (
-            <p key={m.id} className="dialogue-line">
-              <span>{AVATARS[players.find((p) => p.id === m.playerId)?.avatarIdx ?? 0]}</span>{' '}
-              <strong>{m.nickname}:</strong> {m.text}
-            </p>
-          ),
+        {visible.map(renderMsg)}
+        {typingPlayers.length > 0 && (
+          <div className="msg typing-row">
+            {typingPlayers.map((id) => <AgentFace key={id} idx={avatarIdx(id)} size={20} />)}
+            <span className="dots"><i /><i /><i /></span>
+          </div>
         )}
       </div>
+      {reactFor && (
+        <div className="react-palette">
+          {REACTION_EMOJI.map((e) => (
+            <button key={e} onClick={() => pickReaction(e)}>{e}</button>
+          ))}
+        </div>
+      )}
+      {!reactFor && canReact && lastPlayerMsg && (
+        <div className="qreacts">
+          {QUICK_REACTS.map((e) => (
+            <button key={e} onClick={() => react(lastPlayerMsg.id, e)}>{e}</button>
+          ))}
+        </div>
+      )}
       <div className="dialogue-input">
         <input
           className={myTurn ? 'my-turn-input' : undefined}
           placeholder={
             !you.alive
-              ? 'Spectator 👻 — chỉ xem'
+              ? t('chat_spectator')
               : myTurn
-                ? 'Mô tả từ của bạn (1 câu)…'
+                ? t('describe_ph')
                 : describing
-                  ? `Đang chờ ${waitingFor ?? '…'} mô tả…`
+                  ? t('describe_waiting', { name: waitingFor ?? '…' })
                   : canChat
-                    ? 'Nói gì đó về từ của bạn…'
-                    : 'Chờ giai đoạn thảo luận'
+                    ? t('chat_ph')
+                    : t('chat_wait')
           }
           disabled={describing ? !myTurn : !canChat}
           value={text}

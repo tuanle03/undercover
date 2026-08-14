@@ -84,6 +84,9 @@ export type LastResult = {
 
 export type Winner = 'civilian' | 'undercover' | 'mrwhite'
 
+/** One pinned clue on the evidence board (non-empty describing submissions). */
+export type ClueEntry = { round: number; playerId: string; text: string }
+
 export type ClientRoomState = {
   code: string
   phase: Phase
@@ -96,10 +99,17 @@ export type ClientRoomState = {
   descriptions?: Record<string, string>
   you: { id: string; role?: Role; word?: string; alive: boolean; isHost: boolean }
   players: PublicPlayer[]
+  /** full-game clue log, grouped by round on the evidence board */
+  clues?: ClueEntry[]
+  /** suspicion threads: voterless social signals, from -> to, visible to all */
+  threads?: Record<string, string>
   lastResult?: LastResult
   winner?: Winner
   revealAll?: { playerId: string; role: Role; word?: string }[]
 }
+
+export const REACTION_EMOJI = ['😂', '😱', '🤔', '❤️', '🔥', '🍅'] as const
+export type ReactionEmoji = (typeof REACTION_EMOJI)[number]
 
 export type ChatMessage = {
   id: string
@@ -107,4 +117,8 @@ export type ChatMessage = {
   nickname: string
   text: string
   ts: number
+  /** Structured system message: client renders t(sys.key, sys.params) in its own language. */
+  sys?: { key: string; params?: Record<string, string> }
+  /** emoji -> reacting player ids (toggled via chat:react) */
+  reactions?: Record<string, string[]>
 }

@@ -10,6 +10,7 @@ export type ThrowFx = { key: number; fromId: string; targetId: string; item: Thr
 type Game = {
   state: ClientRoomState | null
   chat: ChatMessage[]
+  react: (messageId: string, emoji: string) => void
   typing: string[]
   lastChatByPlayer: Record<string, ChatMessage>
   connected: boolean
@@ -54,6 +55,20 @@ export function GameProvider({ children }: { children: ReactNode }) {
       setChat((c) => [...c.slice(-199), m])
       if (m.playerId !== 'system') pop()
     })
+    s.on('chat:react', ({ messageId, emoji, playerId, on }: { messageId: string; emoji: string; playerId: string; on: boolean }) => {
+      setChat((c) =>
+        c.map((m) => {
+          if (m.id !== messageId) return m
+          const reactions = { ...m.reactions }
+          const who = new Set(reactions[emoji] ?? [])
+          if (on) who.add(playerId)
+          else who.delete(playerId)
+          if (who.size) reactions[emoji] = [...who]
+          else delete reactions[emoji]
+          return { ...m, reactions }
+        }),
+      )
+    })
     s.on('chat:typing', ({ playerId }: { playerId: string }) => {
       setTyping((t) => (t.includes(playerId) ? t : [...t, playerId]))
       clearTimeout(typingTimers.current.get(playerId))
@@ -69,11 +84,11 @@ export function GameProvider({ children }: { children: ReactNode }) {
       whoosh()
       window.setTimeout(() => (e.item === 'rock' || e.item === 'brick' ? thud() : splat()), 600)
     })
-    s.on('room:closed', () => {
+    s.on('room:closed', (p: { reason?: string } | undefined) => {
       clearSession()
       setState(null)
       setChat([])
-      setError('Phòng đã đóng')
+      setError(p?.reason ?? 'ROOM_CLOSED')
     })
     return () => {
       s.removeAllListeners()
@@ -94,6 +109,10 @@ export function GameProvider({ children }: { children: ReactNode }) {
     history.replaceState(null, '', '/')
   }
 
+  // fire-and-forget: reaction spam hitting the rate limit shouldn't toast
+  const react = (messageId: string, emoji: string) =>
+    void emitAck('chat:react', { messageId, emoji }).catch(() => {})
+
   const throwItem = (targetId: string, item: ThrowItem) =>
     send('throw:item', { targetId, item }).then(
       () => true,
@@ -105,6 +124,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       value={{
         state,
         chat,
+        react,
         typing,
         lastChatByPlayer,
         connected,

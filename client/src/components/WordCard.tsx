@@ -1,14 +1,16 @@
 import { useState } from 'react'
 import { useGame } from '../game'
+import { useT } from '../i18n'
 
 export default function WordCard() {
   const { state } = useGame()
+  const { t } = useT()
   const [shown, setShown] = useState(false)
   if (!state) return null
   const { you } = state
   const isMrWhite = you.role === 'mrwhite'
   const dead = !you.alive
-  const label = dead ? 'Bạn đã bị loại 👻' : isMrWhite ? 'Bạn là Mr. White 🤫' : you.word ?? '…'
+  const label = dead ? t('eliminated_card') : isMrWhite ? t('mrwhite_card') : you.word ?? '…'
   const bg = dead ? 'var(--panel-2)' : isMrWhite ? 'var(--mrwhite)' : 'var(--panel-2)'
   return (
     <button
@@ -19,7 +21,7 @@ export default function WordCard() {
       onPointerLeave={() => setShown(false)}
       onContextMenu={(e) => e.preventDefault()}
     >
-      {shown || dead ? <strong>{label}</strong> : <span className="muted">Giữ để xem từ 👁️</span>}
+      {shown || dead ? <strong>{label}</strong> : <span className="muted">{t('hold_to_peek')}</span>}
     </button>
   )
 }

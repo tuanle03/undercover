@@ -1,7 +1,8 @@
 import { memo, useEffect, useState } from 'react'
 import type { ChatMessage, Phase, PublicPlayer, ThrowItem } from '../../../shared/types'
 import { THROW_EMOJI } from '../../../shared/types'
-import { AVATARS } from '../game'
+import { useT } from '../i18n'
+import { Agent } from './AgentSvg'
 import { seatOf } from './seats'
 
 export const BUBBLE_TTL_MS = 4000
@@ -46,6 +47,7 @@ function Character({
   onPointerLeave,
   onClick,
 }: Props) {
+  const { t } = useT()
   const seat = seatOf(seatIndex)
   const shaking = hit === 'rock' || hit === 'brick'
 
@@ -91,18 +93,19 @@ function Character({
           {description === '' ? '…' : description}
         </div>
       )}
-      <div className="char-head">{player.alive ? AVATARS[player.avatarIdx] : '👻'}</div>
+      <div className="char-head">
+        <Agent idx={player.avatarIdx} width={46} />
+      </div>
       {hit && <span className="splat">{shaking ? '💫' : THROW_EMOJI[hit]}</span>}
-      <div className="char-body" style={{ background: `hsl(${player.avatarIdx * 30} 55% 45%)` }} />
       <div className="char-name">
         {player.isHost ? '👑' : ''}
         {player.nickname}
-        {isYou ? ' (bạn)' : ''}
+        {isYou ? t('you_suffix') : ''}
       </div>
       <div className="char-badges">
-        {!player.connected && player.alive && <span title="mất kết nối">📡</span>}
-        {phase === 'voting' && player.alive && player.hasVoted && <span title="đã vote">✓</span>}
-        {voiceTrouble && <span title="Không kết nối được voice">🔇</span>}
+        {!player.connected && player.alive && <span title={t('disconnected_badge')}>📡</span>}
+        {phase === 'voting' && player.alive && player.hasVoted && <span title={t('voted_badge')}>✓</span>}
+        {voiceTrouble && <span title={t('voice_trouble_badge')}>🔇</span>}
       </div>
     </div>
   )
