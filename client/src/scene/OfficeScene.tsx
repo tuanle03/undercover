@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { THROW_EMOJI, THROW_ITEMS, type ThrowItem } from '../../../shared/types'
 import { useGame } from '../game'
 import { chime } from '../sound'
@@ -10,7 +10,12 @@ import WeatherLayer from './WeatherLayer'
 export default function OfficeScene() {
   const { state, chat, typing, lastChatByPlayer, throws, throwItem, send } = useGame()
   const [systemToast, setSystemToast] = useState<string | null>(null)
-  const lastSystem = [...chat].reverse().find((m) => m.playerId === 'system')
+  const lastSystem = useMemo(() => {
+    for (let i = chat.length - 1; i >= 0; i--) {
+      if (chat[i].playerId === 'system') return chat[i]
+    }
+    return undefined
+  }, [chat])
 
   const [hits, setHits] = useState<Record<string, { item: ThrowItem; key: number }>>({})
   const [menuFor, setMenuFor] = useState<string | null>(null)
@@ -78,7 +83,7 @@ export default function OfficeScene() {
   }
 
   useEffect(() => {
-    if (!lastSystem) {
+    if (!lastSystem || Date.now() - lastSystem.ts >= 3000) {
       setSystemToast(null)
       return
     }

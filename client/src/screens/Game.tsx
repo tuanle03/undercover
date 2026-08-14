@@ -70,7 +70,7 @@ export default function Game() {
           <WordCard />
           <Countdown />
           <button className="btn" style={{ padding: 8 }} onClick={() => { primeAudio(); toggleMusic(); setMusicMuted(isMusicMuted()) }}>
-            {musicMuted ? '🎵̶' : '🎵'}
+            {musicMuted ? '🔇' : '🎵'}
           </button>
           <button className="btn" style={{ padding: 8 }} onClick={() => { toggleSfx(); setSfxMuted(isSfxMuted()) }}>
             {sfxMuted ? '🔕' : '🔔'}
