@@ -1,8 +1,8 @@
 import { memo, useEffect, useState } from 'react'
 import type { ChatMessage, Phase, PublicPlayer, ThrowItem } from '../../../shared/types'
 import { THROW_EMOJI } from '../../../shared/types'
-import { AVATARS } from '../game'
 import { useT } from '../i18n'
+import { Agent } from './AgentSvg'
 import { seatOf } from './seats'
 
 export const BUBBLE_TTL_MS = 4000
@@ -93,9 +93,10 @@ function Character({
           {description === '' ? '…' : description}
         </div>
       )}
-      <div className="char-head">{player.alive ? AVATARS[player.avatarIdx] : '👻'}</div>
+      <div className="char-head">
+        <Agent idx={player.avatarIdx} width={46} />
+      </div>
       {hit && <span className="splat">{shaking ? '💫' : THROW_EMOJI[hit]}</span>}
-      <div className="char-body" style={{ background: `hsl(${player.avatarIdx * 30} 55% 45%)` }} />
       <div className="char-name">
         {player.isHost ? '👑' : ''}
         {player.nickname}

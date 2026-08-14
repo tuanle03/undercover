@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { THROW_EMOJI, THROW_ITEMS, type ThrowItem } from '../../../shared/types'
-import { AVATARS, useGame } from '../game'
+import { useGame } from '../game'
+import { AgentFace } from './AgentSvg'
 import { chime } from '../sound'
 import { useVoice } from '../voice-context'
 import Character from './Character'
@@ -101,11 +102,26 @@ export default function OfficeScene() {
     <div className={`scene ${state.weather ? `scene-${state.weather}` : ''}`}>
       <WeatherLayer theme={state.weather} />
       <div className="scene-room">
-        <div className="scene-window" />
+        <div className="scene-window">
+          <span className="scene-moon" />
+          <span className="scene-city" />
+        </div>
+        <div className="scene-garland" aria-hidden>
+          {Array.from({ length: 7 }, (_, i) => <i key={i} />)}
+        </div>
         <div className="scene-board">{t('round_n', { n: state.round })}</div>
         <div className="scene-plant">🪴</div>
         <div className="scene-desk scene-desk-back" />
         <div className="scene-desk scene-desk-front" />
+        {state.phase === 'describing' && state.turnOrder?.[state.turnIndex ?? 0] && (
+          <div
+            className="lamp-spot"
+            style={{
+              left: `${seatOf(seatIndexOf(state.turnOrder[state.turnIndex ?? 0])).x}%`,
+              top: `${seatOf(seatIndexOf(state.turnOrder[state.turnIndex ?? 0])).y - 16}%`,
+            }}
+          />
+        )}
       </div>
       {state.players.map((p, i) => (
         <Character
@@ -164,7 +180,7 @@ export default function OfficeScene() {
             const isCurrent = i === (state.turnIndex ?? 0)
             return (
               <span key={pid} className={`turn-chip ${isCurrent ? 'current' : ''} ${done ? 'done' : ''}`}>
-                {p ? AVATARS[p.avatarIdx] : '❔'}
+                {p ? <AgentFace idx={p.avatarIdx} size={20} /> : '❔'}
                 {done ? '✓' : ''}
               </span>
             )

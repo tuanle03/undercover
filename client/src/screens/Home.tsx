@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { AVATARS, useGame } from '../game'
+import { AgentFace } from '../scene/AgentSvg'
 import { useT, type Lang } from '../i18n'
 
 const savedName = () => localStorage.getItem('undercover-nick') ?? ''
@@ -65,7 +66,7 @@ export default function Home() {
               style={{ border: i === avatarIdx ? '2px solid var(--accent)' : '2px solid transparent' }}
               onClick={() => setAvatarIdx(i)}
             >
-              {a}
+              <AgentFace idx={i} size={34} />
             </button>
           ))}
         </div>

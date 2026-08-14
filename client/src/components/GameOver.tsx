@@ -1,7 +1,8 @@
 import { useEffect } from 'react'
 import confetti from 'canvas-confetti'
-import { AVATARS, useGame } from '../game'
+import { useGame } from '../game'
 import { useT } from '../i18n'
+import { AgentFace } from '../scene/AgentSvg'
 
 const WIN_COLOR = {
   civilian: 'var(--good)',
@@ -28,8 +29,8 @@ export default function GameOver() {
           const p = name(r.playerId)
           return (
             <div key={r.playerId} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <span className="avatar" style={{ width: 36, height: 36, fontSize: 20 }}>
-                {p ? AVATARS[p.avatarIdx] : '❔'}
+              <span className="avatar" style={{ width: 36, height: 36 }}>
+                {p ? <AgentFace idx={p.avatarIdx} size={32} /> : '❔'}
               </span>
               <span style={{ flex: 1 }}>{p?.nickname ?? '?'}</span>
               <span>{t(`role_${r.role}`)}</span>

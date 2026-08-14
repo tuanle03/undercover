@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { AVATARS, useGame } from '../game'
+import { useGame } from '../game'
+import { AgentFace } from '../scene/AgentSvg'
 import { getSocket } from '../socket'
 import { useT, renderSysMessage } from '../i18n'
 
@@ -59,7 +60,7 @@ export default function DialogueBar() {
             <p key={m.id} className="muted dialogue-line">{renderSysMessage(t, m)}</p>
           ) : (
             <p key={m.id} className="dialogue-line">
-              <span>{AVATARS[players.find((p) => p.id === m.playerId)?.avatarIdx ?? 0]}</span>{' '}
+              <AgentFace idx={players.find((p) => p.id === m.playerId)?.avatarIdx ?? 0} size={18} style={{ verticalAlign: -4 }} />{' '}
               <strong>{m.nickname}:</strong> {m.text}
             </p>
           ),

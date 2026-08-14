@@ -241,6 +241,50 @@ input::placeholder { color: var(--muted); }
   background: linear-gradient(#0e1b38, #13224a);
   overflow: hidden;
 }
+.scene-moon {
+  position: absolute; top: 12%; right: 14%;
+  width: 18%; aspect-ratio: 1; border-radius: 50%;
+  background: #fff3d6;
+  box-shadow: 0 0 14px rgba(255, 243, 214, 0.7);
+}
+.scene-city {
+  position: absolute; bottom: 0; left: 0; right: 0; height: 46%;
+  background: #0a1128;
+  clip-path: polygon(0 100%, 0 55%, 8% 55%, 8% 30%, 16% 30%, 16% 62%, 24% 62%, 24% 40%, 33% 40%, 33% 20%, 40% 20%, 40% 55%, 49% 55%, 49% 35%, 58% 35%, 58% 65%, 66% 65%, 66% 25%, 74% 25%, 74% 50%, 83% 50%, 83% 38%, 91% 38%, 91% 60%, 100% 60%, 100% 100%);
+}
+.scene-garland { position: absolute; top: 0; left: 4%; right: 4%; height: 20px; z-index: 140; pointer-events: none; }
+.scene-garland i {
+  position: absolute; top: 9px;
+  width: 6px; height: 6px; border-radius: 50%;
+  animation: twinkle 2.6s ease-in-out infinite;
+}
+.scene-garland i:nth-child(1) { left: 2%; background: var(--lamp); color: var(--lamp); }
+.scene-garland i:nth-child(2) { left: 18%; top: 13px; background: var(--signal); color: var(--signal); animation-delay: 0.5s; }
+.scene-garland i:nth-child(3) { left: 34%; background: var(--safe); color: var(--safe); animation-delay: 1s; }
+.scene-garland i:nth-child(4) { left: 50%; top: 14px; background: var(--info); color: var(--info); animation-delay: 0.2s; }
+.scene-garland i:nth-child(5) { left: 66%; background: var(--wild); color: var(--wild); animation-delay: 0.8s; }
+.scene-garland i:nth-child(6) { left: 82%; top: 13px; background: var(--lamp); color: var(--lamp); animation-delay: 1.3s; }
+.scene-garland i:nth-child(7) { left: 96%; background: var(--signal); color: var(--signal); animation-delay: 0.4s; }
+@keyframes twinkle {
+  0%, 100% { opacity: 1; box-shadow: 0 0 8px currentColor; }
+  50% { opacity: 0.4; box-shadow: 0 0 2px currentColor; }
+}
+.lamp-spot {
+  position: absolute;
+  width: 34%; aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 180, 84, 0.26), transparent 65%);
+  pointer-events: none;
+  z-index: 40;
+  transition: left 0.5s ease, top 0.5s ease;
+  animation: spot-breathe 2.6s ease-in-out infinite;
+}
+@keyframes spot-breathe { 0%, 100% { opacity: 0.95; } 50% { opacity: 0.6; } }
+@media (prefers-reduced-motion: reduce) {
+  .scene-garland i, .lamp-spot { animation: none; }
+}
+
 .scene-board {
   position: absolute; right: 6%; top: 9%; padding: 6px 12px;
   border-radius: 6px; background: var(--paper); color: #3a3325;
@@ -258,6 +302,14 @@ input::placeholder { color: var(--muted); }
 .scene-desk-front { top: 76%; }
 
 /* ---------- characters ---------- */
+.agent-face {
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--s3);
+  overflow: hidden;
+  flex-shrink: 0;
+}
 .character {
   position: absolute;
   display: flex; flex-direction: column; align-items: center;
@@ -268,8 +320,7 @@ input::placeholder { color: var(--muted); }
 }
 .character.dead { opacity: 0.45; filter: grayscale(1); animation: none; }
 .character.away { opacity: 0.4; }
-.char-head { font-size: 30px; line-height: 1; }
-.char-body { width: 34px; height: 26px; border-radius: 10px 10px 6px 6px; margin-top: -4px; }
+.char-head { line-height: 0; }
 .char-name {
   font-size: 11px; font-weight: 700; margin-top: 2px; max-width: 92px;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -277,17 +328,22 @@ input::placeholder { color: var(--muted); }
 }
 .char-badges { position: absolute; top: -6px; right: -10px; font-size: 13px; display: flex; gap: 2px; }
 .mic-btn.on { background: var(--safe); border-color: transparent; color: #06281a; }
-.character.speaking .char-head {
-  border-radius: 50%;
+/* speaking ring sits around the agent's head (top ~34px of the 46px-wide rig) */
+.character.speaking::before {
+  content: '';
+  position: absolute;
+  top: -4px; left: 50%; transform: translateX(-50%);
+  width: 42px; height: 42px; border-radius: 50%;
   box-shadow: 0 0 0 3px var(--safe), 0 0 12px var(--safe);
   animation: speak-pulse 1s ease-in-out infinite;
+  pointer-events: none;
 }
 @keyframes speak-pulse {
   0%, 100% { box-shadow: 0 0 0 3px var(--safe), 0 0 8px var(--safe); }
   50% { box-shadow: 0 0 0 4px var(--safe), 0 0 18px var(--safe); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .character.speaking .char-head { animation: none; }
+  .character.speaking::before { animation: none; }
 }
 @keyframes idle-bob {
   0%, 100% { margin-top: 0; }
@@ -348,6 +404,8 @@ input::placeholder { color: var(--muted); }
 }
 @keyframes fog-drift { from { transform: translateX(-40%); } to { transform: translateX(40%); } }
 .scene-sunny .scene-window { background: linear-gradient(#8fd0ff, #ffe9b8); }
+.scene-sunny .scene-moon { background: #ffd94d; box-shadow: 0 0 16px rgba(255, 217, 77, 0.8); }
+.scene-sunny .scene-city, .scene-rain .scene-city, .scene-snow .scene-city { background: #24304f; }
 .scene-sunny::before {
   content: ''; position: absolute; left: 6%; top: 8%; width: 55%; height: 70%;
   background: linear-gradient(115deg, rgba(255, 235, 170, 0.22), transparent 60%);
@@ -389,7 +447,17 @@ input::placeholder { color: var(--muted); }
   backdrop-filter: blur(6px);
 }
 .vote-bar .btn { padding: 10px 12px; font-size: 14px; }
-.character.selected .char-head { outline: 3px dashed var(--signal); border-radius: 50%; }
+.character.selected::after {
+  content: '';
+  position: absolute;
+  top: -6px; left: 50%; transform: translateX(-50%);
+  width: 46px; height: 46px; border-radius: 50%;
+  border: 3px dashed var(--signal);
+  animation: target-spin 6s linear infinite;
+  pointer-events: none;
+}
+@keyframes target-spin { to { transform: translateX(-50%) rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .character.selected::after { animation: none; } }
 
 .screen.game { gap: 8px; }
 .game .phase-area { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
@@ -413,7 +481,14 @@ input::placeholder { color: var(--muted); }
 
 /* ---------- describing turn ---------- */
 .character.my-turn { animation: turn-bounce 0.9s ease-in-out infinite; }
-.character.my-turn .char-head { outline: 3px solid var(--lamp); border-radius: 50%; }
+.character.my-turn::after {
+  content: '';
+  position: absolute;
+  top: -5px; left: 50%; transform: translateX(-50%);
+  width: 44px; height: 44px; border-radius: 50%;
+  box-shadow: 0 0 0 3px var(--lamp), 0 0 14px rgba(255, 180, 84, 0.55);
+  pointer-events: none;
+}
 .turn-pen { position: absolute; top: -18px; right: -6px; font-size: 15px; }
 @keyframes turn-bounce {
   0%, 100% { margin-top: 0; }

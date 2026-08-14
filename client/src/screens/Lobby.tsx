@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { MIN_PLAYERS, SETTINGS_LIMITS, WEATHER_THEMES, type RoomSettings } from '../../../shared/types'
-import { AVATARS, useGame } from '../game'
+import { useGame } from '../game'
+import { AgentFace } from '../scene/AgentSvg'
 import SettingRow from '../components/SettingRow'
 import { useT } from '../i18n'
 import { useVoice } from '../voice-context'
@@ -54,7 +55,7 @@ export default function Lobby() {
           {players.map((p) => (
             <div key={p.id} style={{ textAlign: 'center', opacity: p.connected ? 1 : 0.4 }}>
               <div className="avatar" style={{ margin: '0 auto', outline: p.ready ? '2px solid var(--good)' : 'none' }}>
-                {AVATARS[p.avatarIdx]}
+                <AgentFace idx={p.avatarIdx} size={38} />
               </div>
               {p.micOn && <span style={{ fontSize: 11 }}>🎙️</span>}
               <p style={{ fontSize: 12, marginTop: 4 }}>

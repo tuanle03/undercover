@@ -5,6 +5,7 @@ import Home from './screens/Home'
 import Lobby from './screens/Lobby'
 import Game from './screens/Game'
 import ConnectionBanner from './components/ConnectionBanner'
+import { AgentDefs } from './scene/AgentSvg'
 
 function Router() {
   const { state } = useGame()
@@ -17,6 +18,7 @@ export default function App() {
   return (
     <LangProvider>
       <GameProvider>
+        <AgentDefs />
         <ConnectionBanner />
         <VoiceProvider>
           <Router />
