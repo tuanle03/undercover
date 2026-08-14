@@ -4,7 +4,7 @@ import { useGame } from '../game'
 import { useCountdown, usePrevious } from '../hooks'
 import { isMuted, tick, toggleMute } from '../sound'
 import WordCard from '../components/WordCard'
-import PlayerStrip from '../components/PlayerStrip'
+import OfficeScene from '../scene/OfficeScene'
 import Countdown from '../components/Countdown'
 import Chat from '../components/Chat'
 import VotePanel from '../components/VotePanel'
@@ -54,8 +54,9 @@ export default function Game() {
             {muted ? '🔇' : '🔊'}
           </button>
         </div>
-        <PlayerStrip />
       </header>
+
+      <OfficeScene />
 
       <main className="phase-area">
         {state.phase === 'reveal' && <Reveal />}
