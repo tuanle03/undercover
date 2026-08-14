@@ -21,8 +21,10 @@ function Character({ player, seatIndex, isYou, phase, bubble, isTyping }: Props)
   const [shownId, setShownId] = useState<string | null>(null)
   useEffect(() => {
     if (!bubble) return
+    const age = Date.now() - bubble.ts
+    if (age >= BUBBLE_TTL_MS) return // replayed history — not live speech
     setShownId(bubble.id)
-    const t = setTimeout(() => setShownId(null), BUBBLE_TTL_MS)
+    const t = setTimeout(() => setShownId(null), BUBBLE_TTL_MS - age)
     return () => clearTimeout(t)
   }, [bubble?.id])
 

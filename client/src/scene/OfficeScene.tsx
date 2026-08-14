@@ -8,7 +8,10 @@ export default function OfficeScene() {
   const lastSystem = [...chat].reverse().find((m) => m.playerId === 'system')
 
   useEffect(() => {
-    if (!lastSystem) return
+    if (!lastSystem) {
+      setSystemToast(null)
+      return
+    }
     setSystemToast(lastSystem.text)
     const t = setTimeout(() => setSystemToast(null), 3000)
     return () => clearTimeout(t)
