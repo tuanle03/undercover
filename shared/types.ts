@@ -9,6 +9,18 @@ export type Phase =
   | 'mrwhite_guess'
   | 'game_over'
 
+export const WEATHER_THEMES = ['sunny', 'rain', 'snow', 'night', 'fog'] as const
+export type WeatherTheme = (typeof WEATHER_THEMES)[number]
+
+export const THROW_ITEMS = ['rock', 'brick', 'tomato', 'egg'] as const
+export type ThrowItem = (typeof THROW_ITEMS)[number]
+export const THROW_EMOJI: Record<ThrowItem, string> = {
+  rock: '🪨',
+  brick: '🧱',
+  tomato: '🍅',
+  egg: '🥚',
+}
+
 export type RoomSettings = {
   undercovers: number
   mrWhites: number
@@ -17,6 +29,7 @@ export type RoomSettings = {
   guessSecs: number
   revealSecs: number
   resultSecs: number
+  weather: 'random' | WeatherTheme
 }
 
 export const DEFAULT_SETTINGS: RoomSettings = {
@@ -27,9 +40,10 @@ export const DEFAULT_SETTINGS: RoomSettings = {
   guessSecs: 20,
   revealSecs: 5,
   resultSecs: 8,
+  weather: 'random',
 }
 
-export const SETTINGS_LIMITS: Record<keyof RoomSettings, [number, number]> = {
+export const SETTINGS_LIMITS: Record<Exclude<keyof RoomSettings, 'weather'>, [number, number]> = {
   undercovers: [1, 3],
   mrWhites: [0, 2],
   discussionSecs: [30, 600],
@@ -71,6 +85,7 @@ export type ClientRoomState = {
   round: number
   settings: RoomSettings
   phaseEndsAt?: number // epoch ms
+  weather?: WeatherTheme
   you: { id: string; role?: Role; word?: string; alive: boolean; isHost: boolean }
   players: PublicPlayer[]
   lastResult?: LastResult

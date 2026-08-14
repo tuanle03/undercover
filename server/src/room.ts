@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import type {
-  ChatMessage, ClientRoomState, LastResult, Phase, Role, RoomSettings, Winner,
+  ChatMessage, ClientRoomState, LastResult, Phase, Role, RoomSettings, WeatherTheme, Winner,
 } from '../../shared/types'
-import { DEFAULT_SETTINGS, MAX_PLAYERS } from '../../shared/types'
+import { DEFAULT_SETTINGS, MAX_PLAYERS, WEATHER_THEMES } from '../../shared/types'
 import { clampSettings, assignRoles, validateStart, tallyVotes, checkWin, normalizeGuess } from './rules'
 import { pickPair } from './words'
 
@@ -33,6 +33,7 @@ export class Room {
   players = new Map<string, ServerPlayer>()
   chat: ChatMessage[] = []
   phaseEndsAt?: number
+  weather?: WeatherTheme
   lastResult?: LastResult
   winner?: Winner
   revealAll?: ClientRoomState['revealAll']
@@ -123,6 +124,7 @@ export class Room {
       round: this.round,
       settings: this.settings,
       phaseEndsAt: this.phaseEndsAt,
+      weather: this.phase === 'lobby' ? undefined : this.weather,
       you: {
         id,
         role: roleVisible ? me.role : undefined,
@@ -279,6 +281,11 @@ export class Room {
     if (players.some((x) => !x.ready)) return 'Chưa sẵn sàng hết'
     const err = validateStart(players.length, this.settings)
     if (err) return err
+
+    this.weather =
+      this.settings.weather === 'random'
+        ? WEATHER_THEMES[Math.floor(Math.random() * WEATHER_THEMES.length)]
+        : this.settings.weather
 
     const { pair } = pickPair(this.usedPairs)
     // 50% swap so undercover word is not always the "second" word across replays

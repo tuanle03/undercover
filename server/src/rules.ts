@@ -1,13 +1,19 @@
 import type { Role, RoomSettings, VoteRecord } from '../../shared/types'
-import { MAX_PLAYERS, MIN_PLAYERS, SETTINGS_LIMITS } from '../../shared/types'
+import { MAX_PLAYERS, MIN_PLAYERS, SETTINGS_LIMITS, WEATHER_THEMES } from '../../shared/types'
 
 export function clampSettings(patch: Partial<RoomSettings>, base: RoomSettings): RoomSettings {
   const out = { ...base }
-  for (const key of Object.keys(SETTINGS_LIMITS) as (keyof RoomSettings)[]) {
+  for (const key of Object.keys(SETTINGS_LIMITS) as (keyof typeof SETTINGS_LIMITS)[]) {
     const v = patch[key]
     if (typeof v !== 'number' || !Number.isFinite(v)) continue
     const [min, max] = SETTINGS_LIMITS[key]
     out[key] = Math.min(max, Math.max(min, Math.round(v)))
+  }
+  if (patch.weather !== undefined) {
+    out.weather =
+      patch.weather === 'random' || (WEATHER_THEMES as readonly string[]).includes(patch.weather as string)
+        ? (patch.weather as RoomSettings['weather'])
+        : out.weather
   }
   return out
 }
