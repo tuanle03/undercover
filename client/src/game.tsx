@@ -1,8 +1,10 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import type { ChatMessage, ClientRoomState } from '../../shared/types'
+import type { ChatMessage, ClientRoomState, ThrowItem } from '../../shared/types'
 import { clearSession, emitAck, getSocket, saveSession } from './socket'
 
 export const AVATARS = ['🦊', '🐼', '🐸', '🐯', '🐰', '🐙', '🦄', '🐷', '🐨', '🦁', '🐧', '🐢']
+
+export type ThrowFx = { key: number; fromId: string; targetId: string; item: ThrowItem }
 
 type Game = {
   state: ClientRoomState | null
@@ -14,6 +16,8 @@ type Game = {
   setError: (e: string | null) => void
   send: <T = object>(event: string, payload?: unknown) => Promise<T>
   leave: () => void
+  throws: ThrowFx[]
+  throwItem: (targetId: string, item: ThrowItem) => void
 }
 
 const Ctx = createContext<Game>(null!)
@@ -25,6 +29,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const [typing, setTyping] = useState<string[]>([])
   const [connected, setConnected] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [throws, setThrows] = useState<ThrowFx[]>([])
+  const throwKey = useRef(0)
   const typingTimers = useRef(new Map<string, number>())
 
   const lastChatByPlayer = useMemo(() => {
@@ -52,6 +58,11 @@ export function GameProvider({ children }: { children: ReactNode }) {
         window.setTimeout(() => setTyping((t) => t.filter((x) => x !== playerId)), 3000),
       )
     })
+    s.on('throw:event', (e: { fromId: string; targetId: string; item: ThrowItem }) => {
+      const key = ++throwKey.current
+      setThrows((t) => [...t, { key, ...e }])
+      window.setTimeout(() => setThrows((t) => t.filter((x) => x.key !== key)), 1200)
+    })
     s.on('room:closed', () => {
       clearSession()
       setState(null)
@@ -77,9 +88,25 @@ export function GameProvider({ children }: { children: ReactNode }) {
     history.replaceState(null, '', '/')
   }
 
+  const throwItem = (targetId: string, item: ThrowItem) => {
+    void send('throw:item', { targetId, item }).catch(() => {})
+  }
+
   return (
     <Ctx.Provider
-      value={{ state, chat, typing, lastChatByPlayer, connected, error, setError, send, leave }}
+      value={{
+        state,
+        chat,
+        typing,
+        lastChatByPlayer,
+        connected,
+        error,
+        setError,
+        send,
+        leave,
+        throws,
+        throwItem,
+      }}
     >
       {children}
     </Ctx.Provider>

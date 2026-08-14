@@ -1,12 +1,64 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { THROW_EMOJI, THROW_ITEMS, type ThrowItem } from '../../../shared/types'
 import { useGame } from '../game'
 import Character from './Character'
+import { seatOf } from './seats'
+import ThrowLayer, { SPLAT_MS, THROW_COOLDOWN_MS, THROW_FLIGHT_MS } from './ThrowLayer'
 import WeatherLayer from './WeatherLayer'
 
 export default function OfficeScene() {
-  const { state, chat, typing, lastChatByPlayer } = useGame()
+  const { state, chat, typing, lastChatByPlayer, throws, throwItem } = useGame()
   const [systemToast, setSystemToast] = useState<string | null>(null)
   const lastSystem = [...chat].reverse().find((m) => m.playerId === 'system')
+
+  const [hits, setHits] = useState<Record<string, ThrowItem>>({})
+  const [menuFor, setMenuFor] = useState<string | null>(null)
+  const [cooldownUntil, setCooldownUntil] = useState(0)
+  const handled = useRef(new Set<number>())
+  const pressTimer = useRef<number | undefined>(undefined)
+  const longPressed = useRef(false)
+
+  const seatIndexOf = (playerId: string) =>
+    Math.max(0, state?.players.findIndex((p) => p.id === playerId) ?? 0)
+
+  useEffect(() => {
+    for (const t of throws) {
+      if (handled.current.has(t.key)) continue
+      handled.current.add(t.key)
+      window.setTimeout(() => {
+        setHits((h) => ({ ...h, [t.targetId]: t.item }))
+        window.setTimeout(
+          () =>
+            setHits((h) => {
+              const { [t.targetId]: _drop, ...rest } = h
+              return rest
+            }),
+          SPLAT_MS,
+        )
+      }, THROW_FLIGHT_MS)
+    }
+  }, [throws])
+
+  const openMenu = (playerId: string) => {
+    if (playerId === state?.you.id) return
+    setMenuFor(playerId)
+  }
+
+  const onPointerDown = (playerId: string) => {
+    longPressed.current = false
+    pressTimer.current = window.setTimeout(() => {
+      longPressed.current = true
+      openMenu(playerId)
+    }, 450)
+  }
+  const onPointerUp = () => clearTimeout(pressTimer.current)
+
+  const doThrow = (item: ThrowItem) => {
+    if (!menuFor || Date.now() < cooldownUntil) return
+    throwItem(menuFor, item)
+    setCooldownUntil(Date.now() + THROW_COOLDOWN_MS)
+    setMenuFor(null)
+  }
 
   useEffect(() => {
     if (!lastSystem) {
@@ -38,8 +90,34 @@ export default function OfficeScene() {
           phase={state.phase}
           bubble={lastChatByPlayer[p.id]}
           isTyping={typing.includes(p.id)}
+          hit={hits[p.id]}
+          onPointerDown={() => onPointerDown(p.id)}
+          onPointerUp={onPointerUp}
+          onClick={() => {
+            if (longPressed.current) return
+            if (state.phase !== 'voting') openMenu(p.id)
+          }}
         />
       ))}
+      <ThrowLayer throws={throws} seatIndexOf={seatIndexOf} />
+      {menuFor && (
+        <div
+          className="throw-menu"
+          style={{ left: `${seatOf(seatIndexOf(menuFor)).x}%`, top: `${seatOf(seatIndexOf(menuFor)).y - 22}%` }}
+        >
+          {THROW_ITEMS.map((item) => (
+            <button
+              key={item}
+              className="throw-pick"
+              disabled={Date.now() < cooldownUntil}
+              onClick={() => doThrow(item)}
+            >
+              {THROW_EMOJI[item]}
+            </button>
+          ))}
+          <button className="throw-pick close" onClick={() => setMenuFor(null)}>✕</button>
+        </div>
+      )}
       {systemToast && <div className="scene-toast">{systemToast}</div>}
     </div>
   )

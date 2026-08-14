@@ -1,5 +1,6 @@
 import { memo, useEffect, useState } from 'react'
-import type { ChatMessage, Phase, PublicPlayer } from '../../../shared/types'
+import type { ChatMessage, Phase, PublicPlayer, ThrowItem } from '../../../shared/types'
+import { THROW_EMOJI } from '../../../shared/types'
 import { AVATARS } from '../game'
 import { seatOf } from './seats'
 
@@ -13,10 +14,26 @@ type Props = {
   phase: Phase
   bubble?: ChatMessage
   isTyping: boolean
+  hit?: ThrowItem
+  onPointerDown?: () => void
+  onPointerUp?: () => void
+  onClick?: () => void
 }
 
-function Character({ player, seatIndex, isYou, phase, bubble, isTyping }: Props) {
+function Character({
+  player,
+  seatIndex,
+  isYou,
+  phase,
+  bubble,
+  isTyping,
+  hit,
+  onPointerDown,
+  onPointerUp,
+  onClick,
+}: Props) {
   const seat = seatOf(seatIndex)
+  const shaking = hit === 'rock' || hit === 'brick'
 
   const [shownId, setShownId] = useState<string | null>(null)
   useEffect(() => {
@@ -37,7 +54,7 @@ function Character({ player, seatIndex, isYou, phase, bubble, isTyping }: Props)
 
   return (
     <div
-      className={`character ${player.alive ? '' : 'dead'} ${player.connected ? '' : 'away'}`}
+      className={`character ${player.alive ? '' : 'dead'} ${player.connected ? '' : 'away'} ${shaking ? 'shake' : ''}`}
       style={{
         left: `${seat.x}%`,
         top: `${seat.y}%`,
@@ -46,10 +63,14 @@ function Character({ player, seatIndex, isYou, phase, bubble, isTyping }: Props)
         animationDelay: `${seatIndex * 0.35}s`,
       }}
       data-player-id={player.id}
+      onPointerDown={onPointerDown}
+      onPointerUp={onPointerUp}
+      onClick={onClick}
     >
       {bubbleText && <div className="bubble-over">{bubbleText}</div>}
       {!bubbleText && isTyping && <div className="bubble-over typing">💬…</div>}
       <div className="char-head">{player.alive ? AVATARS[player.avatarIdx] : '👻'}</div>
+      {hit && <span className="splat">{shaking ? '💫' : THROW_EMOJI[hit]}</span>}
       <div className="char-body" style={{ background: `hsl(${player.avatarIdx * 30} 55% 45%)` }} />
       <div className="char-name">
         {player.isHost ? '👑' : ''}

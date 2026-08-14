@@ -213,6 +213,31 @@ h1 { font-size: 28px; }
 }
 .scene-rain .scene-window { background: linear-gradient(#5c7c99, #93aec4); }
 .scene-snow .scene-window { background: linear-gradient(#c8d8e8, #eef4fa); }
+
+.throw-layer { position: absolute; inset: 0; pointer-events: none; z-index: 180; }
+.throw-fx {
+  position: absolute; font-size: 20px;
+  animation-name: fly; animation-timing-function: linear; animation-fill-mode: forwards;
+}
+.throw-arc { display: inline-block; animation: arc 600ms ease-out; }
+@keyframes fly { from { left: var(--fx); top: var(--fy); } to { left: var(--tx); top: var(--ty); } }
+@keyframes arc { 0% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-38px) rotate(180deg); } 100% { transform: translateY(0) rotate(360deg); } }
+.character.shake { animation: shake 300ms ease-in-out 2; }
+@keyframes shake { 0%, 100% { margin-left: 0; } 25% { margin-left: -5px; } 75% { margin-left: 5px; } }
+.splat { position: absolute; top: 2px; left: 50%; transform: translateX(-50%); font-size: 22px; animation: bubble-in 0.15s ease; }
+.throw-menu {
+  position: absolute; transform: translate(-50%, -100%); z-index: 220;
+  display: flex; gap: 4px; padding: 6px;
+  background: rgba(20, 20, 31, 0.92); border-radius: 999px;
+}
+.throw-pick {
+  border: 0; background: var(--panel-2); color: var(--text);
+  width: 34px; height: 34px; border-radius: 50%; font-size: 17px; cursor: pointer;
+}
+.throw-pick:disabled { opacity: 0.35; cursor: default; }
+.throw-pick.close { font-size: 13px; }
+
 @media (prefers-reduced-motion: reduce) {
   .scene-fog::after { animation: none; }
+  .character.shake { animation: none; }
 }
