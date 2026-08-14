@@ -11,7 +11,7 @@ export default function OfficeScene() {
   const [systemToast, setSystemToast] = useState<string | null>(null)
   const lastSystem = [...chat].reverse().find((m) => m.playerId === 'system')
 
-  const [hits, setHits] = useState<Record<string, ThrowItem>>({})
+  const [hits, setHits] = useState<Record<string, { item: ThrowItem; key: number }>>({})
   const [menuFor, setMenuFor] = useState<string | null>(null)
   const [cooldownUntil, setCooldownUntil] = useState(0)
   const handled = useRef(new Set<number>())
@@ -26,15 +26,10 @@ export default function OfficeScene() {
       if (handled.current.has(t.key)) continue
       handled.current.add(t.key)
       window.setTimeout(() => {
-        setHits((h) => ({ ...h, [t.targetId]: t.item }))
-        window.setTimeout(
-          () =>
-            setHits((h) => {
-              const { [t.targetId]: _drop, ...rest } = h
-              return rest
-            }),
-          SPLAT_MS,
-        )
+        setHits((h) => ({ ...h, [t.targetId]: { item: t.item, key: t.key } }))
+        window.setTimeout(() => {
+          setHits((h) => (h[t.targetId]?.key === t.key ? (({ [t.targetId]: _drop, ...rest }) => rest)(h) : h))
+        }, SPLAT_MS)
       }, THROW_FLIGHT_MS)
     }
   }, [throws])
@@ -53,11 +48,11 @@ export default function OfficeScene() {
   }
   const onPointerUp = () => clearTimeout(pressTimer.current)
 
-  const doThrow = (item: ThrowItem) => {
+  const doThrow = async (item: ThrowItem) => {
     if (!menuFor || Date.now() < cooldownUntil) return
-    throwItem(menuFor, item)
-    setCooldownUntil(Date.now() + THROW_COOLDOWN_MS)
     setMenuFor(null)
+    const ok = await throwItem(menuFor, item)
+    if (ok) setCooldownUntil(Date.now() + THROW_COOLDOWN_MS)
   }
 
   useEffect(() => {
@@ -90,7 +85,7 @@ export default function OfficeScene() {
           phase={state.phase}
           bubble={lastChatByPlayer[p.id]}
           isTyping={typing.includes(p.id)}
-          hit={hits[p.id]}
+          hit={hits[p.id]?.item}
           onPointerDown={() => onPointerDown(p.id)}
           onPointerUp={onPointerUp}
           onClick={() => {

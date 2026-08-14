@@ -17,7 +17,7 @@ type Game = {
   send: <T = object>(event: string, payload?: unknown) => Promise<T>
   leave: () => void
   throws: ThrowFx[]
-  throwItem: (targetId: string, item: ThrowItem) => void
+  throwItem: (targetId: string, item: ThrowItem) => Promise<boolean>
 }
 
 const Ctx = createContext<Game>(null!)
@@ -88,9 +88,11 @@ export function GameProvider({ children }: { children: ReactNode }) {
     history.replaceState(null, '', '/')
   }
 
-  const throwItem = (targetId: string, item: ThrowItem) => {
-    void send('throw:item', { targetId, item }).catch(() => {})
-  }
+  const throwItem = (targetId: string, item: ThrowItem) =>
+    send('throw:item', { targetId, item }).then(
+      () => true,
+      () => false,
+    )
 
   return (
     <Ctx.Provider

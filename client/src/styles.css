@@ -240,4 +240,6 @@ h1 { font-size: 28px; }
 @media (prefers-reduced-motion: reduce) {
   .scene-fog::after { animation: none; }
   .character.shake { animation: none; }
+  .throw-fx, .throw-arc { animation-duration: 1ms; }
+  .splat { animation: none; }
 }
