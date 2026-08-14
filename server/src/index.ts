@@ -3,7 +3,7 @@ import { createServer } from 'node:http'
 import { fileURLToPath } from 'node:url'
 import { Server, type Socket } from 'socket.io'
 import { Room } from './room'
-import { THROW_ITEMS } from '../../shared/types'
+import { REACTION_EMOJI, THROW_ITEMS } from '../../shared/types'
 
 type Ctx = { playerId?: string; room?: Room }
 type AckFn = (res: { ok: boolean; error?: string; [k: string]: unknown }) => void
@@ -217,6 +217,21 @@ export function createApp() {
       const err = room.addChat(id, String(p.text ?? ''))
       if (!err) lastChat = now
       return err
+    }))
+
+    socket.on('chat:react', guard((room, id, p) => {
+      if (throttled('chat:react', 400)) return 'RATE_LIMIT'
+      if (!(REACTION_EMOJI as readonly string[]).includes(p.emoji)) return 'INVALID_ITEM'
+      const r = room.react(id, String(p.messageId ?? ''), p.emoji)
+      if ('error' in r) return r.error
+      // 🍅 is a throwable in disguise: arc a tomato at the message author.
+      const author = room.players.get(r.msg.playerId)
+      if (r.on && p.emoji === '🍅' && author && author.id !== id && !throttled('throw:item', 3000)) {
+        for (const pl of room.players.values()) {
+          if (pl.connected) send(pl.id, 'throw:event', { fromId: id, targetId: author.id, item: 'tomato' })
+        }
+      }
+      return null
     }))
 
     socket.on('chat:typing', () => {

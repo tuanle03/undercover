@@ -101,6 +101,9 @@ export type ClientRoomState = {
   revealAll?: { playerId: string; role: Role; word?: string }[]
 }
 
+export const REACTION_EMOJI = ['😂', '😱', '🤔', '❤️', '🔥', '🍅'] as const
+export type ReactionEmoji = (typeof REACTION_EMOJI)[number]
+
 export type ChatMessage = {
   id: string
   playerId: string // 'system' for system messages
@@ -109,4 +112,6 @@ export type ChatMessage = {
   ts: number
   /** Structured system message: client renders t(sys.key, sys.params) in its own language. */
   sys?: { key: string; params?: Record<string, string> }
+  /** emoji -> reacting player ids (toggled via chat:react) */
+  reactions?: Record<string, string[]>
 }

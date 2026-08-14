@@ -128,10 +128,13 @@ function Reveal() {
   const isMrWhite = you.role === 'mrwhite'
   return (
     <div className="reveal-card">
-      <div className="card" style={{ textAlign: 'center', padding: 32, background: isMrWhite ? 'var(--mrwhite)' : 'var(--panel-2)' }}>
-        <p className="muted" style={{ marginBottom: 8 }}>{t('your_word')}</p>
-        <h1>{isMrWhite ? t('mrwhite_card') : you.word}</h1>
-        {isMrWhite && <p style={{ marginTop: 8 }}>{t('mrwhite_reveal_sub')}</p>}
+      <div className="folder">
+        <span className={`tape ${isMrWhite ? 'wild' : ''}`}>TOP SECRET</span>
+        <div className="doc">
+          <p className="doc-label">{t('your_word')}</p>
+          <p className="doc-word">{isMrWhite ? t('mrwhite_card') : you.word}</p>
+          {isMrWhite && <p className="doc-sub">{t('mrwhite_reveal_sub')}</p>}
+        </div>
       </div>
     </div>
   )

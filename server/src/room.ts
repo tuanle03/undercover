@@ -220,6 +220,29 @@ export class Room {
     }
   }
 
+  /**
+   * Toggle a reaction on a chat message. Spectators may react (their only
+   * remaining voice) — reactions are cosmetic and carry no game effect.
+   * Returns the message on success so the caller can add side effects (🍅).
+   */
+  react(id: string, messageId: string, emoji: string): { error: string } | { msg: ChatMessage; on: boolean } {
+    const p = this.players.get(id)
+    if (!p) return { error: 'NOT_IN_ROOM' }
+    const msg = this.chat.find((m) => m.id === messageId)
+    if (!msg || msg.playerId === 'system') return { error: 'INVALID_TARGET' }
+    msg.reactions ??= {}
+    const who = (msg.reactions[emoji] ??= [])
+    const i = who.indexOf(id)
+    const on = i === -1
+    if (on) who.push(id)
+    else who.splice(i, 1)
+    if (who.length === 0) delete msg.reactions[emoji]
+    for (const other of this.players.values()) {
+      if (other.connected) this.send(other.id, 'chat:react', { messageId, emoji, playerId: id, on })
+    }
+    return { msg, on }
+  }
+
   // ---------- connection ----------
 
   disconnect(id: string): void {
