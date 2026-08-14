@@ -68,6 +68,16 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
     m.setMuted(state.players.filter((p) => !p.alive).map((p) => p.id))
   }, [state?.players])
 
+  // Server-side micOn can drift from the mesh's local truth (playAgain resets it
+  // server-side while the mesh survives with the mic live; a reload gives the mirror
+  // case) — re-assert local truth whenever the snapshot disagrees.
+  useEffect(() => {
+    const m = mesh.current
+    const me = state?.players.find((p) => p.id === state.you.id)
+    if (!m || !me) return
+    if (me.micOn !== m.micOn) void send('voice:mic', { on: m.micOn }).catch(() => {})
+  }, [state?.players, state?.you.id]) // eslint-disable-line react-hooks/exhaustive-deps
+
   // eliminated players stop transmitting immediately
   const alive = state?.you.alive
   useEffect(() => {

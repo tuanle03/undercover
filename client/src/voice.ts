@@ -16,12 +16,14 @@ type Peer = {
   pc: RTCPeerConnection
   audio: HTMLAudioElement
   analyser?: AnalyserNode
+  sourceNode?: MediaStreamAudioSourceNode
   speaking: boolean
   quietSince: number
   restarted: boolean
   polite: boolean
   makingOffer: boolean
   ignoreOffer: boolean
+  chain: Promise<void>
 }
 
 export class VoiceMesh {
@@ -31,6 +33,7 @@ export class VoiceMesh {
   private stream: MediaStream | null = null
   private ctx: AudioContext | null = null
   private selfAnalyser: AnalyserNode | null = null
+  private selfSourceNode: MediaStreamAudioSourceNode | null = null
   private selfSpeaking = false
   private selfQuietSince = 0
   private sink: HTMLDivElement
@@ -38,6 +41,7 @@ export class VoiceMesh {
   private buf = new Float32Array(1024)
   private deadIds = new Set<string>()
   private destroyed = false
+  private micPending = false
 
   constructor(
     private socket: Socket,
@@ -55,10 +59,12 @@ export class VoiceMesh {
 
   setPeers(ids: string[]): void {
     const next = ids.filter((id) => id !== this.selfId)
-    const { add, remove } = diffPeers(this.peerIds, next)
+    const { add } = diffPeers(this.peerIds, next)
     this.peerIds = next
     for (const id of add) this.open(id)
-    for (const id of remove) this.close(id)
+    // A peer opened by a late signal isn't in the previously-tracked id list,
+    // so reap against the full current peer set instead of just `remove`.
+    for (const id of [...this.peers.keys()]) if (!next.includes(id)) this.close(id)
   }
 
   /** Receiver-side spectator rule: never play audio from an eliminated player. */
@@ -83,6 +89,7 @@ export class VoiceMesh {
       polite: !shouldOffer(this.selfId, peerId),
       makingOffer: false,
       ignoreOffer: false,
+      chain: Promise.resolve(),
     }
     this.peers.set(peerId, peer)
     this.events.onPeerState(peerId, 'connecting')
@@ -127,9 +134,11 @@ export class VoiceMesh {
   private close(peerId: string): void {
     const peer = this.peers.get(peerId)
     if (!peer) return
+    if (peer.speaking) this.events.onSpeaking(peerId, false)
     peer.pc.close()
     peer.audio.srcObject = null
     peer.audio.remove()
+    peer.sourceNode?.disconnect()
     peer.analyser?.disconnect()
     this.peers.delete(peerId)
   }
@@ -140,18 +149,21 @@ export class VoiceMesh {
     this.socket.emit('voice:signal', { to, kind, data })
   }
 
-  private onSignal = async ({
-    from,
-    kind,
-    data,
-  }: {
-    from: string
-    kind: 'offer' | 'answer' | 'ice'
-    data: any
-  }): Promise<void> => {
-    if (!this.peers.has(from)) this.open(from)
-    const peer = this.peers.get(from)
+  // Socket.io delivers signals in order (offer, then ice, ...), but onSignal is async:
+  // without serializing per-peer, an `ice` call can run while the prior `offer` call is
+  // still suspended awaiting setRemoteDescription, so addIceCandidate rejects and the
+  // candidate is lost. Enqueue on the peer's own chain so handling stays in order.
+  private onSignal = (msg: { from: string; kind: 'offer' | 'answer' | 'ice'; data: any }): void => {
+    if (!this.peers.has(msg.from)) this.open(msg.from)
+    const peer = this.peers.get(msg.from)
     if (!peer) return
+    peer.chain = peer.chain.then(() => this.handleSignal(peer, msg)).catch(() => {})
+  }
+
+  private async handleSignal(
+    peer: Peer,
+    { from, kind, data }: { from: string; kind: 'offer' | 'answer' | 'ice'; data: any },
+  ): Promise<void> {
     try {
       if (kind === 'offer') {
         const collision = peer.makingOffer || peer.pc.signalingState !== 'stable'
@@ -169,27 +181,33 @@ export class VoiceMesh {
           if (!peer.ignoreOffer) throw err
         }
       }
-    } catch {
+    } catch (e) {
       // A late or out-of-order signal is normal churn; the connection state machine recovers.
+      if (import.meta.env.DEV) console.warn('voice signal', kind, e)
     }
   }
 
   // ---- microphone ----
 
   async enableMic(): Promise<void> {
-    if (this.micOn) return
-    const stream = await navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-    })
-    if (this.destroyed) {
-      for (const t of stream.getTracks()) t.stop()
-      return
-    }
-    this.stream = stream
-    this.micOn = true
-    this.attachSelfAnalyser(this.stream)
-    for (const [, peer] of this.peers) {
-      for (const t of this.stream.getTracks()) peer.pc.addTrack(t, this.stream)
+    if (this.micOn || this.micPending) return
+    this.micPending = true
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      })
+      if (this.destroyed) {
+        for (const t of stream.getTracks()) t.stop()
+        return
+      }
+      this.stream = stream
+      this.micOn = true
+      this.attachSelfAnalyser(this.stream)
+      for (const [, peer] of this.peers) {
+        for (const t of this.stream.getTracks()) peer.pc.addTrack(t, this.stream)
+      }
+    } finally {
+      this.micPending = false
     }
   }
 
@@ -206,6 +224,9 @@ export class VoiceMesh {
     for (const t of this.stream.getTracks()) t.stop()
     this.stream = null
     this.micOn = false
+    this.selfSourceNode?.disconnect()
+    this.selfSourceNode = null
+    this.selfAnalyser?.disconnect()
     this.selfAnalyser = null
     if (this.selfSpeaking) {
       this.selfSpeaking = false
@@ -221,20 +242,26 @@ export class VoiceMesh {
   }
 
   private attachSelfAnalyser(stream: MediaStream): void {
+    this.selfSourceNode?.disconnect()
+    this.selfAnalyser?.disconnect()
     const node = this.audioCtx().createMediaStreamSource(stream)
     const analyser = this.audioCtx().createAnalyser()
     analyser.fftSize = 2048
     node.connect(analyser)
+    this.selfSourceNode = node
     this.selfAnalyser = analyser
   }
 
   private attachAnalyser(peerId: string, stream: MediaStream): void {
     const peer = this.peers.get(peerId)
     if (!peer) return
+    peer.sourceNode?.disconnect()
+    peer.analyser?.disconnect()
     const node = this.audioCtx().createMediaStreamSource(stream)
     const analyser = this.audioCtx().createAnalyser()
     analyser.fftSize = 2048
     node.connect(analyser)
+    peer.sourceNode = node
     peer.analyser = analyser
   }
 

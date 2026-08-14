@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 
-/** The smaller playerId always creates the offer, so both sides never call each other at once. */
+/** Picks the impolite (offer-preferring) side of the pair for perfect negotiation. */
 export const shouldOffer = (selfId: string, peerId: string): boolean => selfId < peerId
 
 export function diffPeers(prev: string[], next: string[]): { add: string[]; remove: string[] } {
