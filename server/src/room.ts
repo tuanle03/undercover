@@ -3,7 +3,8 @@ import type {
   ChatMessage, ClientRoomState, LastResult, Phase, Role, RoomSettings, Winner,
 } from '../../shared/types'
 import { DEFAULT_SETTINGS, MAX_PLAYERS } from '../../shared/types'
-import { clampSettings } from './rules'
+import { clampSettings, assignRoles, validateStart, tallyVotes } from './rules'
+import { pickPair } from './words'
 
 export type SendFn = (playerId: string, event: string, payload: unknown) => void
 
@@ -158,5 +159,107 @@ export class Room {
     clearTimeout(this.timer)
     for (const t of this.graceTimers.values()) clearTimeout(t)
     this.graceTimers.clear()
+  }
+
+  // ---------- phase machinery ----------
+
+  protected setPhase(phase: Phase, secs: number | null, onEnd?: () => void): void {
+    clearTimeout(this.timer)
+    this.phase = phase
+    if (secs != null && onEnd) {
+      this.phaseEndsAt = Date.now() + secs * 1000
+      this.timer = setTimeout(onEnd, secs * 1000)
+    } else {
+      this.phaseEndsAt = undefined
+      this.timer = undefined
+    }
+    this.broadcastState()
+  }
+
+  protected alive(): ServerPlayer[] {
+    return [...this.players.values()].filter((p) => p.alive)
+  }
+
+  // ---------- game flow ----------
+
+  start(byId: string): string | null {
+    const p = this.players.get(byId)
+    if (!p?.isHost) return 'Chỉ host được bắt đầu'
+    if (this.phase !== 'lobby') return 'Game đã bắt đầu'
+    const players = [...this.players.values()]
+    if (players.some((x) => !x.ready)) return 'Chưa sẵn sàng hết'
+    const err = validateStart(players.length, this.settings)
+    if (err) return err
+
+    const { pair } = pickPair(this.usedPairs)
+    // 50% swap so undercover word is not always the "second" word across replays
+    const [civWord, ucWord] = Math.random() < 0.5 ? pair : [pair[1], pair[0]]
+    this.wordPair = [civWord, ucWord]
+    const roles = assignRoles(players.map((x) => x.id), this.settings)
+    for (const player of players) {
+      player.role = roles.get(player.id)
+      player.word =
+        player.role === 'civilian' ? civWord : player.role === 'undercover' ? ucWord : undefined
+      player.alive = true
+      player.vote = null
+    }
+    this.round = 1
+    this.winner = undefined
+    this.revealAll = undefined
+    this.lastResult = undefined
+    this.setPhase('reveal', this.settings.revealSecs, () => this.enterDiscussion())
+    return null
+  }
+
+  protected enterDiscussion(): void {
+    this.setPhase('discussion', this.settings.discussionSecs, () => this.enterVoting())
+  }
+
+  forceVoting(byId: string): string | null {
+    const p = this.players.get(byId)
+    if (!p?.isHost) return 'Chỉ host được chuyển sang vote'
+    if (this.phase !== 'discussion') return 'Không ở giai đoạn thảo luận'
+    this.enterVoting()
+    return null
+  }
+
+  protected enterVoting(): void {
+    for (const p of this.players.values()) p.vote = null
+    this.setPhase('voting', this.settings.votingSecs, () => this.endVoting())
+  }
+
+  castVote(id: string, target: string): string | null {
+    const p = this.players.get(id)
+    if (!p || this.phase !== 'voting') return 'Không trong giai đoạn vote'
+    if (!p.alive) return 'Bạn đã bị loại'
+    if (target !== 'skip') {
+      const t = this.players.get(target)
+      if (!t?.alive) return 'Mục tiêu không hợp lệ'
+      if (target === id) return 'Không tự vote được'
+    }
+    p.vote = target
+    if (this.alive().every((x) => x.vote != null)) {
+      this.endVoting()
+    } else {
+      this.broadcastState()
+    }
+    return null
+  }
+
+  protected endVoting(): void {
+    const votes = this.alive().map((p) => ({ voterId: p.id, target: p.vote ?? 'skip' }))
+    const { eliminatedId, counts } = tallyVotes(votes)
+    this.lastResult = { votes, counts, eliminatedId }
+    this.setPhase('result', this.settings.resultSecs, () => this.resolveResult())
+  }
+
+  protected resolveResult(): void {
+    // completed in Task 6
+    this.enterDiscussionNextRound()
+  }
+
+  protected enterDiscussionNextRound(): void {
+    this.round++
+    this.enterDiscussion()
   }
 }
