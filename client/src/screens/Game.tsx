@@ -6,6 +6,8 @@ import WordCard from '../components/WordCard'
 import PlayerStrip from '../components/PlayerStrip'
 import Countdown from '../components/Countdown'
 import Chat from '../components/Chat'
+import VotePanel from '../components/VotePanel'
+import ResultModal from '../components/ResultModal'
 
 export const PHASE_LABEL: Record<Phase, string> = {
   lobby: '',
@@ -55,8 +57,8 @@ export default function Game() {
             )}
           </>
         )}
-        {state.phase === 'voting' && <div id="phase-voting" className="muted">Vote — Task 13</div>}
-        {state.phase === 'result' && <div id="phase-result" className="muted">Kết quả — Task 13</div>}
+        {state.phase === 'voting' && <VotePanel />}
+        {state.phase === 'result' && <ResultModal />}
         {state.phase === 'mrwhite_guess' && <div id="phase-guess" className="muted">Đoán từ — Task 14</div>}
         {state.phase === 'game_over' && <div id="phase-over" className="muted">Game over — Task 14</div>}
       </main>
