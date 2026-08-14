@@ -57,3 +57,16 @@ VITE_TURN_URL=turn:example.com:3478 VITE_TURN_USER=user VITE_TURN_PASS=pass npm 
 ```
 
 Design spec: `docs/superpowers/specs/2026-08-14-voice-chat-v2b-design.md`
+
+## Turn-based describing (v2c)
+
+Each round starts with a describing phase: players take turns — in a fresh
+random order every round — typing one sentence about their word. Chat and
+the microphone stay locked until everyone has had a turn; a player who runs
+out of time is marked as skipped. The sentences stay pinned next to each
+character for the rest of the round, so they can be re-read while voting.
+
+A room can also be up to half bad players now (6 players → up to 3), and the
+per-turn time limit is a host setting.
+
+Design spec: `docs/superpowers/specs/2026-08-14-turn-based-describe-v2c-design.md`
