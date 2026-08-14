@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { ChatMessage, ClientRoomState, ThrowItem } from '../../shared/types'
 import { clearSession, emitAck, getSocket, saveSession } from './socket'
+import { pop, splat, thud, whoosh } from './sound'
 
 export const AVATARS = ['🦊', '🐼', '🐸', '🐯', '🐰', '🐙', '🦄', '🐷', '🐨', '🦁', '🐧', '🐢']
 
@@ -49,7 +50,10 @@ export function GameProvider({ children }: { children: ReactNode }) {
       saveSession(st.you.id, st.code)
     })
     s.on('chat:history', (ms: ChatMessage[]) => setChat(ms))
-    s.on('chat:message', (m: ChatMessage) => setChat((c) => [...c.slice(-199), m]))
+    s.on('chat:message', (m: ChatMessage) => {
+      setChat((c) => [...c.slice(-199), m])
+      if (m.playerId !== 'system') pop()
+    })
     s.on('chat:typing', ({ playerId }: { playerId: string }) => {
       setTyping((t) => (t.includes(playerId) ? t : [...t, playerId]))
       clearTimeout(typingTimers.current.get(playerId))
@@ -62,6 +66,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
       const key = ++throwKey.current
       setThrows((t) => [...t, { key, ...e }])
       window.setTimeout(() => setThrows((t) => t.filter((x) => x.key !== key)), 1200)
+      whoosh()
+      window.setTimeout(() => (e.item === 'rock' || e.item === 'brick' ? thud() : splat()), 600)
     })
     s.on('room:closed', () => {
       clearSession()

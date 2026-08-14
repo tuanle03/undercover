@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { THROW_EMOJI, THROW_ITEMS, type ThrowItem } from '../../../shared/types'
 import { useGame } from '../game'
+import { chime } from '../sound'
 import Character from './Character'
 import { seatOf } from './seats'
 import ThrowLayer, { SPLAT_MS, THROW_COOLDOWN_MS, THROW_FLIGHT_MS } from './ThrowLayer'
@@ -32,6 +33,7 @@ export default function OfficeScene() {
     void send('vote:cast', { target }).then(
       () => {
         setVoted(target)
+        chime()
         setSelected(null)
       },
       () => {},

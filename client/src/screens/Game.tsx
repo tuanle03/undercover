@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import type { Phase } from '../../../shared/types'
 import { useGame } from '../game'
 import { useCountdown, usePrevious } from '../hooks'
-import { isMuted, tick, toggleMute } from '../sound'
+import { drum, isSfxMuted, tick, toggleSfx } from '../sound'
+import { isMusicMuted, primeAudio, setMusicPhase, toggleMusic } from '../music'
 import WordCard from '../components/WordCard'
 import OfficeScene from '../scene/OfficeScene'
 import Countdown from '../components/Countdown'
@@ -25,7 +26,8 @@ export default function Game() {
   const { state } = useGame()
   const prevPhase = usePrevious(state?.phase)
   const [toast, setToast] = useState<string | null>(null)
-  const [muted, setMuted] = useState(isMuted())
+  const [sfxMuted, setSfxMuted] = useState(isSfxMuted())
+  const [musicMuted, setMusicMuted] = useState(isMusicMuted())
 
   useEffect(() => {
     if (!state || !prevPhase || prevPhase === state.phase) return
@@ -36,6 +38,22 @@ export default function Game() {
     return () => clearTimeout(t)
   }, [state?.phase]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  useEffect(() => {
+    if (!state) return
+    // At game_over every player's own role is visible, so this is always decidable there.
+    const role = state.you.role
+    const youWon =
+      state.phase === 'game_over' && state.winner && role
+        ? state.winner === 'civilian'
+          ? role === 'civilian'
+          : state.winner === 'mrwhite'
+            ? role === 'mrwhite'
+            : role !== 'civilian' // undercover win: the whole bad team celebrates
+        : null
+    setMusicPhase(state.phase, youWon)
+    if (state.phase === 'result') drum()
+  }, [state?.phase, state?.winner]) // eslint-disable-line react-hooks/exhaustive-deps
+
   const left = useCountdown(state?.phaseEndsAt)
   useEffect(() => {
     if ((state?.phase === 'voting' || state?.phase === 'discussion') && left > 0 && left <= 5) tick()
@@ -44,13 +62,16 @@ export default function Game() {
   if (!state) return null
 
   return (
-    <div className="screen game">
+    <div className="screen game" onPointerDown={primeAudio}>
       <header style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <WordCard />
           <Countdown />
-          <button className="btn" style={{ padding: 8 }} onClick={() => { toggleMute(); setMuted(isMuted()) }}>
-            {muted ? '🔇' : '🔊'}
+          <button className="btn" style={{ padding: 8 }} onClick={() => { primeAudio(); toggleMusic(); setMusicMuted(isMusicMuted()) }}>
+            {musicMuted ? '🎵̶' : '🎵'}
+          </button>
+          <button className="btn" style={{ padding: 8 }} onClick={() => { toggleSfx(); setSfxMuted(isSfxMuted()) }}>
+            {sfxMuted ? '🔕' : '🔔'}
           </button>
         </div>
       </header>
