@@ -16,6 +16,7 @@ import { useVoice } from '../voice-context'
 export const PHASE_LABEL: Record<Phase, string> = {
   lobby: '',
   reveal: 'NHẬN TỪ 🃏',
+  describing: 'MÔ TẢ 🗣️',
   discussion: 'THẢO LUẬN 💬',
   voting: 'VOTE! 🗳️',
   result: 'KẾT QUẢ 📣',

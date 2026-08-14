@@ -15,6 +15,11 @@ function setup(n = 5) {
   }
   room.start(ids[0])
   vi.advanceTimersByTime(room.settings.revealSecs * 1000)
+  walkDescribing()
+}
+
+const walkDescribing = () => {
+  while (room.phase === 'describing') room.submitDescription(room.turnOrder[room.turnIndex], 'x')
 }
 
 const byRole = (role: string) => [...room.players.values()].filter((p) => p.role === role)
@@ -38,7 +43,7 @@ describe('elimination & win', () => {
     voteAllFor(civ)
     expect(civ.alive).toBe(false)
     expect(room.lastResult!.revealedRole).toBe('civilian')
-    expect(room.phase).toBe('discussion')
+    expect(room.phase).toBe('describing')
     expect(room.round).toBe(2)
   })
 
@@ -56,6 +61,7 @@ describe('elimination & win', () => {
 
   it('eliminating all bad players -> civilians win', () => {
     voteAllFor(byRole('undercover')[0])
+    walkDescribing()
     const mrwhite = byRole('mrwhite')[0]
     voteAllFor(mrwhite)
     // mr white gets a guess phase first; let it time out with wrong guess
@@ -73,6 +79,7 @@ describe('elimination & win', () => {
     expect(snap.revealAll).toBeUndefined()
 
     voteAllFor(byRole('undercover')[0])
+    walkDescribing()
     voteAllFor(byRole('mrwhite')[0])
     vi.advanceTimersByTime(room.settings.guessSecs * 1000)
     expect(room.phase).toBe('game_over')
@@ -85,7 +92,9 @@ describe('elimination & win', () => {
   it('undercover survives to final 2 -> undercover wins', () => {
     const civs = byRole('civilian')
     voteAllFor(civs[0])
+    walkDescribing()
     voteAllFor(civs[1])
+    walkDescribing()
     voteAllFor(byRole('mrwhite')[0])
     vi.advanceTimersByTime(room.settings.guessSecs * 1000)
     expect(room.phase).toBe('game_over')
@@ -100,7 +109,7 @@ describe('elimination & win', () => {
     for (const p of alive.slice(2)) room.castVote(p.id, 'skip')
     expect(room.lastResult!.eliminatedId).toBeNull()
     vi.advanceTimersByTime(room.settings.resultSecs * 1000)
-    expect(room.phase).toBe('discussion')
+    expect(room.phase).toBe('describing')
     expect([...room.players.values()].every((p) => p.alive)).toBe(true)
   })
 })
@@ -121,7 +130,7 @@ describe('mr white guess', () => {
     voteAllFor(byRole('mrwhite')[0])
     const mrwhite = byRole('mrwhite')[0]
     room.guess(mrwhite.id, 'sai bét')
-    expect(room.phase).toBe('discussion')
+    expect(room.phase).toBe('describing')
     expect(room.winner).toBeUndefined()
   })
 })
@@ -129,6 +138,7 @@ describe('mr white guess', () => {
 describe('play again', () => {
   it('host resets to lobby keeping players and settings', () => {
     voteAllFor(byRole('undercover')[0])
+    walkDescribing()
     voteAllFor(byRole('mrwhite')[0])
     vi.advanceTimersByTime(room.settings.guessSecs * 1000)
     expect(room.phase).toBe('game_over')

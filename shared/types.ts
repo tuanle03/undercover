@@ -3,6 +3,7 @@ export type Role = 'civilian' | 'undercover' | 'mrwhite'
 export type Phase =
   | 'lobby'
   | 'reveal'
+  | 'describing'
   | 'discussion'
   | 'voting'
   | 'result'
@@ -29,6 +30,7 @@ export type RoomSettings = {
   guessSecs: number
   revealSecs: number
   resultSecs: number
+  describeSecs: number
   weather: 'random' | WeatherTheme
 }
 
@@ -40,6 +42,7 @@ export const DEFAULT_SETTINGS: RoomSettings = {
   guessSecs: 20,
   revealSecs: 5,
   resultSecs: 8,
+  describeSecs: 30,
   weather: 'random',
 }
 
@@ -51,6 +54,7 @@ export const SETTINGS_LIMITS: Record<Exclude<keyof RoomSettings, 'weather'>, [nu
   guessSecs: [10, 60],
   revealSecs: [3, 10],
   resultSecs: [5, 20],
+  describeSecs: [10, 120],
 }
 
 export const MIN_PLAYERS = 4
@@ -87,6 +91,9 @@ export type ClientRoomState = {
   settings: RoomSettings
   phaseEndsAt?: number // epoch ms
   weather?: WeatherTheme
+  turnOrder?: string[]
+  turnIndex?: number
+  descriptions?: Record<string, string>
   you: { id: string; role?: Role; word?: string; alive: boolean; isHost: boolean }
   players: PublicPlayer[]
   lastResult?: LastResult

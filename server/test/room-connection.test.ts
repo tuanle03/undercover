@@ -76,6 +76,7 @@ describe('disconnect grace', () => {
 
   it('mid-vote elimination clears votes targeting the player', () => {
     setup(5, true)
+    while (room.phase === 'describing') room.submitDescription(room.turnOrder[room.turnIndex], 'x')
     room.forceVoting(ids[0])
     room.castVote(ids[0], ids[1])
     room.disconnect(ids[1])
@@ -85,6 +86,7 @@ describe('disconnect grace', () => {
 
   it('disconnected alive player does not block early exit and is tallied as skip', () => {
     setup(5, true)
+    while (room.phase === 'describing') room.submitDescription(room.turnOrder[room.turnIndex], 'x')
     room.forceVoting(ids[0])
     room.disconnect(ids[1])
     for (const id of [ids[0], ids[2], ids[3], ids[4]]) room.castVote(id, 'skip')

@@ -53,6 +53,8 @@ describe('mic state', () => {
   it('forces the mic off when a player is eliminated mid-game', () => {
     room.updateSettings(ids[0], { mrWhites: 0 })
     room.start(ids[0])
+    vi.advanceTimersByTime(room.settings.revealSecs * 1000)
+    while (room.phase === 'describing') room.submitDescription(room.turnOrder[room.turnIndex], 'x')
     const victim = room.players.get(ids[1])!
     expect(room.setMic(victim.id, true)).toBeNull()
     room.forfeit(victim.id)
@@ -63,6 +65,7 @@ describe('mic state', () => {
     room.updateSettings(ids[0], { mrWhites: 0 })
     room.start(ids[0])
     vi.advanceTimersByTime(room.settings.revealSecs * 1000)
+    while (room.phase === 'describing') room.submitDescription(room.turnOrder[room.turnIndex], 'x')
     const target = byRole('undercover')[0]
     expect(room.setMic(target.id, true)).toBeNull()
     room.forceVoting(ids[0])

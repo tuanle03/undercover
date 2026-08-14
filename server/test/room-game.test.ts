@@ -15,6 +15,10 @@ function setup(n = 5) {
   }
 }
 
+const walkDescribing = () => {
+  while (room.phase === 'describing') room.submitDescription(room.turnOrder[room.turnIndex], 'x')
+}
+
 beforeEach(() => {
   vi.useFakeTimers()
   setup()
@@ -47,6 +51,8 @@ describe('start', () => {
   it('reveal auto-advances to discussion, then voting', () => {
     room.start(ids[0])
     vi.advanceTimersByTime(room.settings.revealSecs * 1000)
+    expect(room.phase).toBe('describing')
+    walkDescribing()
     expect(room.phase).toBe('discussion')
     vi.advanceTimersByTime(room.settings.discussionSecs * 1000)
     expect(room.phase).toBe('voting')
@@ -55,6 +61,7 @@ describe('start', () => {
   it('host can force voting during discussion', () => {
     room.start(ids[0])
     vi.advanceTimersByTime(room.settings.revealSecs * 1000)
+    walkDescribing()
     expect(room.forceVoting(ids[1])).toBeTruthy()
     expect(room.forceVoting(ids[0])).toBeNull()
     expect(room.phase).toBe('voting')
@@ -65,6 +72,7 @@ describe('voting', () => {
   beforeEach(() => {
     room.start(ids[0])
     vi.advanceTimersByTime(room.settings.revealSecs * 1000)
+    walkDescribing()
     room.forceVoting(ids[0])
   })
 

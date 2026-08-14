@@ -3,7 +3,9 @@ import type {
   ChatMessage, ClientRoomState, LastResult, Phase, Role, RoomSettings, WeatherTheme, Winner,
 } from '../../shared/types'
 import { DEFAULT_SETTINGS, MAX_PLAYERS, WEATHER_THEMES } from '../../shared/types'
-import { clampSettings, assignRoles, validateStart, tallyVotes, checkWin, normalizeGuess } from './rules'
+import {
+  clampSettings, assignRoles, validateStart, tallyVotes, checkWin, normalizeGuess, shuffleOrder,
+} from './rules'
 import { pickPair } from './words'
 
 export type SendFn = (playerId: string, event: string, payload: unknown) => void
@@ -37,6 +39,9 @@ export class Room {
   weather?: WeatherTheme
   lastResult?: LastResult
   winner?: Winner
+  turnOrder: string[] = []
+  turnIndex = 0
+  descriptions: Record<string, string> = {}
   revealAll?: ClientRoomState['revealAll']
   usedPairs = new Set<number>()
   protected wordPair?: [string, string]
@@ -109,6 +114,7 @@ export class Room {
     const p = this.players.get(id)
     if (!p) return 'Không ở trong phòng'
     if (on && !p.alive) return 'Bạn đã bị loại — chỉ nghe'
+    if (on && (this.phase === 'reveal' || this.phase === 'describing')) return 'Chờ tới phần thảo luận'
     if (p.micOn === on) return null
     p.micOn = !!on
     this.broadcastState()
@@ -137,6 +143,9 @@ export class Room {
       settings: this.settings,
       phaseEndsAt: this.phaseEndsAt,
       weather: this.phase === 'lobby' ? undefined : this.weather,
+      turnOrder: this.phase === 'describing' ? this.turnOrder : undefined,
+      turnIndex: this.phase === 'describing' ? this.turnIndex : undefined,
+      descriptions: this.phase === 'lobby' ? undefined : this.descriptions,
       you: {
         id,
         role: roleVisible ? me.role : undefined,
@@ -262,9 +271,14 @@ export class Room {
     const w = checkWin([...this.players.values()])
     if (w) {
       this.gameOver(w)
-    } else {
-      this.broadcastState()
+      return
     }
+    if (this.phase === 'describing' && this.turnOrder[this.turnIndex] === id) {
+      if (this.descriptions[id] === undefined) this.descriptions[id] = ''
+      this.nextTurn()
+      return
+    }
+    this.broadcastState()
   }
 
   // ---------- phase machinery ----------
@@ -318,7 +332,48 @@ export class Room {
     this.winner = undefined
     this.revealAll = undefined
     this.lastResult = undefined
-    this.setPhase('reveal', this.settings.revealSecs, () => this.enterDiscussion())
+    this.setPhase('reveal', this.settings.revealSecs, () => this.enterDescribing())
+    return null
+  }
+
+  protected enterDescribing(): void {
+    this.turnOrder = shuffleOrder(this.alive().map((p) => p.id))
+    this.turnIndex = 0
+    this.descriptions = {}
+    for (const p of this.players.values()) p.micOn = false
+    if (this.turnOrder.length === 0) {
+      this.enterDiscussion()
+      return
+    }
+    this.setPhase('describing', this.settings.describeSecs, () => this.skipTurn())
+  }
+
+  /** The current player ran out of time: record a skip and move on. */
+  protected skipTurn(): void {
+    const currentId = this.turnOrder[this.turnIndex]
+    if (currentId && this.descriptions[currentId] === undefined) this.descriptions[currentId] = ''
+    this.nextTurn()
+  }
+
+  protected nextTurn(): void {
+    this.turnIndex++
+    if (this.turnIndex >= this.turnOrder.length) {
+      this.enterDiscussion()
+      return
+    }
+    this.setPhase('describing', this.settings.describeSecs, () => this.skipTurn())
+  }
+
+  submitDescription(id: string, text: string): string | null {
+    if (this.phase !== 'describing') return 'Không trong giai đoạn mô tả'
+    const p = this.players.get(id)
+    if (!p?.alive) return 'Bạn đã bị loại'
+    if (this.turnOrder[this.turnIndex] !== id) return 'Chưa tới lượt bạn'
+    if (this.descriptions[id] !== undefined) return 'Bạn đã mô tả rồi'
+    const t = typeof text === 'string' ? text.trim() : ''
+    if (t.length < 1 || t.length > 120) return 'Mô tả 1-120 ký tự'
+    this.descriptions[id] = t
+    this.nextTurn()
     return null
   }
 
@@ -444,12 +499,15 @@ export class Room {
     this.revealAll = undefined
     this.lastResult = undefined
     this.chat = []
+    this.turnOrder = []
+    this.turnIndex = 0
+    this.descriptions = {}
     this.setPhase('lobby', null)
     return null
   }
 
   protected enterDiscussionNextRound(): void {
     this.round++
-    this.enterDiscussion()
+    this.enterDescribing()
   }
 }

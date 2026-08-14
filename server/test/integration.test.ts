@@ -5,12 +5,14 @@ import { createApp } from '../src/index'
 import type { ClientRoomState } from '../../shared/types'
 
 let http: ReturnType<typeof createApp>['http']
+let rooms: ReturnType<typeof createApp>['rooms']
 let url: string
 const sockets: Socket[] = []
 
 beforeAll(async () => {
   const appParts = createApp()
   http = appParts.http
+  rooms = appParts.rooms
   await new Promise<void>((r) => http.listen(0, r))
   url = `http://localhost:${(http.address() as AddressInfo).port}`
 })
@@ -66,8 +68,19 @@ describe('full game over sockets', () => {
     expect(reveal.you.word !== undefined || reveal.you.role === 'mrwhite').toBe(true)
     expect(JSON.stringify(reveal.players)).not.toMatch(/role|word/)
 
-    // discussion after revealSecs
-    await nextState(host, (st) => st.phase === 'discussion')
+    // reveal -> describing once revealSecs elapses server-side (real timer)
+    const describingSeen = nextState(host, (st) => st.phase === 'describing')
+    await describingSeen
+
+    // walk the shuffled turn order server-side (no socket handler for
+    // submitDescription yet — out of scope for this task) then wait for
+    // discussion once every living player has described
+    const discussionSeen = nextState(host, (st) => st.phase === 'discussion')
+    const room = rooms.get(created.code)!
+    while (room.phase === 'describing') {
+      room.submitDescription(room.turnOrder[room.turnIndex], 'x')
+    }
+    await discussionSeen
 
     // chat broadcast + spectator/typing paths
     const chatSeen = new Promise<void>((r) =>

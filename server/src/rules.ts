@@ -47,6 +47,16 @@ export function assignRoles(
   return roles
 }
 
+/** Fisher-Yates on a copy; `rand` is injectable so tests can be deterministic. */
+export function shuffleOrder(ids: string[], rand: () => number = Math.random): string[] {
+  const out = [...ids]
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1))
+    ;[out[i], out[j]] = [out[j], out[i]]
+  }
+  return out
+}
+
 export function tallyVotes(votes: VoteRecord[]): {
   eliminatedId: string | null
   counts: Record<string, number>
