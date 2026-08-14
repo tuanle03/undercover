@@ -69,11 +69,11 @@ export function GameProvider({ children }: { children: ReactNode }) {
       whoosh()
       window.setTimeout(() => (e.item === 'rock' || e.item === 'brick' ? thud() : splat()), 600)
     })
-    s.on('room:closed', () => {
+    s.on('room:closed', (p: { reason?: string } | undefined) => {
       clearSession()
       setState(null)
       setChat([])
-      setError('Phòng đã đóng')
+      setError(p?.reason ?? 'ROOM_CLOSED')
     })
     return () => {
       s.removeAllListeners()

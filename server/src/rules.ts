@@ -19,13 +19,13 @@ export function clampSettings(patch: Partial<RoomSettings>, base: RoomSettings):
 }
 
 export function validateStart(playerCount: number, s: RoomSettings): string | null {
-  if (playerCount < MIN_PLAYERS) return 'Cần ít nhất 4 người chơi'
-  if (playerCount > MAX_PLAYERS) return 'Tối đa 10 người chơi'
+  if (playerCount < MIN_PLAYERS) return 'NEED_MIN_PLAYERS'
+  if (playerCount > MAX_PLAYERS) return 'TOO_MANY_PLAYERS'
   const bad = s.undercovers + s.mrWhites
-  if (bad < 1) return 'Cần ít nhất 1 phe xấu'
+  if (bad < 1) return 'NEED_ONE_BAD'
   const maxBad = Math.floor(playerCount / 2)
   if (bad > maxBad || playerCount - bad < 1) {
-    return `${playerCount} người: tối đa ${maxBad} phe xấu — giảm Undercover/Mr. White`
+    return 'TOO_MANY_BAD'
   }
   return null
 }

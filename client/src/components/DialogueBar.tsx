@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { AVATARS, useGame } from '../game'
 import { getSocket } from '../socket'
+import { useT, renderSysMessage } from '../i18n'
 
 export default function DialogueBar() {
   const { state, chat, send } = useGame()
+  const { t } = useT()
   const [text, setText] = useState('')
   const [expanded, setExpanded] = useState(false)
   const listRef = useRef<HTMLDivElement>(null)
@@ -49,12 +51,12 @@ export default function DialogueBar() {
   return (
     <div className={`dialogue ${expanded ? 'expanded' : ''}`}>
       <button className="dialogue-handle" onClick={() => setExpanded((e) => !e)}>
-        {expanded ? '▼' : '▲'} Hội thoại
+        {expanded ? '▼' : '▲'} {t('chat_header')}
       </button>
       <div className="dialogue-list" ref={listRef}>
         {visible.map((m) =>
           m.playerId === 'system' ? (
-            <p key={m.id} className="muted dialogue-line">{m.text}</p>
+            <p key={m.id} className="muted dialogue-line">{renderSysMessage(t, m)}</p>
           ) : (
             <p key={m.id} className="dialogue-line">
               <span>{AVATARS[players.find((p) => p.id === m.playerId)?.avatarIdx ?? 0]}</span>{' '}
@@ -68,14 +70,14 @@ export default function DialogueBar() {
           className={myTurn ? 'my-turn-input' : undefined}
           placeholder={
             !you.alive
-              ? 'Spectator 👻 — chỉ xem'
+              ? t('chat_spectator')
               : myTurn
-                ? 'Mô tả từ của bạn (1 câu)…'
+                ? t('describe_ph')
                 : describing
-                  ? `Đang chờ ${waitingFor ?? '…'} mô tả…`
+                  ? t('describe_waiting', { name: waitingFor ?? '…' })
                   : canChat
-                    ? 'Nói gì đó về từ của bạn…'
-                    : 'Chờ giai đoạn thảo luận'
+                    ? t('chat_ph')
+                    : t('chat_wait')
           }
           disabled={describing ? !myTurn : !canChat}
           value={text}

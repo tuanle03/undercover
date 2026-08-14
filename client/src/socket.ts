@@ -32,7 +32,7 @@ export function emitAck<T = object>(event: string, payload: unknown = {}): Promi
     getSocket()
       .timeout(5000)
       .emit(event, payload, (err: unknown, res: any) => {
-        if (err || !res?.ok) reject(new Error(res?.error ?? 'Mất kết nối — thử lại'))
+        if (err || !res?.ok) reject(new Error(res?.error ?? 'CONN_LOST'))
         else resolve(res)
       })
   })

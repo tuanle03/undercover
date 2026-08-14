@@ -107,4 +107,6 @@ export type ChatMessage = {
   nickname: string
   text: string
   ts: number
+  /** Structured system message: client renders t(sys.key, sys.params) in its own language. */
+  sys?: { key: string; params?: Record<string, string> }
 }

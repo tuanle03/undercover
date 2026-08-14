@@ -7,9 +7,11 @@ import Character from './Character'
 import { seatOf } from './seats'
 import ThrowLayer, { SPLAT_MS, THROW_COOLDOWN_MS, THROW_FLIGHT_MS } from './ThrowLayer'
 import WeatherLayer from './WeatherLayer'
+import { useT, renderSysMessage } from '../i18n'
 
 export default function OfficeScene() {
   const { state, chat, typing, lastChatByPlayer, throws, throwItem, send } = useGame()
+  const { t } = useT()
   const { speaking, peerState } = useVoice()
   const [systemToast, setSystemToast] = useState<string | null>(null)
   const lastSystem = useMemo(() => {
@@ -89,9 +91,9 @@ export default function OfficeScene() {
       setSystemToast(null)
       return
     }
-    setSystemToast(lastSystem.text)
-    const t = setTimeout(() => setSystemToast(null), 3000)
-    return () => clearTimeout(t)
+    setSystemToast(renderSysMessage(t, lastSystem))
+    const timer = setTimeout(() => setSystemToast(null), 3000)
+    return () => clearTimeout(timer)
   }, [lastSystem?.id])
 
   if (!state) return null
@@ -100,7 +102,7 @@ export default function OfficeScene() {
       <WeatherLayer theme={state.weather} />
       <div className="scene-room">
         <div className="scene-window" />
-        <div className="scene-board">Round {state.round}</div>
+        <div className="scene-board">{t('round_n', { n: state.round })}</div>
         <div className="scene-plant">🪴</div>
         <div className="scene-desk scene-desk-back" />
         <div className="scene-desk scene-desk-front" />
@@ -174,12 +176,12 @@ export default function OfficeScene() {
         <div className="vote-bar">
           {selected ? (
             <button className="btn btn-primary" onClick={() => castVote(selected)}>
-              Vote {state.players.find((p) => p.id === selected)?.nickname} ✓
+              {t('vote_confirm', { name: state.players.find((p) => p.id === selected)?.nickname ?? '?' })}
             </button>
           ) : (
-            <span className="muted">{voted ? 'Đã vote ✓ — chạm người khác để đổi' : 'Chạm vào người bạn nghi ngờ 🤔'}</span>
+            <span className="muted">{voted ? t('vote_changed_hint') : t('vote_tap_hint')}</span>
           )}
-          <button className="btn" onClick={() => castVote('skip')}>Bỏ qua vote (Skip)</button>
+          <button className="btn" onClick={() => castVote('skip')}>{t('vote_skip')}</button>
         </div>
       )}
     </div>

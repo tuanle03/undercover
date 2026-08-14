@@ -20,8 +20,8 @@ describe('clampSettings', () => {
 
 describe('validateStart', () => {
   it('needs 4-10 players', () => {
-    expect(validateStart(3, DEFAULT_SETTINGS)).toMatch(/4 người/)
-    expect(validateStart(11, DEFAULT_SETTINGS)).toMatch(/Tối đa/)
+    expect(validateStart(3, DEFAULT_SETTINGS)).toBe('NEED_MIN_PLAYERS')
+    expect(validateStart(11, DEFAULT_SETTINGS)).toBe('TOO_MANY_PLAYERS')
   })
   it('allows an even split under the new cap', () => {
     // 4 players, 1 UC + 1 MrW = 2 bad vs 2 good -> now valid with floor(n/2) cap
@@ -39,8 +39,8 @@ describe('validateStart', () => {
   })
 
   it('rejects more than floor(n/2) bad players', () => {
-    expect(validateStart(5, { ...DEFAULT_SETTINGS, undercovers: 3, mrWhites: 0 })).toMatch(/tối đa 2/)
-    expect(validateStart(7, { ...DEFAULT_SETTINGS, undercovers: 3, mrWhites: 2 })).toMatch(/tối đa 3/)
+    expect(validateStart(5, { ...DEFAULT_SETTINGS, undercovers: 3, mrWhites: 0 })).toBe('TOO_MANY_BAD')
+    expect(validateStart(7, { ...DEFAULT_SETTINGS, undercovers: 3, mrWhites: 2 })).toBe('TOO_MANY_BAD')
   })
 
   it('rejects a game with no bad player at all', () => {

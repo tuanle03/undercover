@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { AVATARS, useGame } from '../game'
+import { useT, type Lang } from '../i18n'
 
 const savedName = () => localStorage.getItem('undercover-nick') ?? ''
 const codeFromUrl = () => location.pathname.match(/^\/r\/([a-z]{4})$/i)?.[1].toUpperCase() ?? ''
 
 export default function Home() {
-  const { send, error, setError } = useGame()
+  const { send, setError } = useGame()
+  const { t, lang, setLang } = useT()
   const [nickname, setNickname] = useState(savedName)
   const [avatarIdx, setAvatarIdx] = useState(0)
   const [code, setCode] = useState(codeFromUrl)
@@ -13,7 +15,7 @@ export default function Home() {
   const [busy, setBusy] = useState(false)
 
   const go = async (action: () => Promise<unknown>) => {
-    if (!nickname.trim()) return setError('Nhập tên đã!')
+    if (!nickname.trim()) return setError('ENTER_NAME')
     localStorage.setItem('undercover-nick', nickname.trim())
     setBusy(true)
     try {
@@ -39,10 +41,18 @@ export default function Home() {
 
   return (
     <div className="screen" style={{ justifyContent: 'center' }}>
-      <h1 style={{ textAlign: 'center' }}>🕵️ Undercover</h1>
+      <div className="lang-switch">
+        {(['vi', 'en'] as Lang[]).map((l) => (
+          <button key={l} className={lang === l ? 'on' : ''} onClick={() => setLang(l)}>
+            {l.toUpperCase()}
+          </button>
+        ))}
+      </div>
+      <h1 style={{ textAlign: 'center' }}>🕵️ {t('app_title')}</h1>
+      <p className="muted" style={{ textAlign: 'center', marginTop: -8 }}>{t('tagline')}</p>
       <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <input
-          placeholder="Tên của bạn"
+          placeholder={t('your_name')}
           maxLength={20}
           value={nickname}
           onChange={(e) => setNickname(e.target.value)}
@@ -62,21 +72,21 @@ export default function Home() {
         {joining ? (
           <>
             <input
-              placeholder="MÃ PHÒNG"
+              placeholder={t('room_code_ph')}
               maxLength={4}
               value={code}
               style={{ textTransform: 'uppercase', textAlign: 'center', letterSpacing: 8, fontSize: 24 }}
               onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z]/g, ''))}
             />
             <button className="btn btn-primary" disabled={busy || code.length !== 4} onClick={join}>
-              Vào phòng
+              {t('join_room')}
             </button>
-            <button className="btn" onClick={() => setJoining(false)}>← Quay lại</button>
+            <button className="btn" onClick={() => setJoining(false)}>{t('back')}</button>
           </>
         ) : (
           <>
-            <button className="btn btn-primary" disabled={busy} onClick={create}>Tạo phòng</button>
-            <button className="btn" onClick={() => setJoining(true)}>Nhập mã phòng</button>
+            <button className="btn btn-primary" disabled={busy} onClick={create}>{t('create_room')}</button>
+            <button className="btn" onClick={() => setJoining(true)}>{t('enter_code')}</button>
           </>
         )}
       </div>

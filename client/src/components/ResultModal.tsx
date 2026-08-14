@@ -1,10 +1,11 @@
 import { AVATARS, useGame } from '../game'
+import { useT } from '../i18n'
 
-const ROLE_LABEL = { civilian: 'Dân thường 🧑‍🌾', undercover: 'Undercover 🕵️', mrwhite: 'Mr. White 🎭' } as const
 const ROLE_COLOR = { civilian: 'var(--good)', undercover: 'var(--accent)', mrwhite: 'var(--mrwhite)' } as const
 
 export default function ResultModal() {
   const { state } = useGame()
+  const { t } = useT()
   if (!state?.lastResult) return null
   const { votes, eliminatedId, revealedRole } = state.lastResult
   const { players } = state
@@ -19,11 +20,11 @@ export default function ResultModal() {
 
   return (
     <div className="result card">
-      <h2 style={{ textAlign: 'center' }}>Kết quả vote</h2>
+      <h2 style={{ textAlign: 'center' }}>{t('vote_result')}</h2>
       <div className="result-rows">
         {rows.map(([target, voters], i) => (
           <div key={target} className="result-row" style={{ animationDelay: `${i * 0.2}s` }}>
-            <span style={{ flex: 1 }}>{target === 'skip' ? '⏭️ Skip' : `${avatar(target)} ${name(target)}`}</span>
+            <span style={{ flex: 1 }}>{target === 'skip' ? t('skip_label') : `${avatar(target)} ${name(target)}`}</span>
             <span>{voters.map((v) => avatar(v)).join(' ')}</span>
             <strong>{voters.length}</strong>
           </div>
@@ -34,12 +35,12 @@ export default function ResultModal() {
           <>
             <span style={{ fontSize: 48 }}>{avatar(eliminatedId)}</span>
             <h2>
-              {name(eliminatedId)} là{' '}
-              <span style={{ color: ROLE_COLOR[revealedRole] }}>{ROLE_LABEL[revealedRole]}</span>
+              {name(eliminatedId)} {t('is_label')}{' '}
+              <span style={{ color: ROLE_COLOR[revealedRole] }}>{t(`role_${revealedRole}`)}</span>
             </h2>
           </>
         ) : (
-          <h2>Không ai bị loại 😶</h2>
+          <h2>{t('nobody_out')}</h2>
         )}
       </div>
     </div>

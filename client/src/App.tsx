@@ -1,4 +1,5 @@
 import { GameProvider, useGame } from './game'
+import { LangProvider } from './i18n'
 import { VoiceProvider } from './voice-context'
 import Home from './screens/Home'
 import Lobby from './screens/Lobby'
@@ -14,11 +15,13 @@ function Router() {
 
 export default function App() {
   return (
-    <GameProvider>
-      <ConnectionBanner />
-      <VoiceProvider>
-        <Router />
-      </VoiceProvider>
-    </GameProvider>
+    <LangProvider>
+      <GameProvider>
+        <ConnectionBanner />
+        <VoiceProvider>
+          <Router />
+        </VoiceProvider>
+      </GameProvider>
+    </LangProvider>
   )
 }

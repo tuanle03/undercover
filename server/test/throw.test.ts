@@ -94,6 +94,6 @@ describe('throw:item', () => {
     expect(first.ok).toBe(false)
     const second = await emit(host, 'throw:item', { targetId: joined.playerId, item: 'chair' })
     expect(second.ok).toBe(false)
-    expect(second.error).toBe('Chậm lại chút 😅')
+    expect(second.error).toBe('RATE_LIMIT')
   }, 20000)
 })

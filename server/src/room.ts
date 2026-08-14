@@ -58,12 +58,12 @@ export class Room {
 
   addPlayer(nickname: string, avatarIdx: number): ServerPlayer | { error: string } {
     const name = nickname.trim()
-    if (name.length < 1 || name.length > 20) return { error: 'Tên phải từ 1-20 ký tự' }
-    if (this.phase !== 'lobby') return { error: 'Phòng đang chơi — thử lại sau ván này' }
-    if (this.players.size >= MAX_PLAYERS) return { error: 'Phòng đã đầy (10 người)' }
+    if (name.length < 1 || name.length > 20) return { error: 'NAME_LENGTH' }
+    if (this.phase !== 'lobby') return { error: 'GAME_IN_PROGRESS' }
+    if (this.players.size >= MAX_PLAYERS) return { error: 'ROOM_FULL' }
     const lower = name.toLowerCase()
     for (const p of this.players.values()) {
-      if (p.nickname.toLowerCase() === lower) return { error: 'Tên đã có người dùng trong phòng' }
+      if (p.nickname.toLowerCase() === lower) return { error: 'NAME_TAKEN' }
     }
     const player: ServerPlayer = {
       id: randomUUID(),
@@ -112,9 +112,9 @@ export class Room {
 
   setMic(id: string, on: boolean): string | null {
     const p = this.players.get(id)
-    if (!p) return 'Không ở trong phòng'
-    if (on && !p.alive) return 'Bạn đã bị loại — chỉ nghe'
-    if (on && (this.phase === 'reveal' || this.phase === 'describing')) return 'Chờ tới phần thảo luận'
+    if (!p) return 'NOT_IN_ROOM'
+    if (on && !p.alive) return 'MIC_SPECTATOR'
+    if (on && (this.phase === 'reveal' || this.phase === 'describing')) return 'MIC_PHASE'
     if (p.micOn === on) return null
     p.micOn = !!on
     this.broadcastState()
@@ -123,8 +123,8 @@ export class Room {
 
   updateSettings(id: string, patch: Partial<RoomSettings>): string | null {
     const p = this.players.get(id)
-    if (!p?.isHost) return 'Chỉ host được đổi cài đặt'
-    if (this.phase !== 'lobby') return 'Chỉ đổi cài đặt trong lobby'
+    if (!p?.isHost) return 'ONLY_HOST'
+    if (this.phase !== 'lobby') return 'LOBBY_ONLY'
     this.settings = clampSettings(patch, this.settings)
     this.broadcastState()
     return null
@@ -196,17 +196,20 @@ export class Room {
 
   addChat(id: string, text: string): string | null {
     const p = this.players.get(id)
-    if (!p) return 'Không ở trong phòng'
-    if (!p.alive) return 'Spectator không gửi được tin nhắn'
-    if (this.phase === 'describing') return 'Chờ tới phần thảo luận'
+    if (!p) return 'NOT_IN_ROOM'
+    if (!p.alive) return 'SPECTATOR_CHAT'
+    if (this.phase === 'describing') return 'WAIT_DISCUSSION'
     const t = typeof text === 'string' ? text.trim() : ''
-    if (t.length < 1 || t.length > 300) return 'Tin nhắn 1-300 ký tự'
+    if (t.length < 1 || t.length > 300) return 'MSG_LENGTH'
     this.pushChat({ id: randomUUID(), playerId: p.id, nickname: p.nickname, text: t, ts: Date.now() })
     return null
   }
 
-  systemChat(text: string): void {
-    this.pushChat({ id: randomUUID(), playerId: 'system', nickname: '⚙️', text, ts: Date.now() })
+  systemChat(key: string, params?: Record<string, string>): void {
+    this.pushChat({
+      id: randomUUID(), playerId: 'system', nickname: '⚙️', text: '', ts: Date.now(),
+      sys: { key, params },
+    })
   }
 
   private pushChat(msg: ChatMessage): void {
@@ -258,9 +261,7 @@ export class Room {
     this.graceTimers.delete(id)
     p.alive = false
     p.micOn = false
-    const roleLabel =
-      p.role === 'undercover' ? 'Undercover' : p.role === 'mrwhite' ? 'Mr. White' : 'Dân thường'
-    this.systemChat(`${p.nickname} đã rời game (${roleLabel})`)
+    this.systemChat('player_left', { name: p.nickname, role: p.role ?? 'civilian' })
     for (const other of this.players.values()) {
       if (other.vote === id) other.vote = null
     }
@@ -306,10 +307,10 @@ export class Room {
 
   start(byId: string): string | null {
     const p = this.players.get(byId)
-    if (!p?.isHost) return 'Chỉ host được bắt đầu'
-    if (this.phase !== 'lobby') return 'Game đã bắt đầu'
+    if (!p?.isHost) return 'ONLY_HOST'
+    if (this.phase !== 'lobby') return 'GAME_STARTED'
     const players = [...this.players.values()]
-    if (players.some((x) => !x.ready)) return 'Chưa sẵn sàng hết'
+    if (players.some((x) => !x.ready)) return 'NOT_ALL_READY'
     const err = validateStart(players.length, this.settings)
     if (err) return err
 
@@ -372,13 +373,13 @@ export class Room {
   }
 
   submitDescription(id: string, text: string): string | null {
-    if (this.phase !== 'describing') return 'Không trong giai đoạn mô tả'
+    if (this.phase !== 'describing') return 'NOT_DESCRIBING'
     const p = this.players.get(id)
-    if (!p?.alive) return 'Bạn đã bị loại'
-    if (this.turnOrder[this.turnIndex] !== id) return 'Chưa tới lượt bạn'
-    if (this.descriptions[id] !== undefined) return 'Bạn đã mô tả rồi'
+    if (!p?.alive) return 'ELIMINATED'
+    if (this.turnOrder[this.turnIndex] !== id) return 'NOT_YOUR_TURN'
+    if (this.descriptions[id] !== undefined) return 'ALREADY_DESCRIBED'
     const t = typeof text === 'string' ? text.trim() : ''
-    if (t.length < 1 || t.length > 120) return 'Mô tả 1-120 ký tự'
+    if (t.length < 1 || t.length > 120) return 'DESC_LENGTH'
     this.descriptions[id] = t
     this.nextTurn()
     return null
@@ -390,8 +391,8 @@ export class Room {
 
   forceVoting(byId: string): string | null {
     const p = this.players.get(byId)
-    if (!p?.isHost) return 'Chỉ host được chuyển sang vote'
-    if (this.phase !== 'discussion') return 'Không ở giai đoạn thảo luận'
+    if (!p?.isHost) return 'ONLY_HOST'
+    if (this.phase !== 'discussion') return 'NOT_DISCUSSION'
     this.enterVoting()
     return null
   }
@@ -403,12 +404,12 @@ export class Room {
 
   castVote(id: string, target: string): string | null {
     const p = this.players.get(id)
-    if (!p || this.phase !== 'voting') return 'Không trong giai đoạn vote'
-    if (!p.alive) return 'Bạn đã bị loại'
+    if (!p || this.phase !== 'voting') return 'NOT_VOTING'
+    if (!p.alive) return 'ELIMINATED'
     if (target !== 'skip') {
       const t = this.players.get(target)
-      if (!t?.alive) return 'Mục tiêu không hợp lệ'
-      if (target === id) return 'Không tự vote được'
+      if (!t?.alive) return 'INVALID_TARGET'
+      if (target === id) return 'NO_SELF_VOTE'
     }
     p.vote = target
     if (this.alive().every((x) => x.vote != null || !x.connected)) {
@@ -462,11 +463,11 @@ export class Room {
 
   guess(id: string, word: string): string | null {
     const p = this.players.get(id)
-    if (this.phase !== 'mrwhite_guess') return 'Không trong giai đoạn đoán từ'
+    if (this.phase !== 'mrwhite_guess') return 'NOT_GUESSING'
     if (!p || p.role !== 'mrwhite' || p.id !== this.lastResult?.eliminatedId) {
-      return 'Chỉ Mr. White vừa bị loại được đoán'
+      return 'ONLY_MRWHITE'
     }
-    if (typeof word !== 'string' || word.length > 50) return 'Từ không hợp lệ'
+    if (typeof word !== 'string' || word.length > 50) return 'INVALID_WORD'
     if (normalizeGuess(word) === normalizeGuess(this.wordPair![0])) {
       this.gameOver('mrwhite')
     } else {
@@ -485,8 +486,8 @@ export class Room {
 
   playAgain(byId: string): string | null {
     const p = this.players.get(byId)
-    if (!p?.isHost) return 'Chỉ host được chơi lại'
-    if (this.phase !== 'game_over') return 'Game chưa kết thúc'
+    if (!p?.isHost) return 'ONLY_HOST'
+    if (this.phase !== 'game_over') return 'GAME_NOT_OVER'
     for (const [pid, player] of [...this.players.entries()]) {
       if (!player.connected) {
         this.players.delete(pid)
