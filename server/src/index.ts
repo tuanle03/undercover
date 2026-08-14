@@ -118,6 +118,7 @@ export function createApp() {
       const r = room.addPlayer(String(payload?.nickname ?? ''), Number(payload?.avatarIdx))
       if ('error' in r) return ack({ ok: false, error: r.error })
       bind(r.id, room)
+      room.broadcastState()
       socket.emit('chat:history', room.chat.slice(-50))
       ack({ ok: true, playerId: r.id })
     })

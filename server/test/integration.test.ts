@@ -123,4 +123,23 @@ describe('full game over sockets', () => {
     const me = st.players.find((p) => p.id === joined.playerId)
     expect(me?.connected).toBe(true)
   }, 10000)
+
+  it('joiner receives an initial room:state snapshot without any further action', async () => {
+    const host = client()
+    const created = await emit<{ code: string; playerId: string }>(host, 'room:create', {
+      nickname: 'H3',
+      avatarIdx: 0,
+    })
+
+    const joiner = client()
+    // attach before emitting room:join so we can't miss a synchronous broadcast
+    const statePromise = new Promise<ClientRoomState>((r) => joiner.once('room:state', r))
+    const joined = await emit<{ playerId: string }>(joiner, 'room:join', {
+      code: created.code,
+      nickname: 'J1',
+      avatarIdx: 1,
+    })
+    const st = await statePromise
+    expect(st.players.some((p) => p.id === joined.playerId)).toBe(true)
+  }, 5000)
 })
