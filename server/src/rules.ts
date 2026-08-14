@@ -1,0 +1,75 @@
+import type { Role, RoomSettings, VoteRecord } from '../../shared/types'
+import { MAX_PLAYERS, MIN_PLAYERS, SETTINGS_LIMITS } from '../../shared/types'
+
+export function clampSettings(patch: Partial<RoomSettings>, base: RoomSettings): RoomSettings {
+  const out = { ...base }
+  for (const key of Object.keys(SETTINGS_LIMITS) as (keyof RoomSettings)[]) {
+    const v = patch[key]
+    if (typeof v !== 'number' || !Number.isFinite(v)) continue
+    const [min, max] = SETTINGS_LIMITS[key]
+    out[key] = Math.min(max, Math.max(min, Math.round(v)))
+  }
+  return out
+}
+
+export function validateStart(playerCount: number, s: RoomSettings): string | null {
+  if (playerCount < MIN_PLAYERS) return 'Cần ít nhất 4 người chơi'
+  if (playerCount > MAX_PLAYERS) return 'Tối đa 10 người chơi'
+  const bad = s.undercovers + s.mrWhites
+  if (bad * 2 >= playerCount) {
+    const maxBad = Math.ceil(playerCount / 2) - 1
+    return `${playerCount} người: tối đa ${maxBad} phe xấu — giảm Undercover/Mr. White`
+  }
+  return null
+}
+
+export function assignRoles(
+  ids: string[],
+  s: RoomSettings,
+  rand: () => number = Math.random,
+): Map<string, Role> {
+  const shuffled = [...ids]
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1))
+    ;[shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]]
+  }
+  const roles = new Map<string, Role>()
+  shuffled.forEach((id, i) => {
+    roles.set(id, i < s.undercovers ? 'undercover' : i < s.undercovers + s.mrWhites ? 'mrwhite' : 'civilian')
+  })
+  return roles
+}
+
+export function tallyVotes(votes: VoteRecord[]): {
+  eliminatedId: string | null
+  counts: Record<string, number>
+} {
+  const counts: Record<string, number> = {}
+  for (const v of votes) counts[v.target] = (counts[v.target] ?? 0) + 1
+  const skip = counts['skip'] ?? 0
+  let max = 0
+  let leaders: string[] = []
+  for (const [target, n] of Object.entries(counts)) {
+    if (target === 'skip') continue
+    if (n > max) {
+      max = n
+      leaders = [target]
+    } else if (n === max) {
+      leaders.push(target)
+    }
+  }
+  if (max === 0 || leaders.length > 1 || skip >= max) return { eliminatedId: null, counts }
+  return { eliminatedId: leaders[0], counts }
+}
+
+export function checkWin(players: { alive: boolean; role?: Role }[]): 'civilian' | 'undercover' | null {
+  const alive = players.filter((p) => p.alive)
+  const aliveBad = alive.filter((p) => p.role === 'undercover' || p.role === 'mrwhite').length
+  if (aliveBad === 0) return 'civilian'
+  if (alive.length <= 2) return 'undercover'
+  return null
+}
+
+export function normalizeGuess(s: string): string {
+  return s.toLowerCase().trim().replace(/\s+/g, ' ')
+}
