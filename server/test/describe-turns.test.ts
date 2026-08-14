@@ -122,9 +122,12 @@ describe('describing phase', () => {
   it('reshuffles and resets descriptions on the next round, excluding the dead', () => {
     for (let i = 0; i < ids.length; i++) room.submitDescription(current(), `mô tả ${i}`)
     room.forceVoting(ids[0])
-    const victim = room.turnOrder[0]
+    // must be a civilian: voting out the sole undercover ends the game
+    // (civilians win) instead of starting round 2 in 'describing'
+    const victim = room.turnOrder.find((id) => room.players.get(id)!.role === 'civilian')
+    expect(victim).toBeTruthy()
     for (const p of [...room.players.values()].filter((p) => p.alive)) {
-      room.castVote(p.id, p.id === victim ? 'skip' : victim)
+      room.castVote(p.id, p.id === victim ? 'skip' : victim!)
     }
     vi.advanceTimersByTime(room.settings.resultSecs * 1000)
     expect(room.phase).toBe('describing')
