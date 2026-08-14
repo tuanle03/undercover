@@ -48,7 +48,7 @@ describe('throw:item', () => {
     for (const s of [host, ...others]) await emit(s, 'lobby:ready', { ready: true })
     await emit(host, 'lobby:updateSettings', { mrWhites: 0, revealSecs: 3 })
     await emit(host, 'lobby:start', {})
-    await new Promise((r) => setTimeout(r, 100)) // in reveal phase now
+    await new Promise((r) => setTimeout(r, 300)) // in reveal phase now; also clears the 250ms throw:item:any floor
 
     // everyone (incl. sender) receives the event
     const received = Promise.all(
@@ -74,5 +74,26 @@ describe('throw:item', () => {
     // bad item rejected
     const bad = await emit(others[1], 'throw:item', { targetId: created.playerId, item: 'chair' })
     expect(bad.ok).toBe(false)
+  }, 20000)
+
+  it('rate-limits back-to-back malformed spam even before validation', async () => {
+    const host = client()
+    const created = await emit<{ code: string; playerId: string }>(host, 'room:create', {
+      nickname: 'Host',
+      avatarIdx: 0,
+    })
+    const other = client()
+    const joined = await emit<{ playerId: string }>(other, 'room:join', { code: created.code, nickname: 'P1', avatarIdx: 1 })
+
+    for (const s of [host, other]) await emit(s, 'lobby:ready', { ready: true })
+    await emit(host, 'lobby:updateSettings', { mrWhites: 0, revealSecs: 3 })
+    await emit(host, 'lobby:start', {})
+    await new Promise((r) => setTimeout(r, 100)) // in reveal phase now
+
+    const first = await emit(host, 'throw:item', { targetId: joined.playerId, item: 'chair' })
+    expect(first.ok).toBe(false)
+    const second = await emit(host, 'throw:item', { targetId: joined.playerId, item: 'chair' })
+    expect(second.ok).toBe(false)
+    expect(second.error).toBe('Chậm lại chút 😅')
   }, 20000)
 })

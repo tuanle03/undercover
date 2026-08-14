@@ -166,6 +166,8 @@ export function createApp() {
     socket.on('game:playAgain', guard((room, id) => room.playAgain(id)))
 
     socket.on('throw:item', guard((room, id, p) => {
+      if (!room.players.has(id)) return 'Không ở trong phòng'
+      if (throttled('throw:item:any', 250)) return 'Chậm lại chút 😅'
       if (room.phase === 'lobby') return 'Game chưa bắt đầu'
       const target = room.players.get(String(p.targetId ?? ''))
       if (!target || target.id === id) return 'Mục tiêu không hợp lệ'

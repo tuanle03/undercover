@@ -29,6 +29,8 @@ export default function Game() {
   const [sfxMuted, setSfxMuted] = useState(isSfxMuted())
   const [musicMuted, setMusicMuted] = useState(isMusicMuted())
 
+  useEffect(() => stopMusic, [])
+
   useEffect(() => {
     if (!state || !prevPhase || prevPhase === state.phase) return
     const label = PHASE_LABEL[state.phase]
@@ -39,10 +41,7 @@ export default function Game() {
   }, [state?.phase]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    if (!state) {
-      stopMusic()
-      return
-    }
+    if (!state) return
     // At game_over every player's own role is visible, so this is always decidable there.
     const role = state.you.role
     const youWon =

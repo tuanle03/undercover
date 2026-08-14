@@ -18,6 +18,8 @@ type Props = {
   selected: boolean
   onPointerDown?: () => void
   onPointerUp?: () => void
+  onPointerCancel?: () => void
+  onPointerLeave?: () => void
   onClick?: () => void
 }
 
@@ -32,6 +34,8 @@ function Character({
   selected,
   onPointerDown,
   onPointerUp,
+  onPointerCancel,
+  onPointerLeave,
   onClick,
 }: Props) {
   const seat = seatOf(seatIndex)
@@ -62,11 +66,13 @@ function Character({
         top: `${seat.y}%`,
         transform: `translate(-50%, -100%) scale(${seat.scale})`,
         zIndex: Math.round(seat.y),
-        animationDelay: `${seatIndex * 0.35}s`,
+        ['--bob-delay' as string]: `${seatIndex * 0.35}s`,
       }}
       data-player-id={player.id}
       onPointerDown={onPointerDown}
       onPointerUp={onPointerUp}
+      onPointerCancel={onPointerCancel}
+      onPointerLeave={onPointerLeave}
       onClick={onClick}
     >
       {bubbleText && <div className="bubble-over">{bubbleText}</div>}

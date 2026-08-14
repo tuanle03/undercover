@@ -111,6 +111,8 @@ export default function OfficeScene() {
           selected={selected === p.id || voted === p.id}
           onPointerDown={() => onPointerDown(p.id)}
           onPointerUp={onPointerUp}
+          onPointerCancel={onPointerUp}
+          onPointerLeave={onPointerUp}
           onClick={() => {
             if (longPressed.current) return
             if (state.phase === 'voting') {
