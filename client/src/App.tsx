@@ -1,4 +1,5 @@
 import { GameProvider, useGame } from './game'
+import { VoiceProvider } from './voice-context'
 import Home from './screens/Home'
 import Lobby from './screens/Lobby'
 import Game from './screens/Game'
@@ -15,7 +16,9 @@ export default function App() {
   return (
     <GameProvider>
       <ConnectionBanner />
-      <Router />
+      <VoiceProvider>
+        <Router />
+      </VoiceProvider>
     </GameProvider>
   )
 }
