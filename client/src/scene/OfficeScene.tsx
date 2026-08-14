@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { THROW_EMOJI, THROW_ITEMS, type ThrowItem } from '../../../shared/types'
-import { useGame } from '../game'
+import { AVATARS, useGame } from '../game'
 import { chime } from '../sound'
 import { useVoice } from '../voice-context'
 import Character from './Character'
@@ -118,6 +118,8 @@ export default function OfficeScene() {
           selected={selected === p.id || voted === p.id}
           speaking={speaking.has(p.id)}
           voiceTrouble={peerState[p.id] === 'failed'}
+          describing={state.phase === 'describing' && state.turnOrder?.[state.turnIndex ?? 0] === p.id}
+          description={state.descriptions?.[p.id]}
           onPointerDown={() => onPointerDown(p.id)}
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerUp}
@@ -150,6 +152,21 @@ export default function OfficeScene() {
             </button>
           ))}
           <button className="throw-pick close" onClick={() => setMenuFor(null)}>✕</button>
+        </div>
+      )}
+      {state.phase === 'describing' && state.turnOrder && (
+        <div className="turn-strip">
+          {state.turnOrder.map((pid, i) => {
+            const p = state.players.find((x) => x.id === pid)
+            const done = state.descriptions?.[pid] !== undefined
+            const isCurrent = i === (state.turnIndex ?? 0)
+            return (
+              <span key={pid} className={`turn-chip ${isCurrent ? 'current' : ''} ${done ? 'done' : ''}`}>
+                {p ? AVATARS[p.avatarIdx] : '❔'}
+                {done ? '✓' : ''}
+              </span>
+            )
+          })}
         </div>
       )}
       {systemToast && <div className="scene-toast">{systemToast}</div>}

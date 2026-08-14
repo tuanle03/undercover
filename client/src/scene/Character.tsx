@@ -18,6 +18,8 @@ type Props = {
   selected: boolean
   speaking: boolean
   voiceTrouble: boolean
+  describing: boolean
+  description?: string
   onPointerDown?: () => void
   onPointerUp?: () => void
   onPointerCancel?: () => void
@@ -36,6 +38,8 @@ function Character({
   selected,
   speaking,
   voiceTrouble,
+  describing,
+  description,
   onPointerDown,
   onPointerUp,
   onPointerCancel,
@@ -64,7 +68,7 @@ function Character({
 
   return (
     <div
-      className={`character ${player.alive ? '' : 'dead'} ${player.connected ? '' : 'away'} ${shaking ? 'shake' : ''} ${selected ? 'selected' : ''} ${speaking ? 'speaking' : ''}`}
+      className={`character ${player.alive ? '' : 'dead'} ${player.connected ? '' : 'away'} ${shaking ? 'shake' : ''} ${selected ? 'selected' : ''} ${speaking ? 'speaking' : ''} ${describing ? 'my-turn' : ''}`}
       style={{
         left: `${seat.x}%`,
         top: `${seat.y}%`,
@@ -81,6 +85,12 @@ function Character({
     >
       {bubbleText && <div className="bubble-over">{bubbleText}</div>}
       {!bubbleText && isTyping && <div className="bubble-over typing">💬…</div>}
+      {describing && <span className="turn-pen">✍️</span>}
+      {description !== undefined && (
+        <div className={`desc-card ${description === '' ? 'skipped' : ''}`}>
+          {description === '' ? '…' : description}
+        </div>
+      )}
       <div className="char-head">{player.alive ? AVATARS[player.avatarIdx] : '👻'}</div>
       {hit && <span className="splat">{shaking ? '💫' : THROW_EMOJI[hit]}</span>}
       <div className="char-body" style={{ background: `hsl(${player.avatarIdx * 30} 55% 45%)` }} />
