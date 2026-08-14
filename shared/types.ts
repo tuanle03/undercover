@@ -66,6 +66,7 @@ export type PublicPlayer = {
   ready: boolean
   isHost: boolean
   hasVoted: boolean
+  micOn: boolean
 }
 
 export type VoteRecord = { voterId: string; target: string } // target: playerId | 'skip'

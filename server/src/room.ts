@@ -20,6 +20,7 @@ export type ServerPlayer = {
   role?: Role
   word?: string
   vote: string | null
+  micOn: boolean
 }
 
 export const LOBBY_GRACE_MS = 30_000
@@ -69,6 +70,7 @@ export class Room {
       ready: false,
       alive: true,
       vote: null,
+      micOn: false,
     }
     this.players.set(player.id, player)
     this.broadcastState()
@@ -101,6 +103,15 @@ export class Room {
     if (!p || this.phase !== 'lobby') return
     p.ready = !!ready
     this.broadcastState()
+  }
+
+  setMic(id: string, on: boolean): string | null {
+    const p = this.players.get(id)
+    if (!p) return 'Không ở trong phòng'
+    if (on && !p.alive) return 'Bạn đã bị loại — chỉ nghe'
+    p.micOn = !!on
+    this.broadcastState()
+    return null
   }
 
   updateSettings(id: string, patch: Partial<RoomSettings>): string | null {
@@ -143,6 +154,7 @@ export class Room {
           ready: p.ready,
           isHost: p.isHost,
           hasVoted: p.vote != null,
+          micOn: p.micOn,
         })),
       lastResult:
         this.phase === 'result' || this.phase === 'mrwhite_guess' || this.phase === 'game_over'
@@ -232,6 +244,7 @@ export class Room {
     clearTimeout(this.graceTimers.get(id))
     this.graceTimers.delete(id)
     p.alive = false
+    p.micOn = false
     const roleLabel =
       p.role === 'undercover' ? 'Undercover' : p.role === 'mrwhite' ? 'Mr. White' : 'Dân thường'
     this.systemChat(`${p.nickname} đã rời game (${roleLabel})`)
@@ -366,6 +379,7 @@ export class Room {
       return
     }
     p.alive = false
+    p.micOn = false
     if (p.role === 'mrwhite') {
       this.setPhase('mrwhite_guess', this.settings.guessSecs, () => this.afterElimination())
       return
@@ -421,6 +435,7 @@ export class Room {
       player.role = undefined
       player.word = undefined
       player.vote = null
+      player.micOn = false
     }
     this.round = 0
     this.winner = undefined
