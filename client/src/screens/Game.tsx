@@ -7,7 +7,6 @@ import WordCard from '../components/WordCard'
 import OfficeScene from '../scene/OfficeScene'
 import Countdown from '../components/Countdown'
 import DialogueBar from '../components/DialogueBar'
-import VotePanel from '../components/VotePanel'
 import ResultModal from '../components/ResultModal'
 import MrWhiteGuess from '../components/MrWhiteGuess'
 import GameOver from '../components/GameOver'
@@ -60,7 +59,6 @@ export default function Game() {
 
       <main className="phase-area">
         {state.phase === 'reveal' && <Reveal />}
-        {state.phase === 'voting' && <VotePanel />}
         {state.phase === 'result' && <ResultModal />}
         {state.phase === 'mrwhite_guess' && <MrWhiteGuess />}
         {state.phase === 'game_over' && <GameOver />}

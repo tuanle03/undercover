@@ -7,7 +7,7 @@ import ThrowLayer, { SPLAT_MS, THROW_COOLDOWN_MS, THROW_FLIGHT_MS } from './Thro
 import WeatherLayer from './WeatherLayer'
 
 export default function OfficeScene() {
-  const { state, chat, typing, lastChatByPlayer, throws, throwItem } = useGame()
+  const { state, chat, typing, lastChatByPlayer, throws, throwItem, send } = useGame()
   const [systemToast, setSystemToast] = useState<string | null>(null)
   const lastSystem = [...chat].reverse().find((m) => m.playerId === 'system')
 
@@ -17,6 +17,26 @@ export default function OfficeScene() {
   const handled = useRef(new Set<number>())
   const pressTimer = useRef<number | undefined>(undefined)
   const longPressed = useRef(false)
+
+  const [selected, setSelected] = useState<string | null>(null)
+  const [voted, setVoted] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (state?.phase !== 'voting') {
+      setSelected(null)
+      setVoted(null)
+    }
+  }, [state?.phase])
+
+  const castVote = (target: string) => {
+    void send('vote:cast', { target }).then(
+      () => {
+        setVoted(target)
+        setSelected(null)
+      },
+      () => {},
+    )
+  }
 
   const seatIndexOf = (playerId: string) =>
     Math.max(0, state?.players.findIndex((p) => p.id === playerId) ?? 0)
@@ -86,11 +106,17 @@ export default function OfficeScene() {
           bubble={lastChatByPlayer[p.id]}
           isTyping={typing.includes(p.id)}
           hit={hits[p.id]?.item}
+          selected={selected === p.id || voted === p.id}
           onPointerDown={() => onPointerDown(p.id)}
           onPointerUp={onPointerUp}
           onClick={() => {
             if (longPressed.current) return
-            if (state.phase !== 'voting') openMenu(p.id)
+            if (state.phase === 'voting') {
+              if (!state.you.alive || !p.alive || p.id === state.you.id) return
+              setSelected((s) => (s === p.id ? null : p.id))
+            } else {
+              openMenu(p.id)
+            }
           }}
         />
       ))}
@@ -114,6 +140,18 @@ export default function OfficeScene() {
         </div>
       )}
       {systemToast && <div className="scene-toast">{systemToast}</div>}
+      {state.phase === 'voting' && state.you.alive && (
+        <div className="vote-bar">
+          {selected ? (
+            <button className="btn btn-primary" onClick={() => castVote(selected)}>
+              Vote {state.players.find((p) => p.id === selected)?.nickname} ✓
+            </button>
+          ) : (
+            <span className="muted">{voted ? 'Đã vote ✓ — chạm người khác để đổi' : 'Chạm vào người bạn nghi ngờ 🤔'}</span>
+          )}
+          <button className="btn" onClick={() => castVote('skip')}>Bỏ qua vote (Skip)</button>
+        </div>
+      )}
     </div>
   )
 }

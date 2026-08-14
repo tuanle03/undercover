@@ -15,6 +15,7 @@ type Props = {
   bubble?: ChatMessage
   isTyping: boolean
   hit?: ThrowItem
+  selected: boolean
   onPointerDown?: () => void
   onPointerUp?: () => void
   onClick?: () => void
@@ -28,6 +29,7 @@ function Character({
   bubble,
   isTyping,
   hit,
+  selected,
   onPointerDown,
   onPointerUp,
   onClick,
@@ -54,7 +56,7 @@ function Character({
 
   return (
     <div
-      className={`character ${player.alive ? '' : 'dead'} ${player.connected ? '' : 'away'} ${shaking ? 'shake' : ''}`}
+      className={`character ${player.alive ? '' : 'dead'} ${player.connected ? '' : 'away'} ${shaking ? 'shake' : ''} ${selected ? 'selected' : ''}`}
       style={{
         left: `${seat.x}%`,
         top: `${seat.y}%`,
