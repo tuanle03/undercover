@@ -99,6 +99,10 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
   // fighting it.
   const alive = state?.you.alive
   const micLocked = state?.phase === 'reveal' || state?.phase === 'describing'
+  const micLockedRef = useRef(false)
+  useEffect(() => {
+    micLockedRef.current = micLocked
+  }, [micLocked])
   useEffect(() => {
     if ((alive === false || micLocked) && mesh.current?.micOn) {
       mesh.current.disableMic()
@@ -123,7 +127,7 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
     }
     m.enableMic().then(
       () => {
-        if (!aliveRef.current) {
+        if (!aliveRef.current || micLockedRef.current) {
           m.disableMic()
           setMicOn(false)
           return
