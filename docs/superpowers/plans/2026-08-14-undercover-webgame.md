@@ -2704,6 +2704,7 @@ git commit -m "feat: game shell — word card, strip, countdown, phase toast, re
 ```tsx
 import { useEffect, useRef, useState } from 'react'
 import { AVATARS, useGame } from '../game'
+import { getSocket } from '../socket'
 
 export default function Chat() {
   const { state, chat, typing, send } = useGame()
@@ -2734,7 +2735,7 @@ export default function Chat() {
     const now = Date.now()
     if (now - lastTyping.current > 2000) {
       lastTyping.current = now
-      void send('chat:typing').catch(() => {})
+      getSocket().emit('chat:typing') // fire-and-forget: server sends no ack for typing
     }
   }
 
