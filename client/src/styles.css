@@ -91,3 +91,4 @@ h1 { font-size: 28px; }
 }
 @keyframes row-in { from { opacity: 0; transform: translateX(-16px); } to { opacity: 1; transform: none; } }
 .verdict { text-align: center; opacity: 0; animation: row-in 0.5s ease forwards; }
+.gameover { flex: 1; display: flex; flex-direction: column; gap: 16px; justify-content: center; }

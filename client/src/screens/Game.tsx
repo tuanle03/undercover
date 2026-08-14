@@ -8,6 +8,8 @@ import Countdown from '../components/Countdown'
 import Chat from '../components/Chat'
 import VotePanel from '../components/VotePanel'
 import ResultModal from '../components/ResultModal'
+import MrWhiteGuess from '../components/MrWhiteGuess'
+import GameOver from '../components/GameOver'
 
 export const PHASE_LABEL: Record<Phase, string> = {
   lobby: '',
@@ -59,8 +61,8 @@ export default function Game() {
         )}
         {state.phase === 'voting' && <VotePanel />}
         {state.phase === 'result' && <ResultModal />}
-        {state.phase === 'mrwhite_guess' && <div id="phase-guess" className="muted">Đoán từ — Task 14</div>}
-        {state.phase === 'game_over' && <div id="phase-over" className="muted">Game over — Task 14</div>}
+        {state.phase === 'mrwhite_guess' && <MrWhiteGuess />}
+        {state.phase === 'game_over' && <GameOver />}
       </main>
 
       {toast && <div className="phase-toast">{toast}</div>}
