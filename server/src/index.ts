@@ -10,6 +10,7 @@ type AckFn = (res: { ok: boolean; error?: string; [k: string]: unknown }) => voi
 
 const ROOM_GC_MS = 5 * 60_000
 const CHAT_RATE_MS = 500
+const VOICE_SIGNAL_MAX_PER_SEC = 200
 
 export function createApp() {
   const app = express()
@@ -74,6 +75,16 @@ export function createApp() {
       if (now - (lastEvent[key] ?? 0) < ms) return true
       lastEvent[key] = now
       return false
+    }
+    let signalWindowStart = 0
+    let signalCount = 0
+    const signalAllowed = (): boolean => {
+      const now = Date.now()
+      if (now - signalWindowStart >= 1000) {
+        signalWindowStart = now
+        signalCount = 0
+      }
+      return ++signalCount <= VOICE_SIGNAL_MAX_PER_SEC
     }
 
     const bind = (playerId: string, room: Room) => {
@@ -178,6 +189,21 @@ export function createApp() {
       }
       return null
     }))
+
+    socket.on('voice:signal', (payload: any) => {
+      const { room, playerId } = ctx
+      if (!room || !playerId) return
+      if (!signalAllowed()) return
+      const to = String(payload?.to ?? '')
+      const kind = payload?.kind
+      if (kind !== 'offer' && kind !== 'answer' && kind !== 'ice') return
+      if (to === playerId) return
+      const target = room.players.get(to)
+      if (!target?.connected) return
+      send(to, 'voice:signal', { from: playerId, kind, data: payload?.data })
+    })
+
+    socket.on('voice:mic', guard((room, id, p) => room.setMic(id, !!p.on)))
 
     socket.on('chat:send', guard((room, id, p) => {
       const now = Date.now()
