@@ -31,6 +31,7 @@ export default function Game() {
   const { micOn, toggleMic, supported } = useVoice()
   const { t } = useT()
   const prevPhase = usePrevious(state?.phase)
+  const prevAlive = usePrevious(state?.you.alive)
   const [toast, setToast] = useState<string | null>(null)
   const [boardOpen, setBoardOpen] = useState(false)
   const [sfxMuted, setSfxMuted] = useState(isSfxMuted())
@@ -63,6 +64,15 @@ export default function Game() {
     setMusicPhase(state.phase, youWon)
     if (state.phase === 'result') drum()
   }, [state?.phase, state?.winner]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const [spectatorBeat, setSpectatorBeat] = useState(false)
+  useEffect(() => {
+    if (prevAlive === true && state?.you.alive === false) {
+      setSpectatorBeat(true)
+      const timer = setTimeout(() => setSpectatorBeat(false), 2000)
+      return () => clearTimeout(timer)
+    }
+  }, [state?.you.alive]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const left = useCountdown(state?.phaseEndsAt)
   useEffect(() => {
@@ -128,6 +138,7 @@ export default function Game() {
       <EvidenceBoard open={boardOpen} onClose={() => setBoardOpen(false)} />
 
       {toast && <div className="phase-toast">{toast}</div>}
+      {spectatorBeat && <div className="phase-toast spectator-beat">{t('spectator_beat')}</div>}
     </div>
   )
 }

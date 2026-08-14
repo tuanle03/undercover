@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { MAX_PLAYERS } from '../../../shared/types'
 import { MIN_PLAYERS, SETTINGS_LIMITS, WEATHER_THEMES, type RoomSettings } from '../../../shared/types'
 import { useGame } from '../game'
 import { AgentFace } from '../scene/AgentSvg'
@@ -11,6 +12,22 @@ export default function Lobby() {
   const { micOn, toggleMic, supported } = useVoice()
   const { t } = useT()
   const [copied, setCopied] = useState(false)
+  const [toasts, setToasts] = useState<{ id: number; text: string }[]>([])
+  const prevRoster = useRef<Map<string, string> | null>(null)
+  const roster = state?.players ?? []
+  useEffect(() => {
+    const cur = new Map(roster.map((p) => [p.id, p.nickname]))
+    const prev = prevRoster.current
+    prevRoster.current = cur
+    if (!prev) return
+    const push = (text: string) => {
+      const id = Date.now() + Math.random()
+      setToasts((ts) => [...ts.slice(-2), { id, text }])
+      setTimeout(() => setToasts((ts) => ts.filter((x) => x.id !== id)), 2400)
+    }
+    for (const [id, nick] of cur) if (!prev.has(id)) push(t('lobby_joined', { name: nick }))
+    for (const [id, nick] of prev) if (!cur.has(id)) push(t('lobby_left', { name: nick }))
+  }, [roster]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!state) return null
   const { you, players, settings, code } = state
   const me = players.find((p) => p.id === you.id)
@@ -42,6 +59,9 @@ export default function Lobby() {
 
   return (
     <div className="screen">
+      <div className="lobby-toasts">
+        {toasts.map((x) => <div key={x.id} className="lobby-toast">{x.text}</div>)}
+      </div>
       <div className="card" style={{ textAlign: 'center' }}>
         <p className="muted">{t('room_code')}</p>
         <button className="btn" style={{ fontSize: 32, letterSpacing: 10, width: '100%' }} onClick={share}>
@@ -53,8 +73,8 @@ export default function Lobby() {
         <p className="muted" style={{ marginBottom: 8 }}>{t('players_n', { n: players.length })}</p>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 10 }}>
           {players.map((p) => (
-            <div key={p.id} style={{ textAlign: 'center', opacity: p.connected ? 1 : 0.4 }}>
-              <div className="avatar" style={{ margin: '0 auto', outline: p.ready ? '2px solid var(--good)' : 'none' }}>
+            <div key={p.id} className="lobby-cell" style={{ opacity: p.connected ? 1 : 0.4 }}>
+              <div className={`avatar ${p.ready ? 'ready-pop' : ''}`} style={{ margin: '0 auto' }}>
                 <AgentFace idx={p.avatarIdx} size={38} />
               </div>
               {p.micOn && <span style={{ fontSize: 11 }}>🎙️</span>}
@@ -63,6 +83,9 @@ export default function Lobby() {
               </p>
             </div>
           ))}
+          {players.length < MAX_PLAYERS && (
+            <button className="lobby-invite" onClick={share} aria-label={t('room_code')}>+</button>
+          )}
         </div>
       </div>
 
@@ -108,7 +131,11 @@ export default function Lobby() {
             <button className="btn" onClick={() => void send('lobby:ready', { ready: !me?.ready })}>
               {me?.ready ? t('unready') : t('ready')}
             </button>
-            <button className="btn btn-primary" disabled={!!startError} onClick={() => void send('lobby:start')}>
+            <button
+              className={`btn ${startError ? 'btn-primary' : 'btn-good pulse'}`}
+              disabled={!!startError}
+              onClick={() => void send('lobby:start')}
+            >
               {t('start_game')}
             </button>
           </>

@@ -93,11 +93,19 @@ export const vi = {
   vote_skip: 'Bỏ qua vote (Skip)',
   voted_badge: 'đã vote',
 
+  // ---- spectator / lobby feedback
+  spectator_beat: 'Bạn đã bị loại — giờ bạn là khán giả 👻',
+  lobby_joined: '{name} đã vào phòng',
+  lobby_left: '{name} đã rời phòng',
+
   // ---- result / verdict
   vote_result: 'Kết quả vote',
   skip_label: '⏭️ Skip',
   is_label: 'là',
   nobody_out: 'Không ai bị loại 😶',
+  eliminated_stamp: 'BỊ LOẠI',
+  wait_last: 'Chờ phiếu cuối…',
+  tap_continue: 'chạm để tua nhanh ▸',
   role_civilian: 'Dân thường 🧑‍🌾',
   role_undercover: 'Undercover 🕵️',
   role_mrwhite: 'Mr. White 🎭',
