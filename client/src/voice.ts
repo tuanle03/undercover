@@ -19,6 +19,9 @@ type Peer = {
   speaking: boolean
   quietSince: number
   restarted: boolean
+  polite: boolean
+  makingOffer: boolean
+  ignoreOffer: boolean
 }
 
 export class VoiceMesh {
@@ -33,6 +36,8 @@ export class VoiceMesh {
   private sink: HTMLDivElement
   private poll: number
   private buf = new Float32Array(1024)
+  private deadIds = new Set<string>()
+  private destroyed = false
 
   constructor(
     private socket: Socket,
@@ -58,8 +63,8 @@ export class VoiceMesh {
 
   /** Receiver-side spectator rule: never play audio from an eliminated player. */
   setMuted(deadIds: string[]): void {
-    const dead = new Set(deadIds)
-    for (const [id, peer] of this.peers) peer.audio.muted = dead.has(id)
+    this.deadIds = new Set(deadIds)
+    for (const [id, peer] of this.peers) peer.audio.muted = this.deadIds.has(id)
   }
 
   private open(peerId: string): void {
@@ -67,8 +72,18 @@ export class VoiceMesh {
     const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS })
     const audio = document.createElement('audio')
     audio.autoplay = true
+    audio.muted = this.deadIds.has(peerId)
     this.sink.appendChild(audio)
-    const peer: Peer = { pc, audio, speaking: false, quietSince: 0, restarted: false }
+    const peer: Peer = {
+      pc,
+      audio,
+      speaking: false,
+      quietSince: 0,
+      restarted: false,
+      polite: !shouldOffer(this.selfId, peerId),
+      makingOffer: false,
+      ignoreOffer: false,
+    }
     this.peers.set(peerId, peer)
     this.events.onPeerState(peerId, 'connecting')
 
@@ -92,12 +107,21 @@ export class VoiceMesh {
         this.events.onPeerState(peerId, 'failed')
       }
     }
-    pc.onnegotiationneeded = () => {
-      if (shouldOffer(this.selfId, peerId)) void this.makeOffer(peerId)
+    pc.onnegotiationneeded = async () => {
+      try {
+        peer.makingOffer = true
+        await pc.setLocalDescription()
+        this.signal(peerId, 'offer', pc.localDescription!.toJSON())
+      } catch {
+        // transient; the connection state machine recovers
+      } finally {
+        peer.makingOffer = false
+      }
     }
 
+    // A peer with no local track yet still needs a media line so it can receive audio.
+    pc.addTransceiver('audio', { direction: 'recvonly' })
     if (this.stream) for (const t of this.stream.getTracks()) pc.addTrack(t, this.stream)
-    if (shouldOffer(this.selfId, peerId) && !this.stream) void this.makeOffer(peerId)
   }
 
   private close(peerId: string): void {
@@ -106,6 +130,7 @@ export class VoiceMesh {
     peer.pc.close()
     peer.audio.srcObject = null
     peer.audio.remove()
+    peer.analyser?.disconnect()
     this.peers.delete(peerId)
   }
 
@@ -113,14 +138,6 @@ export class VoiceMesh {
 
   private signal(to: string, kind: 'offer' | 'answer' | 'ice', data: unknown): void {
     this.socket.emit('voice:signal', { to, kind, data })
-  }
-
-  private async makeOffer(peerId: string): Promise<void> {
-    const peer = this.peers.get(peerId)
-    if (!peer) return
-    const offer = await peer.pc.createOffer()
-    await peer.pc.setLocalDescription(offer)
-    this.signal(peerId, 'offer', offer)
   }
 
   private onSignal = async ({
@@ -137,14 +154,20 @@ export class VoiceMesh {
     if (!peer) return
     try {
       if (kind === 'offer') {
-        await peer.pc.setRemoteDescription(data)
-        const answer = await peer.pc.createAnswer()
-        await peer.pc.setLocalDescription(answer)
-        this.signal(from, 'answer', answer)
+        const collision = peer.makingOffer || peer.pc.signalingState !== 'stable'
+        peer.ignoreOffer = !peer.polite && collision
+        if (peer.ignoreOffer) return
+        await peer.pc.setRemoteDescription(data) // implicit rollback when polite + collision
+        await peer.pc.setLocalDescription()
+        this.signal(from, 'answer', peer.pc.localDescription!.toJSON())
       } else if (kind === 'answer') {
         await peer.pc.setRemoteDescription(data)
       } else {
-        await peer.pc.addIceCandidate(data)
+        try {
+          await peer.pc.addIceCandidate(data)
+        } catch (err) {
+          if (!peer.ignoreOffer) throw err
+        }
       }
     } catch {
       // A late or out-of-order signal is normal churn; the connection state machine recovers.
@@ -155,9 +178,14 @@ export class VoiceMesh {
 
   async enableMic(): Promise<void> {
     if (this.micOn) return
-    this.stream = await navigator.mediaDevices.getUserMedia({
+    const stream = await navigator.mediaDevices.getUserMedia({
       audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
     })
+    if (this.destroyed) {
+      for (const t of stream.getTracks()) t.stop()
+      return
+    }
+    this.stream = stream
     this.micOn = true
     this.attachSelfAnalyser(this.stream)
     for (const [, peer] of this.peers) {
@@ -243,6 +271,7 @@ export class VoiceMesh {
   }
 
   destroy(): void {
+    this.destroyed = true
     clearInterval(this.poll)
     this.socket.off('voice:signal', this.onSignal)
     this.disableMic()
