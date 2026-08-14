@@ -6,7 +6,7 @@ import { isMuted, tick, toggleMute } from '../sound'
 import WordCard from '../components/WordCard'
 import OfficeScene from '../scene/OfficeScene'
 import Countdown from '../components/Countdown'
-import Chat from '../components/Chat'
+import DialogueBar from '../components/DialogueBar'
 import VotePanel from '../components/VotePanel'
 import ResultModal from '../components/ResultModal'
 import MrWhiteGuess from '../components/MrWhiteGuess'
@@ -23,7 +23,7 @@ export const PHASE_LABEL: Record<Phase, string> = {
 }
 
 export default function Game() {
-  const { state, send } = useGame()
+  const { state } = useGame()
   const prevPhase = usePrevious(state?.phase)
   const [toast, setToast] = useState<string | null>(null)
   const [muted, setMuted] = useState(isMuted())
@@ -60,21 +60,13 @@ export default function Game() {
 
       <main className="phase-area">
         {state.phase === 'reveal' && <Reveal />}
-        {state.phase === 'discussion' && (
-          <>
-            <Chat />
-            {state.you.isHost && (
-              <button className="btn" style={{ marginTop: 8 }} onClick={() => void send('game:forceVoting')}>
-                Vote ngay ⏩
-              </button>
-            )}
-          </>
-        )}
         {state.phase === 'voting' && <VotePanel />}
         {state.phase === 'result' && <ResultModal />}
         {state.phase === 'mrwhite_guess' && <MrWhiteGuess />}
         {state.phase === 'game_over' && <GameOver />}
       </main>
+
+      <DialogueBar />
 
       {toast && <div className="phase-toast">{toast}</div>}
     </div>

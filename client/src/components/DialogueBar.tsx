@@ -2,23 +2,21 @@ import { useEffect, useRef, useState } from 'react'
 import { AVATARS, useGame } from '../game'
 import { getSocket } from '../socket'
 
-export default function Chat() {
-  const { state, chat, typing, send } = useGame()
+export default function DialogueBar() {
+  const { state, chat, send } = useGame()
   const [text, setText] = useState('')
+  const [expanded, setExpanded] = useState(false)
   const listRef = useRef<HTMLDivElement>(null)
   const lastTyping = useRef(0)
 
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' })
-  }, [chat.length, typing.length])
+  }, [chat.length, expanded])
 
   if (!state) return null
   const { you, players } = state
   const canChat = you.alive && state.phase === 'discussion'
-  const typingNames = typing
-    .filter((id) => id !== you.id)
-    .map((id) => players.find((p) => p.id === id)?.nickname)
-    .filter(Boolean)
+  const visible = expanded ? chat : chat.slice(-3)
 
   const submit = () => {
     const t = text.trim()
@@ -36,28 +34,23 @@ export default function Chat() {
   }
 
   return (
-    <div className="chat">
-      <div className="chat-list" ref={listRef}>
-        {chat.map((m) => {
-          const p = players.find((x) => x.id === m.playerId)
-          const mine = m.playerId === you.id
-          if (m.playerId === 'system')
-            return <p key={m.id} className="muted" style={{ textAlign: 'center', fontSize: 13 }}>{m.text}</p>
-          return (
-            <div key={m.id} className={`bubble-row ${mine ? 'mine' : ''}`}>
-              {!mine && <span className="avatar" style={{ width: 28, height: 28, fontSize: 16 }}>{p ? AVATARS[p.avatarIdx] : '❔'}</span>}
-              <div className="bubble">
-                {!mine && <span className="bubble-name">{m.nickname}</span>}
-                {m.text}
-              </div>
-            </div>
-          )
-        })}
-        {typingNames.length > 0 && (
-          <p className="muted" style={{ fontSize: 13 }}>{typingNames.join(', ')} đang gõ…</p>
+    <div className={`dialogue ${expanded ? 'expanded' : ''}`}>
+      <button className="dialogue-handle" onClick={() => setExpanded((e) => !e)}>
+        {expanded ? '▼' : '▲'} Hội thoại
+      </button>
+      <div className="dialogue-list" ref={listRef}>
+        {visible.map((m) =>
+          m.playerId === 'system' ? (
+            <p key={m.id} className="muted dialogue-line">{m.text}</p>
+          ) : (
+            <p key={m.id} className="dialogue-line">
+              <span>{AVATARS[players.find((p) => p.id === m.playerId)?.avatarIdx ?? 0]}</span>{' '}
+              <strong>{m.nickname}:</strong> {m.text}
+            </p>
+          ),
         )}
       </div>
-      <div className="chat-input">
+      <div className="dialogue-input">
         <input
           placeholder={canChat ? 'Nói gì đó về từ của bạn…' : you.alive ? 'Chờ giai đoạn thảo luận' : 'Spectator 👻 — chỉ xem'}
           disabled={!canChat}
@@ -67,6 +60,9 @@ export default function Chat() {
           onKeyDown={(e) => e.key === 'Enter' && submit()}
         />
         <button className="btn btn-primary" disabled={!canChat || !text.trim()} onClick={submit}>➤</button>
+        {you.isHost && state.phase === 'discussion' && (
+          <button className="btn" onClick={() => void send('game:forceVoting')}>⏩</button>
+        )}
       </div>
     </div>
   )
