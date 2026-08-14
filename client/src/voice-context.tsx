@@ -29,7 +29,12 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
   const [speaking, setSpeaking] = useState<Set<string>>(new Set())
   const [peerState, setPeerState] = useState<Record<string, PeerState>>({})
   const mesh = useRef<VoiceMesh | null>(null)
+  const aliveRef = useRef(true)
   const selfId = state?.you.id
+
+  useEffect(() => {
+    aliveRef.current = state?.you.alive !== false
+  }, [state?.you.alive])
 
   // one mesh per room session
   useEffect(() => {
@@ -83,8 +88,17 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
       void send('voice:mic', { on: false }).catch(() => {})
       return
     }
+    if (state?.you.alive === false) {
+      setError('Bạn đã bị loại — chỉ nghe')
+      return
+    }
     m.enableMic().then(
       () => {
+        if (!aliveRef.current) {
+          m.disableMic()
+          setMicOn(false)
+          return
+        }
         setMicOn(true)
         void send('voice:mic', { on: true }).catch(() => {
           m.disableMic()
