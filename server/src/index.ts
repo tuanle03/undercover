@@ -15,7 +15,7 @@ const VOICE_SIGNAL_MAX_PER_SEC = 200
 export function createApp() {
   const app = express()
   const http = createServer(app)
-  const io = new Server(http)
+  const io = new Server(http, { maxHttpBufferSize: 1e5 })
   app.get('/health', (_req, res) => res.json({ ok: true }))
 
   const clientDist = fileURLToPath(new URL('../../client/dist', import.meta.url))
@@ -203,7 +203,7 @@ export function createApp() {
       send(to, 'voice:signal', { from: playerId, kind, data: payload?.data })
     })
 
-    socket.on('voice:mic', guard((room, id, p) => room.setMic(id, !!p.on)))
+    socket.on('voice:mic', throttledGuard('voice:mic', 250, (room, id, p) => room.setMic(id, !!p.on)))
 
     socket.on('chat:send', guard((room, id, p) => {
       const now = Date.now()

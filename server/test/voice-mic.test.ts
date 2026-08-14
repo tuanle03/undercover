@@ -80,9 +80,8 @@ describe('mic state', () => {
     room.setMic(ids[0], true)
     const alive = [...room.players.values()].filter((p) => p.alive)
     for (const p of alive.slice(0, alive.length - 2)) room.forfeit(p.id)
-    if (room.phase === 'game_over') {
-      room.playAgain(ids[0])
-      expect([...room.players.values()].every((p) => p.micOn === false)).toBe(true)
-    }
+    expect(room.phase).toBe('game_over')
+    room.playAgain(ids[0])
+    expect([...room.players.values()].every((p) => p.micOn === false)).toBe(true)
   })
 })

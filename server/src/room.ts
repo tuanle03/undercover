@@ -109,6 +109,7 @@ export class Room {
     const p = this.players.get(id)
     if (!p) return 'Không ở trong phòng'
     if (on && !p.alive) return 'Bạn đã bị loại — chỉ nghe'
+    if (p.micOn === on) return null
     p.micOn = !!on
     this.broadcastState()
     return null
@@ -211,6 +212,7 @@ export class Room {
     const p = this.players.get(id)
     if (!p) return
     p.connected = false
+    p.micOn = false
     clearTimeout(this.graceTimers.get(id))
     const inGame = this.phase !== 'lobby' && this.phase !== 'game_over'
     const grace = inGame ? GAME_GRACE_MS : LOBBY_GRACE_MS

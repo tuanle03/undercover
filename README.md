@@ -47,6 +47,9 @@ socket connection, STUN-only by default. The mic starts muted — press the
 🎙️ button to join the conversation. Players who are voted out can still
 hear but cannot transmit, and whoever is talking glows in the office scene.
 
+Voice needs a secure context (https, or localhost for dev) — over plain http
+on a LAN `navigator.mediaDevices` is undefined and voice silently disappears.
+
 Optional TURN for hard NATs (otherwise ~10-15% of networks fail to connect):
 
 ```bash
