@@ -447,7 +447,11 @@ input::placeholder { color: var(--muted); }
 .role-flip-inner {
   position: relative; width: 100%; height: 100%;
   transform-style: preserve-3d;
-  animation: role-flip-turn 0.6s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  /* base transform IS the end state — the animation only provides the turn,
+     so the final pose never depends on fill-mode (Chrome drops the forwards
+     fill of compositor-driven transform animations in some cases). */
+  transform: rotateY(180deg);
+  animation: role-flip-turn 0.6s cubic-bezier(0.4, 0, 0.2, 1);
 }
 @keyframes role-flip-turn { from { transform: rotateY(0); } to { transform: rotateY(180deg); } }
 .role-flip i {
