@@ -3,7 +3,7 @@ import type { Phase } from '../../../shared/types'
 import { useGame } from '../game'
 import { useCountdown, usePrevious } from '../hooks'
 import { drum, isSfxMuted, tick, toggleSfx } from '../sound'
-import { isMusicMuted, primeAudio, setMusicPhase, toggleMusic } from '../music'
+import { isMusicMuted, primeAudio, setMusicPhase, stopMusic, toggleMusic } from '../music'
 import WordCard from '../components/WordCard'
 import OfficeScene from '../scene/OfficeScene'
 import Countdown from '../components/Countdown'
@@ -39,7 +39,10 @@ export default function Game() {
   }, [state?.phase]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    if (!state) return
+    if (!state) {
+      stopMusic()
+      return
+    }
     // At game_over every player's own role is visible, so this is always decidable there.
     const role = state.you.role
     const youWon =

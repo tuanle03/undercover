@@ -10,7 +10,10 @@ export const isMusicMuted = () => localStorage.getItem(KEY) === '1'
 let loop: HTMLAudioElement | null = null
 let loopSrc = ''
 let primed = false
+// single slot: only the latest pre-gesture phase matters — nothing is audible before priming anyway
 let pending: (() => void) | null = null
+let lastPhase: Phase | null = null
+let lastYouWon: boolean | null = null
 
 /** Browsers block autoplay until a user gesture; call this from the first click. */
 export function primeAudio(): void {
@@ -45,9 +48,17 @@ function playOnce(src: string) {
 export function toggleMusic(): void {
   localStorage.setItem(KEY, isMusicMuted() ? '0' : '1')
   if (isMusicMuted()) stopLoop()
+  else if (lastPhase && lastPhase !== 'game_over') setMusicPhase(lastPhase, lastYouWon)
+}
+
+export function stopMusic(): void {
+  lastPhase = null
+  stopLoop()
 }
 
 export function setMusicPhase(phase: Phase, youWon: boolean | null): void {
+  lastPhase = phase
+  lastYouWon = youWon
   const run = () => {
     if (isMusicMuted()) return stopLoop()
     if (phase === 'reveal' || phase === 'discussion') playLoop(lofiUrl)
