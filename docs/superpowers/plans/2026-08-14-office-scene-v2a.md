@@ -1510,7 +1510,7 @@ In the `throw:event` handler, after pushing the fx:
 
 - [ ] **Step 5: Wire music + the two mute buttons in `client/src/screens/Game.tsx`**
 
-Replace the `isMuted/tick/toggleMute` import with `{ chime, drum, isSfxMuted, tick, toggleSfx }` from `../sound` and add `{ isMusicMuted, primeAudio, setMusicPhase, toggleMusic }` from `../music`. Replace the single `muted` state with two, and add the phase effect:
+Replace the `isMuted/tick/toggleMute` import with `{ drum, isSfxMuted, tick, toggleSfx }` from `../sound` and add `{ isMusicMuted, primeAudio, setMusicPhase, toggleMusic }` from `../music`. Replace the single `muted` state with two, and add the phase effect:
 
 ```tsx
   const [sfxMuted, setSfxMuted] = useState(isSfxMuted())
@@ -1518,13 +1518,18 @@ Replace the `isMuted/tick/toggleMute` import with `{ chime, drum, isSfxMuted, ti
 
   useEffect(() => {
     if (!state) return
+    // At game_over every player's own role is visible, so this is always decidable there.
+    const role = state.you.role
     const youWon =
-      state.phase === 'game_over' && state.winner
-        ? state.winner === (state.you.role === 'civilian' || !state.you.role ? 'civilian' : state.you.role)
+      state.phase === 'game_over' && state.winner && role
+        ? state.winner === 'civilian'
+          ? role === 'civilian'
+          : state.winner === 'mrwhite'
+            ? role === 'mrwhite'
+            : role !== 'civilian' // undercover win: the whole bad team celebrates
         : null
     setMusicPhase(state.phase, youWon)
     if (state.phase === 'result') drum()
-    if (state.phase === 'voting') chime()
   }, [state?.phase, state?.winner]) // eslint-disable-line react-hooks/exhaustive-deps
 ```
 
@@ -1545,12 +1550,14 @@ Also call `primeAudio()` once on the first pointer interaction anywhere — add 
     <div className="screen game" onPointerDown={primeAudio}>
 ```
 
-- [ ] **Step 6: Verify** — `node scripts/gen-audio.mjs` then `npm run build` passes and reports the four wav assets in the bundle output. `npm test` still green.
+- [ ] **Step 6: Chime when the local player casts a vote** — in `client/src/scene/OfficeScene.tsx`, import `{ chime }` from `../sound` and call it inside `castVote`'s success branch (right after `setVoted(target)`), so the sound marks the player's own action rather than the phase change.
 
-- [ ] **Step 7: Commit**
+- [ ] **Step 7: Verify** — `node scripts/gen-audio.mjs` then `npm run build` passes and reports the four wav assets in the bundle output. `npm test` still green.
+
+- [ ] **Step 8: Commit**
 
 ```bash
-git add scripts/gen-audio.mjs client/src/assets client/src/music.ts client/src/sound.ts client/src/game.tsx client/src/screens/Game.tsx
+git add scripts/gen-audio.mjs client/src/assets client/src/music.ts client/src/sound.ts client/src/game.tsx client/src/screens/Game.tsx client/src/scene/OfficeScene.tsx
 git commit -m "feat: phase-driven music and synth SFX with separate mute toggles"
 ```
 
