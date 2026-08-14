@@ -5,6 +5,7 @@ import { usePrevious } from '../hooks'
 import WordCard from '../components/WordCard'
 import PlayerStrip from '../components/PlayerStrip'
 import Countdown from '../components/Countdown'
+import Chat from '../components/Chat'
 
 export const PHASE_LABEL: Record<Phase, string> = {
   lobby: '',
@@ -17,7 +18,7 @@ export const PHASE_LABEL: Record<Phase, string> = {
 }
 
 export default function Game() {
-  const { state } = useGame()
+  const { state, send } = useGame()
   const prevPhase = usePrevious(state?.phase)
   const [toast, setToast] = useState<string | null>(null)
 
@@ -44,7 +45,16 @@ export default function Game() {
 
       <main className="phase-area">
         {state.phase === 'reveal' && <Reveal />}
-        {state.phase === 'discussion' && <div id="phase-discussion" className="muted">Chat — Task 12</div>}
+        {state.phase === 'discussion' && (
+          <>
+            <Chat />
+            {state.you.isHost && (
+              <button className="btn" style={{ marginTop: 8 }} onClick={() => void send('game:forceVoting')}>
+                Vote ngay ⏩
+              </button>
+            )}
+          </>
+        )}
         {state.phase === 'voting' && <div id="phase-voting" className="muted">Vote — Task 13</div>}
         {state.phase === 'result' && <div id="phase-result" className="muted">Kết quả — Task 13</div>}
         {state.phase === 'mrwhite_guess' && <div id="phase-guess" className="muted">Đoán từ — Task 14</div>}
