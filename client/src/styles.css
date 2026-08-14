@@ -47,3 +47,21 @@ input, textarea {
 input:focus, textarea:focus { outline: none; border-color: var(--accent); }
 h1 { font-size: 28px; }
 .muted { color: var(--muted); font-size: 14px; }
+
+.game { padding-bottom: 8px; }
+.wordcard { flex: 1; text-align: center; padding: 12px; font-size: 18px; border: 0; color: var(--text); cursor: pointer; user-select: none; -webkit-user-select: none; }
+.countdown { min-width: 64px; text-align: right; font-weight: 700; }
+.strip { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; }
+.strip-item { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 52px; }
+.strip-name { font-size: 11px; max-width: 56px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.badge { position: absolute; right: -4px; bottom: -4px; font-size: 14px; }
+.phase-area { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.phase-toast {
+  position: fixed; inset: 0; display: grid; place-items: center;
+  font-size: 40px; font-weight: 900; letter-spacing: 2px;
+  background: rgba(20, 20, 31, 0.75); pointer-events: none;
+  animation: toast-pop 1.2s ease;
+}
+@keyframes toast-pop { 0% { opacity: 0; transform: scale(0.7); } 15% { opacity: 1; transform: scale(1.05); } 25% { transform: scale(1); } 85% { opacity: 1; } 100% { opacity: 0; } }
+.reveal-card { flex: 1; display: grid; place-items: center; animation: flip-in 0.6s ease; }
+@keyframes flip-in { from { transform: rotateY(90deg); opacity: 0; } to { transform: rotateY(0); opacity: 1; } }

@@ -1,0 +1,72 @@
+import { useEffect, useState } from 'react'
+import type { Phase } from '../../../shared/types'
+import { useGame } from '../game'
+import { usePrevious } from '../hooks'
+import WordCard from '../components/WordCard'
+import PlayerStrip from '../components/PlayerStrip'
+import Countdown from '../components/Countdown'
+
+export const PHASE_LABEL: Record<Phase, string> = {
+  lobby: '',
+  reveal: 'NHẬN TỪ 🃏',
+  discussion: 'THẢO LUẬN 💬',
+  voting: 'VOTE! 🗳️',
+  result: 'KẾT QUẢ 📣',
+  mrwhite_guess: 'MR. WHITE ĐOÁN TỪ 🎭',
+  game_over: 'KẾT THÚC 🏁',
+}
+
+export default function Game() {
+  const { state } = useGame()
+  const prevPhase = usePrevious(state?.phase)
+  const [toast, setToast] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!state || !prevPhase || prevPhase === state.phase) return
+    const label = PHASE_LABEL[state.phase]
+    if (!label) return
+    setToast(label)
+    const t = setTimeout(() => setToast(null), 1200)
+    return () => clearTimeout(t)
+  }, [state?.phase]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (!state) return null
+
+  return (
+    <div className="screen game">
+      <header style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <WordCard />
+          <Countdown />
+        </div>
+        <PlayerStrip />
+      </header>
+
+      <main className="phase-area">
+        {state.phase === 'reveal' && <Reveal />}
+        {state.phase === 'discussion' && <div id="phase-discussion" className="muted">Chat — Task 12</div>}
+        {state.phase === 'voting' && <div id="phase-voting" className="muted">Vote — Task 13</div>}
+        {state.phase === 'result' && <div id="phase-result" className="muted">Kết quả — Task 13</div>}
+        {state.phase === 'mrwhite_guess' && <div id="phase-guess" className="muted">Đoán từ — Task 14</div>}
+        {state.phase === 'game_over' && <div id="phase-over" className="muted">Game over — Task 14</div>}
+      </main>
+
+      {toast && <div className="phase-toast">{toast}</div>}
+    </div>
+  )
+}
+
+function Reveal() {
+  const { state } = useGame()
+  const you = state!.you
+  const isMrWhite = you.role === 'mrwhite'
+  return (
+    <div className="reveal-card">
+      <div className="card" style={{ textAlign: 'center', padding: 32, background: isMrWhite ? 'var(--mrwhite)' : 'var(--panel-2)' }}>
+        <p className="muted" style={{ marginBottom: 8 }}>Từ của bạn</p>
+        <h1>{isMrWhite ? 'Bạn là Mr. White 🤫' : you.word}</h1>
+        {isMrWhite && <p style={{ marginTop: 8 }}>Không có từ — hãy giả vờ như có! 😏</p>}
+      </div>
+    </div>
+  )
+}
