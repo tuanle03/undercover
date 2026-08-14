@@ -1,0 +1,87 @@
+export type Role = 'civilian' | 'undercover' | 'mrwhite'
+
+export type Phase =
+  | 'lobby'
+  | 'reveal'
+  | 'discussion'
+  | 'voting'
+  | 'result'
+  | 'mrwhite_guess'
+  | 'game_over'
+
+export type RoomSettings = {
+  undercovers: number
+  mrWhites: number
+  discussionSecs: number
+  votingSecs: number
+  guessSecs: number
+  revealSecs: number
+  resultSecs: number
+}
+
+export const DEFAULT_SETTINGS: RoomSettings = {
+  undercovers: 1,
+  mrWhites: 1,
+  discussionSecs: 180,
+  votingSecs: 30,
+  guessSecs: 20,
+  revealSecs: 5,
+  resultSecs: 8,
+}
+
+export const SETTINGS_LIMITS: Record<keyof RoomSettings, [number, number]> = {
+  undercovers: [1, 3],
+  mrWhites: [0, 2],
+  discussionSecs: [30, 600],
+  votingSecs: [15, 120],
+  guessSecs: [10, 60],
+  revealSecs: [3, 10],
+  resultSecs: [5, 20],
+}
+
+export const MIN_PLAYERS = 4
+export const MAX_PLAYERS = 10
+export const AVATAR_COUNT = 12
+
+export type PublicPlayer = {
+  id: string
+  nickname: string
+  avatarIdx: number
+  alive: boolean
+  connected: boolean
+  ready: boolean
+  isHost: boolean
+  hasVoted: boolean
+}
+
+export type VoteRecord = { voterId: string; target: string } // target: playerId | 'skip'
+
+export type LastResult = {
+  votes: VoteRecord[]
+  counts: Record<string, number> // per target incl. 'skip'
+  eliminatedId: string | null
+  revealedRole?: Role
+}
+
+export type Winner = 'civilian' | 'undercover' | 'mrwhite'
+
+export type ClientRoomState = {
+  code: string
+  phase: Phase
+  round: number
+  settings: RoomSettings
+  phaseEndsAt?: number // epoch ms
+  you: { id: string; role?: Role; word?: string; alive: boolean; isHost: boolean }
+  players: PublicPlayer[]
+  lastResult?: LastResult
+  winner?: Winner
+  revealAll?: { playerId: string; role: Role; word?: string }[]
+}
+
+export type ChatMessage = {
+  id: string
+  playerId: string // 'system' for system messages
+  nickname: string
+  text: string
+  ts: number
+}
