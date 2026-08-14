@@ -1,13 +1,171 @@
 import express from 'express'
 import { createServer } from 'node:http'
-import { Server } from 'socket.io'
+import { Server, type Socket } from 'socket.io'
+import { Room } from './room'
+
+type Ctx = { playerId?: string; room?: Room }
+type AckFn = (res: { ok: boolean; error?: string; [k: string]: unknown }) => void
+
+const ROOM_GC_MS = 5 * 60_000
+const CHAT_RATE_MS = 500
 
 export function createApp() {
   const app = express()
   const http = createServer(app)
   const io = new Server(http, { cors: { origin: true } })
   app.get('/health', (_req, res) => res.json({ ok: true }))
-  return { app, http, io }
+
+  const rooms = new Map<string, Room>()
+  const socketIds = new Map<string, string>() // playerId -> socket.id
+  const emptySince = new Map<string, number>() // roomCode -> ts
+
+  const makeSend = () => (playerId: string, event: string, payload: unknown) => {
+    const sid = socketIds.get(playerId)
+    if (sid) io.to(sid).emit(event, payload)
+  }
+
+  function genCode(): string {
+    let code: string
+    do {
+      code = Array.from({ length: 4 }, () =>
+        String.fromCharCode(65 + Math.floor(Math.random() * 26)),
+      ).join('')
+    } while (rooms.has(code))
+    return code
+  }
+
+  function trackEmpty(room: Room) {
+    if (room.hasConnected()) emptySince.delete(room.code)
+    else if (!emptySince.has(room.code)) emptySince.set(room.code, Date.now())
+  }
+
+  const gc = setInterval(() => {
+    for (const [code, ts] of emptySince) {
+      const room = rooms.get(code)
+      if (!room) {
+        emptySince.delete(code)
+        continue
+      }
+      if (room.hasConnected()) {
+        emptySince.delete(code)
+        continue
+      }
+      if (Date.now() - ts > ROOM_GC_MS) {
+        room.destroy()
+        rooms.delete(code)
+        emptySince.delete(code)
+      }
+    }
+  }, 60_000)
+  gc.unref()
+
+  io.on('connection', (socket: Socket) => {
+    const ctx: Ctx = {}
+    let lastChat = 0
+
+    const bind = (playerId: string, room: Room) => {
+      ctx.playerId = playerId
+      ctx.room = room
+      socketIds.set(playerId, socket.id)
+      trackEmpty(room)
+    }
+
+    // --- resume from handshake
+    const auth = socket.handshake.auth as { playerId?: string; roomCode?: string }
+    if (typeof auth?.playerId === 'string' && typeof auth?.roomCode === 'string') {
+      const room = rooms.get(auth.roomCode.toUpperCase())
+      if (room?.players.has(auth.playerId)) {
+        bind(auth.playerId, room)
+        room.reconnect(auth.playerId)
+        socket.emit('chat:history', room.chat.slice(-50))
+      }
+    }
+
+    const guard =
+      (fn: (room: Room, playerId: string, payload: any) => string | null | void) =>
+      (payload: unknown, ack?: AckFn) => {
+        if (typeof ack !== 'function') return
+        if (!ctx.room || !ctx.playerId) return ack({ ok: false, error: 'Chưa vào phòng' })
+        try {
+          const err = fn(ctx.room, ctx.playerId, payload ?? {})
+          ack(err ? { ok: false, error: err } : { ok: true })
+        } catch {
+          ack({ ok: false, error: 'Lỗi máy chủ' })
+        }
+      }
+
+    socket.on('room:create', (payload: any, ack?: AckFn) => {
+      if (typeof ack !== 'function') return
+      if (ctx.room) return ack({ ok: false, error: 'Đang ở trong phòng khác' })
+      const room = new Room(genCode(), makeSend())
+      const r = room.addPlayer(String(payload?.nickname ?? ''), Number(payload?.avatarIdx))
+      if ('error' in r) return ack({ ok: false, error: r.error })
+      rooms.set(room.code, room)
+      bind(r.id, room)
+      room.broadcastState()
+      ack({ ok: true, code: room.code, playerId: r.id })
+    })
+
+    socket.on('room:join', (payload: any, ack?: AckFn) => {
+      if (typeof ack !== 'function') return
+      if (ctx.room) return ack({ ok: false, error: 'Đang ở trong phòng khác' })
+      const room = rooms.get(String(payload?.code ?? '').toUpperCase())
+      if (!room) return ack({ ok: false, error: 'Phòng không tồn tại' })
+      const r = room.addPlayer(String(payload?.nickname ?? ''), Number(payload?.avatarIdx))
+      if ('error' in r) return ack({ ok: false, error: r.error })
+      bind(r.id, room)
+      socket.emit('chat:history', room.chat.slice(-50))
+      ack({ ok: true, playerId: r.id })
+    })
+
+    socket.on('room:leave', (payload: unknown, ack?: AckFn) => {
+      if (ctx.room && ctx.playerId) {
+        ctx.room.removePlayer(ctx.playerId)
+        socketIds.delete(ctx.playerId)
+        trackEmpty(ctx.room)
+        ctx.room = undefined
+        ctx.playerId = undefined
+      }
+      if (typeof ack === 'function') ack({ ok: true })
+    })
+
+    socket.on('lobby:ready', guard((room, id, p) => void room.setReady(id, !!p.ready)))
+    socket.on('lobby:updateSettings', guard((room, id, p) => room.updateSettings(id, p)))
+    socket.on('lobby:start', guard((room, id) => room.start(id)))
+    socket.on('game:forceVoting', guard((room, id) => room.forceVoting(id)))
+    socket.on('vote:cast', guard((room, id, p) => room.castVote(id, String(p.target ?? ''))))
+    socket.on('mrwhite:guess', guard((room, id, p) => room.guess(id, String(p.word ?? ''))))
+    socket.on('game:playAgain', guard((room, id) => room.playAgain(id)))
+
+    socket.on('chat:send', guard((room, id, p) => {
+      const now = Date.now()
+      if (now - lastChat < CHAT_RATE_MS) return 'Chậm lại chút 😅'
+      const err = room.addChat(id, String(p.text ?? ''))
+      if (!err) lastChat = now
+      return err
+    }))
+
+    socket.on('chat:typing', () => {
+      const { room, playerId } = ctx
+      const p = room?.players.get(playerId ?? '')
+      if (!room || !p?.alive || room.phase !== 'discussion') return
+      for (const other of room.players.values()) {
+        if (other.id !== playerId && other.connected) {
+          makeSend()(other.id, 'chat:typing', { playerId })
+        }
+      }
+    })
+
+    socket.on('disconnect', () => {
+      if (ctx.room && ctx.playerId) {
+        if (socketIds.get(ctx.playerId) === socket.id) socketIds.delete(ctx.playerId)
+        ctx.room.disconnect(ctx.playerId)
+        trackEmpty(ctx.room)
+      }
+    })
+  })
+
+  return { app, http, io, rooms }
 }
 
 const isMain = process.argv[1]?.endsWith('index.ts')

@@ -1,0 +1,98 @@
+import { describe, it, expect, beforeAll, afterAll } from 'vitest'
+import { io as connect, type Socket } from 'socket.io-client'
+import type { AddressInfo } from 'node:net'
+import { createApp } from '../src/index'
+import type { ClientRoomState } from '../../shared/types'
+
+let http: ReturnType<typeof createApp>['http']
+let url: string
+const sockets: Socket[] = []
+
+beforeAll(async () => {
+  const appParts = createApp()
+  http = appParts.http
+  await new Promise<void>((r) => http.listen(0, r))
+  url = `http://localhost:${(http.address() as AddressInfo).port}`
+})
+afterAll(() => {
+  sockets.forEach((s) => s.close())
+  http.close()
+})
+
+function client(auth: object = {}): Socket {
+  const s = connect(url, { auth, forceNew: true })
+  sockets.push(s)
+  return s
+}
+const emit = <T>(s: Socket, event: string, payload: object): Promise<T> =>
+  new Promise((resolve, reject) =>
+    s.timeout(3000).emit(event, payload, (err: unknown, res: any) =>
+      err || !res?.ok ? reject(new Error(res?.error ?? String(err))) : resolve(res),
+    ),
+  )
+const nextState = (s: Socket, pred: (st: ClientRoomState) => boolean): Promise<ClientRoomState> =>
+  new Promise((resolve) => {
+    const h = (st: ClientRoomState) => {
+      if (pred(st)) {
+        s.off('room:state', h)
+        resolve(st)
+      }
+    }
+    s.on('room:state', h)
+  })
+
+describe('full game over sockets', () => {
+  it('create, join, start, chat, vote, reconnect', async () => {
+    const host = client()
+    const created = await emit<{ code: string; playerId: string }>(host, 'room:create', {
+      nickname: 'Host',
+      avatarIdx: 0,
+    })
+    expect(created.code).toMatch(/^[A-Z]{4}$/)
+
+    const others = [1, 2, 3, 4].map(() => client())
+    const joins = await Promise.all(
+      others.map((s, i) =>
+        emit<{ playerId: string }>(s, 'room:join', { code: created.code, nickname: `P${i}`, avatarIdx: i }),
+      ),
+    )
+
+    await Promise.all([host, ...others].map((s) => emit(s, 'lobby:ready', { ready: true })))
+    await emit(host, 'lobby:updateSettings', { revealSecs: 3, votingSecs: 15, resultSecs: 5 })
+
+    const revealSeen = nextState(host, (st) => st.phase === 'reveal')
+    await emit(host, 'lobby:start', {})
+    const reveal = await revealSeen
+    expect(reveal.you.word !== undefined || reveal.you.role === 'mrwhite').toBe(true)
+    expect(JSON.stringify(reveal.players)).not.toMatch(/role|word/)
+
+    // discussion after revealSecs
+    await nextState(host, (st) => st.phase === 'discussion')
+
+    // chat broadcast + spectator/typing paths
+    const chatSeen = new Promise<void>((r) =>
+      others[0].on('chat:message', (m) => m.text === 'hello' && r()),
+    )
+    await emit(host, 'chat:send', { text: 'hello' })
+    await chatSeen
+
+    // host forces voting; everyone votes skip -> result -> next round discussion
+    const votingSeen = nextState(host, (st) => st.phase === 'voting')
+    await emit(host, 'game:forceVoting', {})
+    await votingSeen
+    const resultSeen = nextState(host, (st) => st.phase === 'result')
+    await Promise.all([host, ...others].map((s) => emit(s, 'vote:cast', { target: 'skip' })))
+    const result = await resultSeen
+    expect(result.lastResult!.eliminatedId).toBeNull()
+
+    // reconnect: drop P0's socket, resume with auth, expect snapshot + chat history
+    others[0].close()
+    const resumed = client({ playerId: joins[0].playerId, roomCode: created.code })
+    const statePromise = new Promise<ClientRoomState>((r) => resumed.once('room:state', r))
+    const historyPromise = new Promise<any[]>((r) => resumed.once('chat:history', r))
+    const st = await statePromise
+    expect(st.you.id).toBe(joins[0].playerId)
+    const history = await historyPromise
+    expect(history.some((m) => m.text === 'hello')).toBe(true)
+  }, 30000)
+})
