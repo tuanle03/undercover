@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import type { Phase } from '../../../shared/types'
 import { useGame } from '../game'
-import { usePrevious } from '../hooks'
+import { useCountdown, usePrevious } from '../hooks'
+import { isMuted, tick, toggleMute } from '../sound'
 import WordCard from '../components/WordCard'
 import PlayerStrip from '../components/PlayerStrip'
 import Countdown from '../components/Countdown'
@@ -25,6 +26,7 @@ export default function Game() {
   const { state, send } = useGame()
   const prevPhase = usePrevious(state?.phase)
   const [toast, setToast] = useState<string | null>(null)
+  const [muted, setMuted] = useState(isMuted())
 
   useEffect(() => {
     if (!state || !prevPhase || prevPhase === state.phase) return
@@ -35,6 +37,11 @@ export default function Game() {
     return () => clearTimeout(t)
   }, [state?.phase]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  const left = useCountdown(state?.phaseEndsAt)
+  useEffect(() => {
+    if ((state?.phase === 'voting' || state?.phase === 'discussion') && left > 0 && left <= 5) tick()
+  }, [left, state?.phase])
+
   if (!state) return null
 
   return (
@@ -43,6 +50,9 @@ export default function Game() {
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <WordCard />
           <Countdown />
+          <button className="btn" style={{ padding: 8 }} onClick={() => { toggleMute(); setMuted(isMuted()) }}>
+            {muted ? '🔇' : '🔊'}
+          </button>
         </div>
         <PlayerStrip />
       </header>

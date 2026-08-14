@@ -92,3 +92,12 @@ h1 { font-size: 28px; }
 @keyframes row-in { from { opacity: 0; transform: translateX(-16px); } to { opacity: 1; transform: none; } }
 .verdict { text-align: center; opacity: 0; animation: row-in 0.5s ease forwards; }
 .gameover { flex: 1; display: flex; flex-direction: column; gap: 16px; justify-content: center; }
+
+.banner {
+  position: fixed; top: 0; left: 50%; transform: translateX(-50%);
+  z-index: 10; background: var(--panel-2); color: var(--text);
+  padding: 8px 20px; border-radius: 0 0 12px 12px; font-size: 14px; font-weight: 600;
+  animation: banner-in 0.3s ease;
+}
+.banner.error { background: var(--accent); top: 40px; border-radius: 12px; }
+@keyframes banner-in { from { transform: translate(-50%, -100%); } to { transform: translate(-50%, 0); } }

@@ -79,7 +79,6 @@ export default function Home() {
             <button className="btn" onClick={() => setJoining(true)}>Nhập mã phòng</button>
           </>
         )}
-        {error && <p style={{ color: 'var(--accent)' }}>{error}</p>}
       </div>
     </div>
   )
