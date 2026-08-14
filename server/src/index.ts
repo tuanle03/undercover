@@ -15,6 +15,10 @@ export function createApp() {
   const io = new Server(http, { cors: { origin: true } })
   app.get('/health', (_req, res) => res.json({ ok: true }))
 
+  const clientDist = new URL('../../client/dist', import.meta.url).pathname
+  app.use(express.static(clientDist))
+  app.get('*', (_req, res) => res.sendFile(`${clientDist}/index.html`))
+
   const rooms = new Map<string, Room>()
   const socketIds = new Map<string, string>() // playerId -> socket.id
   const emptySince = new Map<string, number>() // roomCode -> ts
