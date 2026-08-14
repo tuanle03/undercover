@@ -197,6 +197,7 @@ export class Room {
     const p = this.players.get(id)
     if (!p) return 'Không ở trong phòng'
     if (!p.alive) return 'Spectator không gửi được tin nhắn'
+    if (this.phase === 'describing') return 'Chờ tới phần thảo luận'
     const t = typeof text === 'string' ? text.trim() : ''
     if (t.length < 1 || t.length > 300) return 'Tin nhắn 1-300 ký tự'
     this.pushChat({ id: randomUUID(), playerId: p.id, nickname: p.nickname, text: t, ts: Date.now() })
@@ -327,6 +328,7 @@ export class Room {
         player.role === 'civilian' ? civWord : player.role === 'undercover' ? ucWord : undefined
       player.alive = true
       player.vote = null
+      player.micOn = false
     }
     this.round = 1
     this.winner = undefined
@@ -357,10 +359,14 @@ export class Room {
 
   protected nextTurn(): void {
     this.turnIndex++
-    if (this.turnIndex >= this.turnOrder.length) {
-      this.enterDiscussion()
-      return
+    while (
+      this.turnIndex < this.turnOrder.length &&
+      !this.players.get(this.turnOrder[this.turnIndex])?.alive
+    ) {
+      this.descriptions[this.turnOrder[this.turnIndex]] ??= ''
+      this.turnIndex++
     }
+    if (this.turnIndex >= this.turnOrder.length) return this.enterDiscussion()
     this.setPhase('describing', this.settings.describeSecs, () => this.skipTurn())
   }
 

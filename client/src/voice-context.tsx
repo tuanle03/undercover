@@ -82,7 +82,11 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
 
   // Server-side micOn can drift from the mesh's local truth (playAgain resets it
   // server-side while the mesh survives with the mic live; a reload gives the mirror
-  // case) — re-assert local truth whenever the snapshot disagrees.
+  // case) — re-assert local truth whenever the snapshot disagrees. NOTE: server-side
+  // micOn is only a roster display flag — audio is P2P and only actually stops when
+  // the client calls VoiceMesh.disableMic(). Any "mic off during phase X" rule needs
+  // its own client-side disableMic() trigger (see micLocked below); it can't be done
+  // by rejecting `on` server-side alone, or this reconciler will just fight it.
   useEffect(() => {
     const m = mesh.current
     const me = state?.players.find((p) => p.id === state.you.id)
@@ -90,16 +94,19 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
     if (me.micOn !== m.micOn) assertMic(m.micOn)
   }, [state?.players, state?.you.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // eliminated players stop transmitting immediately
+  // eliminated players and phases where mic is locked (reveal/describing) stop
+  // transmitting immediately, and agree with the drift reconciler instead of
+  // fighting it.
   const alive = state?.you.alive
+  const micLocked = state?.phase === 'reveal' || state?.phase === 'describing'
   useEffect(() => {
-    if (alive === false && mesh.current?.micOn) {
+    if ((alive === false || micLocked) && mesh.current?.micOn) {
       mesh.current.disableMic()
       setMicOn(false)
       assertMic(false)
-      setError('Bạn đã bị loại — mic đã tắt')
+      if (alive === false) setError('Bạn đã bị loại — mic đã tắt')
     }
-  }, [alive]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [alive, micLocked]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const toggleMic = () => {
     const m = mesh.current

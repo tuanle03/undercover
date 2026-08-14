@@ -119,6 +119,30 @@ describe('describing phase', () => {
     expect(room.turnOrder[room.turnIndex]).not.toBe(first)
   })
 
+  it('a player who forfeits before their turn never becomes the current turn', () => {
+    const victim = room.turnOrder.find((id) => room.players.get(id)!.role === 'civilian' && id !== current())!
+    room.forfeit(victim)
+    for (let i = 0; i < ids.length && room.phase === 'describing'; i++) {
+      expect(current()).not.toBe(victim)
+      room.submitDescription(current(), `x${i}`)
+    }
+    expect(room.descriptions[victim]).toBe('')
+  })
+
+  it('forfeiting the current-turn player that also ends the game reaches game_over without continuing to describe', () => {
+    // Deterministic instead of relying on a random pick: advance turns until
+    // the sole undercover is up, then forfeit them — that always ends the
+    // game via checkWin (all bad players dead -> civilians win) before the
+    // turn-skip branch in forfeit() would run.
+    while (room.players.get(current())!.role !== 'undercover') {
+      room.submitDescription(current(), 'x')
+    }
+    const uc = current()
+    room.forfeit(uc)
+    expect(room.phase).toBe('game_over')
+    expect(room.winner).toBe('civilian')
+  })
+
   it('reshuffles and resets descriptions on the next round, excluding the dead', () => {
     for (let i = 0; i < ids.length; i++) room.submitDescription(current(), `mô tả ${i}`)
     room.forceVoting(ids[0])

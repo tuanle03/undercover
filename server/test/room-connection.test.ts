@@ -27,6 +27,10 @@ afterEach(() => vi.useRealTimers())
 describe('chat', () => {
   it('appends, broadcasts, caps at 200, rejects >300 chars and dead players', () => {
     setup(5, true)
+    for (let i = 0; i < 20 && room.phase === 'describing'; i++) {
+      room.submitDescription(room.turnOrder[room.turnIndex], 'x')
+    }
+    expect(room.phase).toBe('discussion')
     sent = []
     expect(room.addChat(ids[0], 'xin chào')).toBeNull()
     expect(room.chat.at(-1)!.text).toBe('xin chào')
@@ -42,6 +46,12 @@ describe('chat', () => {
     const p = room.players.get(ids[1])!
     p.alive = false
     expect(room.addChat(ids[1], 'hù')).toBeTruthy()
+  })
+
+  it('rejects chat during the describing phase', () => {
+    setup(5, true)
+    expect(room.phase).toBe('describing')
+    expect(room.addChat(ids[0], 'hint mid-turn')).toBeTruthy()
   })
 })
 
