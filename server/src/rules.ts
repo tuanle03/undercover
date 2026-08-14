@@ -22,8 +22,9 @@ export function validateStart(playerCount: number, s: RoomSettings): string | nu
   if (playerCount < MIN_PLAYERS) return 'Cần ít nhất 4 người chơi'
   if (playerCount > MAX_PLAYERS) return 'Tối đa 10 người chơi'
   const bad = s.undercovers + s.mrWhites
-  if (bad * 2 >= playerCount) {
-    const maxBad = Math.ceil(playerCount / 2) - 1
+  if (bad < 1) return 'Cần ít nhất 1 phe xấu'
+  const maxBad = Math.floor(playerCount / 2)
+  if (bad > maxBad || playerCount - bad < 1) {
     return `${playerCount} người: tối đa ${maxBad} phe xấu — giảm Undercover/Mr. White`
   }
   return null

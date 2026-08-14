@@ -24,12 +24,27 @@ describe('validateStart', () => {
     expect(validateStart(11, DEFAULT_SETTINGS)).toMatch(/Tối đa/)
   })
   it('bad team must be strictly smaller than good team', () => {
-    // 4 players, 1 UC + 1 MrW = 2 bad vs 2 good -> invalid
-    expect(validateStart(4, DEFAULT_SETTINGS)).not.toBeNull()
+    // 4 players, 1 UC + 1 MrW = 2 bad vs 2 good -> now valid with floor(n/2) cap
     expect(validateStart(4, { ...DEFAULT_SETTINGS, mrWhites: 0 })).toBeNull()
     expect(validateStart(5, DEFAULT_SETTINGS)).toBeNull()
     expect(validateStart(7, { ...DEFAULT_SETTINGS, undercovers: 3, mrWhites: 0 })).toBeNull()
-    expect(validateStart(6, { ...DEFAULT_SETTINGS, undercovers: 3, mrWhites: 0 })).not.toBeNull()
+    expect(validateStart(6, { ...DEFAULT_SETTINGS, undercovers: 3, mrWhites: 0 })).toBeNull()
+  })
+
+  it('allows up to floor(n/2) bad players', () => {
+    expect(validateStart(6, { ...DEFAULT_SETTINGS, undercovers: 3, mrWhites: 0 })).toBeNull()
+    expect(validateStart(6, { ...DEFAULT_SETTINGS, undercovers: 2, mrWhites: 1 })).toBeNull()
+    expect(validateStart(4, { ...DEFAULT_SETTINGS, undercovers: 1, mrWhites: 1 })).toBeNull()
+    expect(validateStart(10, { ...DEFAULT_SETTINGS, undercovers: 3, mrWhites: 2 })).toBeNull()
+  })
+
+  it('rejects more than floor(n/2) bad players', () => {
+    expect(validateStart(5, { ...DEFAULT_SETTINGS, undercovers: 3, mrWhites: 0 })).toMatch(/tối đa 2/)
+    expect(validateStart(7, { ...DEFAULT_SETTINGS, undercovers: 3, mrWhites: 2 })).toMatch(/tối đa 3/)
+  })
+
+  it('rejects a game with no bad player at all', () => {
+    expect(validateStart(6, { ...DEFAULT_SETTINGS, undercovers: 0, mrWhites: 0 })).toBeTruthy()
   })
 })
 
