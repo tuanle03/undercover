@@ -51,10 +51,6 @@ h1 { font-size: 28px; }
 .game { padding-bottom: 8px; }
 .wordcard { flex: 1; text-align: center; padding: 12px; font-size: 18px; border: 0; color: var(--text); cursor: pointer; user-select: none; -webkit-user-select: none; }
 .countdown { min-width: 64px; text-align: right; font-weight: 700; }
-.strip { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; }
-.strip-item { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 52px; }
-.strip-name { font-size: 11px; max-width: 56px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.badge { position: absolute; right: -4px; bottom: -4px; font-size: 14px; }
 .phase-area { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .phase-toast {
   position: fixed; inset: 0; display: grid; place-items: center;
@@ -89,7 +85,7 @@ h1 { font-size: 28px; }
 }
 @keyframes row-in { from { opacity: 0; transform: translateX(-16px); } to { opacity: 1; transform: none; } }
 .verdict { text-align: center; opacity: 0; animation: row-in 0.5s ease forwards; }
-.gameover { flex: 1; display: flex; flex-direction: column; gap: 16px; justify-content: center; }
+.gameover { flex: 1; display: flex; flex-direction: column; gap: 16px; justify-content: center; max-height: 46dvh; overflow-y: auto; }
 
 .banner {
   position: fixed; top: 0; left: 50%; transform: translateX(-50%);
@@ -235,11 +231,21 @@ h1 { font-size: 28px; }
 }
 .vote-bar .btn { padding: 10px 12px; font-size: 14px; }
 .character.selected .char-head { outline: 3px solid var(--accent); border-radius: 50%; }
-.gameover { max-height: 46dvh; overflow-y: auto; }
+
+.screen.game { gap: 8px; }
+.game .phase-area { min-height: 0; overflow-y: auto; }
+.game header .wordcard { padding: 8px; font-size: 15px; }
+@media (max-height: 700px) {
+  .scene { aspect-ratio: 3 / 2; }
+  .dialogue { max-height: 116px; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .scene-fog::after { animation: none; }
   .character.shake { animation: none; }
   .throw-fx, .throw-arc { animation-duration: 1ms; }
   .splat { animation: none; }
+  .drop, .flake { animation: none; }
+  .bubble-over, .bubble-over.typing { animation: none; }
+  .phase-toast { animation-duration: 400ms; }
 }
