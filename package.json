@@ -9,7 +9,8 @@
     "dev": "concurrently -n srv,web \"npm:dev -w server\" \"npm:dev -w client\"",
     "build": "npm run build -w client && npm run typecheck -w server",
     "start": "npm start -w server",
-    "test": "npm test -w server"
+    "test": "npm test -w server",
+    "tunnel": "cloudflared tunnel --config /dev/null --url http://localhost:${PORT:-3010}"
   },
   "devDependencies": {
     "concurrently": "^9.0.0"
