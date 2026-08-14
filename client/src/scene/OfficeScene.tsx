@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useGame } from '../game'
 import Character from './Character'
+import WeatherLayer from './WeatherLayer'
 
 export default function OfficeScene() {
   const { state, chat, typing, lastChatByPlayer } = useGame()
@@ -19,7 +20,8 @@ export default function OfficeScene() {
 
   if (!state) return null
   return (
-    <div className="scene">
+    <div className={`scene ${state.weather ? `scene-${state.weather}` : ''}`}>
+      <WeatherLayer theme={state.weather} />
       <div className="scene-room">
         <div className="scene-window" />
         <div className="scene-board">Round {state.round}</div>

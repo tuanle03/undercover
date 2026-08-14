@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { MIN_PLAYERS, SETTINGS_LIMITS, type RoomSettings } from '../../../shared/types'
+import { MIN_PLAYERS, SETTINGS_LIMITS, WEATHER_THEMES, type RoomSettings } from '../../../shared/types'
 import { AVATARS, useGame } from '../game'
 import SettingRow from '../components/SettingRow'
+import { WEATHER_LABEL } from '../scene/WeatherLayer'
 
 export default function Lobby() {
   const { state, send, leave } = useGame()
@@ -69,6 +70,24 @@ export default function Lobby() {
         <SettingRow label="🔮 Đoán từ" value={settings.guessSecs} min={lim.guessSecs[0]} max={lim.guessSecs[1]} step={5} suffix="s" disabled={!you.isHost} onChange={patch('guessSecs')} />
         <SettingRow label="🃏 Xem từ" value={settings.revealSecs} min={lim.revealSecs[0]} max={lim.revealSecs[1]} step={1} suffix="s" disabled={!you.isHost} onChange={patch('revealSecs')} />
         <SettingRow label="📣 Kết quả" value={settings.resultSecs} min={lim.resultSecs[0]} max={lim.resultSecs[1]} step={1} suffix="s" disabled={!you.isHost} onChange={patch('resultSecs')} />
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <span style={{ flexBasis: '100%' }}>🌦 Thời tiết</span>
+          {(['random', ...WEATHER_THEMES] as const).map((w) => (
+            <button
+              key={w}
+              className="btn"
+              disabled={!you.isHost}
+              style={{
+                padding: '6px 10px',
+                fontSize: 12,
+                border: settings.weather === w ? '2px solid var(--accent)' : '2px solid transparent',
+              }}
+              onClick={() => void send('lobby:updateSettings', { weather: w })}
+            >
+              {WEATHER_LABEL[w]}
+            </button>
+          ))}
+        </div>
       </div>
 
       <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: 8 }}>
