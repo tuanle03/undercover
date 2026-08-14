@@ -23,7 +23,7 @@ describe('validateStart', () => {
     expect(validateStart(3, DEFAULT_SETTINGS)).toMatch(/4 người/)
     expect(validateStart(11, DEFAULT_SETTINGS)).toMatch(/Tối đa/)
   })
-  it('bad team must be strictly smaller than good team', () => {
+  it('allows an even split under the new cap', () => {
     // 4 players, 1 UC + 1 MrW = 2 bad vs 2 good -> now valid with floor(n/2) cap
     expect(validateStart(4, { ...DEFAULT_SETTINGS, mrWhites: 0 })).toBeNull()
     expect(validateStart(5, DEFAULT_SETTINGS)).toBeNull()

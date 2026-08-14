@@ -72,12 +72,14 @@ describe('full game over sockets', () => {
     const describingSeen = nextState(host, (st) => st.phase === 'describing')
     await describingSeen
 
-    // walk the shuffled turn order server-side (no socket handler for
-    // submitDescription yet — out of scope for this task) then wait for
-    // discussion once every living player has described
+    // walk the shuffled turn order directly on the server-side Room (the
+    // describe:submit socket handler exists and is covered by
+    // describe-socket.test.ts; driving the room directly here just avoids a
+    // socket round trip per turn) then wait for discussion once every living
+    // player has described
     const discussionSeen = nextState(host, (st) => st.phase === 'discussion')
     const room = rooms.get(created.code)!
-    while (room.phase === 'describing') {
+    for (let i = 0; i < 20 && room.phase === 'describing'; i++) {
       room.submitDescription(room.turnOrder[room.turnIndex], 'x')
     }
     await discussionSeen

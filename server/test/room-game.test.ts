@@ -16,7 +16,9 @@ function setup(n = 5) {
 }
 
 const walkDescribing = () => {
-  while (room.phase === 'describing') room.submitDescription(room.turnOrder[room.turnIndex], 'x')
+  for (let i = 0; i < 20 && room.phase === 'describing'; i++) {
+    room.submitDescription(room.turnOrder[room.turnIndex], 'x')
+  }
 }
 
 beforeEach(() => {

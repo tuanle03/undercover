@@ -61,7 +61,12 @@ export default function Game() {
 
   const left = useCountdown(state?.phaseEndsAt)
   useEffect(() => {
-    if ((state?.phase === 'voting' || state?.phase === 'discussion') && left > 0 && left <= 5) tick()
+    if (
+      (state?.phase === 'voting' || state?.phase === 'discussion' || state?.phase === 'describing') &&
+      left > 0 &&
+      left <= 5
+    )
+      tick()
   }, [left, state?.phase])
 
   if (!state) return null

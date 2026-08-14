@@ -54,7 +54,7 @@ export const SETTINGS_LIMITS: Record<Exclude<keyof RoomSettings, 'weather'>, [nu
   guessSecs: [10, 60],
   revealSecs: [3, 10],
   resultSecs: [5, 20],
-  describeSecs: [10, 120],
+  describeSecs: [10, 60],
 }
 
 export const MIN_PLAYERS = 4

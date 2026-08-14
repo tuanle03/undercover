@@ -5,12 +5,14 @@ import { createApp } from '../src/index'
 import type { ClientRoomState } from '../../shared/types'
 
 let http: ReturnType<typeof createApp>['http']
+let rooms: ReturnType<typeof createApp>['rooms']
 let url: string
 const sockets: Socket[] = []
 
 beforeAll(async () => {
   const parts = createApp()
   http = parts.http
+  rooms = parts.rooms
   await new Promise<void>((r) => http.listen(0, r))
   url = `http://localhost:${(http.address() as AddressInfo).port}`
 })
@@ -74,6 +76,8 @@ describe('describe:submit over sockets', () => {
     const wrong = all.find((p) => p.id !== currentId)!
     const wrongAck = await emit(wrong.socket, 'describe:submit', { text: 'chen ngang' })
     expect(wrongAck.ok).toBe(false)
+    expect(wrongAck.error).toMatch(/lượt/)
+    expect(rooms.get(created.code)!.turnIndex).toBe(0)
 
     const right = all.find((p) => p.id === currentId)!
     const advanced = nextState(host, (s2) => s2.turnIndex === 1)

@@ -145,7 +145,8 @@ export class Room {
       weather: this.phase === 'lobby' ? undefined : this.weather,
       turnOrder: this.phase === 'describing' ? this.turnOrder : undefined,
       turnIndex: this.phase === 'describing' ? this.turnIndex : undefined,
-      descriptions: this.phase === 'lobby' ? undefined : this.descriptions,
+      descriptions:
+        this.phase === 'lobby' || this.phase === 'game_over' ? undefined : this.descriptions,
       you: {
         id,
         role: roleVisible ? me.role : undefined,
@@ -433,12 +434,12 @@ export class Room {
   protected resolveResult(): void {
     const eliminatedId = this.lastResult?.eliminatedId
     if (!eliminatedId) {
-      this.enterDiscussionNextRound()
+      this.enterNextRound()
       return
     }
     const p = this.players.get(eliminatedId)
     if (!p) {
-      this.enterDiscussionNextRound()
+      this.enterNextRound()
       return
     }
     p.alive = false
@@ -455,7 +456,7 @@ export class Room {
     if (w) {
       this.gameOver(w)
     } else {
-      this.enterDiscussionNextRound()
+      this.enterNextRound()
     }
   }
 
@@ -512,7 +513,7 @@ export class Room {
     return null
   }
 
-  protected enterDiscussionNextRound(): void {
+  protected enterNextRound(): void {
     this.round++
     this.enterDescribing()
   }

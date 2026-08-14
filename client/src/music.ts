@@ -61,7 +61,7 @@ export function setMusicPhase(phase: Phase, youWon: boolean | null): void {
   lastYouWon = youWon
   const run = () => {
     if (isMusicMuted()) return stopLoop()
-    if (phase === 'reveal' || phase === 'discussion') playLoop(lofiUrl)
+    if (phase === 'reveal' || phase === 'describing' || phase === 'discussion') playLoop(lofiUrl)
     else if (phase === 'voting' || phase === 'mrwhite_guess') playLoop(tenseUrl)
     else if (phase === 'game_over') {
       stopLoop()
