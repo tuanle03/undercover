@@ -104,6 +104,9 @@ h1 { font-size: 28px; }
   overflow: hidden;
   background: linear-gradient(#2b2b40 0%, #24243a 55%, #1b1b2b 55%, #171724 100%);
   flex: none;
+  /* all children are position:absolute, so sizing this as a query container
+     doesn't collapse it — width/height still come from flex/aspect-ratio, not content */
+  container-type: size;
 }
 .scene-room { position: absolute; inset: 0; }
 .scene-window {
@@ -187,7 +190,7 @@ h1 { font-size: 28px; }
      with `fall`'s `transform` instead of two animations fighting over one property. */
   animation: fall linear infinite, sway 2.5s ease-in-out infinite alternate;
 }
-@keyframes fall { to { transform: translateY(450px); } }
+@keyframes fall { to { transform: translateY(125cqh); } }
 @keyframes sway { from { translate: -8px; } to { translate: 8px; } }
 
 .scene-night { filter: brightness(0.62) saturate(0.85); }
