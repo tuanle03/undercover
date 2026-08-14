@@ -170,6 +170,12 @@ export function createApp() {
     socket.on('lobby:start', guard((room, id) => room.start(id)))
     socket.on('game:forceVoting', guard((room, id) => room.forceVoting(id)))
     socket.on(
+      'describe:submit',
+      throttledGuard('describe:submit', 250, (room, id, p) =>
+        room.submitDescription(id, String(p.text ?? '')),
+      ),
+    )
+    socket.on(
       'vote:cast',
       throttledGuard('vote:cast', 250, (room, id, p) => room.castVote(id, String(p.target ?? ''))),
     )
