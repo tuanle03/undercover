@@ -368,15 +368,23 @@ Gate the mic in `setMic` — insert after the dead-player rejection:
     if (on && (this.phase === 'reveal' || this.phase === 'describing')) return 'Chờ tới phần thảo luận'
 ```
 
-Handle a forfeit during someone's turn — in `forfeit(id)`, right after `p.micOn = false`:
+Handle a forfeit during someone's turn — in `forfeit(id)`, this must come AFTER the existing system-chat, vote-clearing and win check, so a forfeit that ends the game still ends it. Replace the method's final block:
 
 ```ts
+    const w = checkWin([...this.players.values()])
+    if (w) {
+      this.gameOver(w)
+      return
+    }
     if (this.phase === 'describing' && this.turnOrder[this.turnIndex] === id) {
       if (this.descriptions[id] === undefined) this.descriptions[id] = ''
       this.nextTurn()
       return
     }
+    this.broadcastState()
 ```
+
+(The dead player stays in `turnOrder` for the rest of the round with an empty description — only their turn is skipped.)
 
 Expose the state — in `snapshotFor`, right after the `weather` line:
 
