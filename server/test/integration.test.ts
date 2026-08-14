@@ -95,4 +95,32 @@ describe('full game over sockets', () => {
     const history = await historyPromise
     expect(history.some((m) => m.text === 'hello')).toBe(true)
   }, 30000)
+
+  it('ignores a belated disconnect from a stale (already-replaced) socket', async () => {
+    const host = client()
+    const created = await emit<{ code: string; playerId: string }>(host, 'room:create', {
+      nickname: 'H2',
+      avatarIdx: 0,
+    })
+    const oldSocket = client()
+    const joined = await emit<{ playerId: string }>(oldSocket, 'room:join', {
+      code: created.code,
+      nickname: 'P1b',
+      avatarIdx: 1,
+    })
+
+    // resume the same player on a NEW socket WITHOUT closing the old one first
+    const resumed = client({ playerId: joined.playerId, roomCode: created.code })
+    await new Promise<ClientRoomState>((r) => resumed.once('room:state', r))
+
+    // observe from host (stays connected throughout, so it sees every broadcast —
+    // a disconnected player is skipped by broadcastState entirely, so watching the
+    // resumed socket for its own state would just hang instead of failing cleanly)
+    const nextOnHost = new Promise<ClientRoomState>((r) => host.once('room:state', r))
+    oldSocket.close() // the now-stale socket dies after the session already resumed
+    await emit(host, 'lobby:ready', { ready: true }) // forces a fresh broadcast to inspect
+    const st = await nextOnHost
+    const me = st.players.find((p) => p.id === joined.playerId)
+    expect(me?.connected).toBe(true)
+  }, 10000)
 })

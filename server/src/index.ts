@@ -157,8 +157,8 @@ export function createApp() {
     })
 
     socket.on('disconnect', () => {
-      if (ctx.room && ctx.playerId) {
-        if (socketIds.get(ctx.playerId) === socket.id) socketIds.delete(ctx.playerId)
+      if (ctx.room && ctx.playerId && socketIds.get(ctx.playerId) === socket.id) {
+        socketIds.delete(ctx.playerId)
         ctx.room.disconnect(ctx.playerId)
         trackEmpty(ctx.room)
       }
