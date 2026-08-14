@@ -3,6 +3,7 @@ import { createServer } from 'node:http'
 import { fileURLToPath } from 'node:url'
 import { Server, type Socket } from 'socket.io'
 import { Room } from './room'
+import { THROW_ITEMS } from '../../shared/types'
 
 type Ctx = { playerId?: string; room?: Room }
 type AckFn = (res: { ok: boolean; error?: string; [k: string]: unknown }) => void
@@ -163,6 +164,18 @@ export function createApp() {
     )
     socket.on('mrwhite:guess', guard((room, id, p) => room.guess(id, String(p.word ?? ''))))
     socket.on('game:playAgain', guard((room, id) => room.playAgain(id)))
+
+    socket.on('throw:item', guard((room, id, p) => {
+      if (room.phase === 'lobby') return 'Game chưa bắt đầu'
+      const target = room.players.get(String(p.targetId ?? ''))
+      if (!target || target.id === id) return 'Mục tiêu không hợp lệ'
+      if (!(THROW_ITEMS as readonly string[]).includes(p.item)) return 'Đồ ném không hợp lệ'
+      if (throttled('throw:item', 3000)) return 'Từ từ thôi 😅'
+      for (const pl of room.players.values()) {
+        if (pl.connected) send(pl.id, 'throw:event', { fromId: id, targetId: target.id, item: p.item })
+      }
+      return null
+    }))
 
     socket.on('chat:send', guard((room, id, p) => {
       const now = Date.now()
