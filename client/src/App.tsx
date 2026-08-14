@@ -1,10 +1,11 @@
 import { GameProvider, useGame } from './game'
 import Home from './screens/Home'
+import Lobby from './screens/Lobby'
 
 function Router() {
   const { state } = useGame()
   if (!state) return <Home />
-  if (state.phase === 'lobby') return <div className="screen">Lobby (Task 10)</div>
+  if (state.phase === 'lobby') return <Lobby />
   return <div className="screen">Game (Task 11)</div>
 }
 
