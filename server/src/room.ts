@@ -77,6 +77,12 @@ export class Room {
   removePlayer(id: string): void {
     const p = this.players.get(id)
     if (!p) return
+    const inGame = this.phase !== 'lobby' && this.phase !== 'game_over'
+    if (inGame && p.alive) {
+      this.forfeit(id)
+      p.connected = false
+      return // keep the seat as dead spectator; grace timer already cleared by forfeit callers
+    }
     clearTimeout(this.graceTimers.get(id))
     this.graceTimers.delete(id)
     this.players.delete(id)
@@ -159,6 +165,87 @@ export class Room {
     clearTimeout(this.timer)
     for (const t of this.graceTimers.values()) clearTimeout(t)
     this.graceTimers.clear()
+  }
+
+  // ---------- chat ----------
+
+  addChat(id: string, text: string): string | null {
+    const p = this.players.get(id)
+    if (!p) return 'Không ở trong phòng'
+    if (!p.alive) return 'Spectator không gửi được tin nhắn'
+    const t = typeof text === 'string' ? text.trim() : ''
+    if (t.length < 1 || t.length > 300) return 'Tin nhắn 1-300 ký tự'
+    this.pushChat({ id: randomUUID(), playerId: p.id, nickname: p.nickname, text: t, ts: Date.now() })
+    return null
+  }
+
+  systemChat(text: string): void {
+    this.pushChat({ id: randomUUID(), playerId: 'system', nickname: '⚙️', text, ts: Date.now() })
+  }
+
+  private pushChat(msg: ChatMessage): void {
+    this.chat.push(msg)
+    if (this.chat.length > CHAT_CAP) this.chat = this.chat.slice(-CHAT_CAP)
+    for (const p of this.players.values()) {
+      if (p.connected) this.send(p.id, 'chat:message', msg)
+    }
+  }
+
+  // ---------- connection ----------
+
+  disconnect(id: string): void {
+    const p = this.players.get(id)
+    if (!p) return
+    p.connected = false
+    clearTimeout(this.graceTimers.get(id))
+    const inGame = this.phase !== 'lobby' && this.phase !== 'game_over'
+    const grace = inGame ? GAME_GRACE_MS : LOBBY_GRACE_MS
+    this.graceTimers.set(
+      id,
+      setTimeout(() => {
+        if (this.phase === 'lobby' || this.phase === 'game_over') {
+          this.removePlayer(id)
+        } else {
+          this.forfeit(id)
+        }
+      }, grace),
+    )
+    this.broadcastState()
+  }
+
+  reconnect(id: string): boolean {
+    const p = this.players.get(id)
+    if (!p) return false
+    p.connected = true
+    clearTimeout(this.graceTimers.get(id))
+    this.graceTimers.delete(id)
+    this.broadcastState()
+    return true
+  }
+
+  /** In-game leave/timeout: treat as eliminated. */
+  forfeit(id: string): void {
+    const p = this.players.get(id)
+    if (!p || !p.alive) return
+    p.alive = false
+    const roleLabel =
+      p.role === 'undercover' ? 'Undercover' : p.role === 'mrwhite' ? 'Mr. White' : 'Dân thường'
+    this.systemChat(`${p.nickname} đã rời game (${roleLabel})`)
+    for (const other of this.players.values()) {
+      if (other.vote === id) other.vote = null
+    }
+    if (this.phase === 'voting') {
+      if (this.alive().length > 0 && this.alive().every((x) => x.vote != null)) {
+        this.endVoting()
+        return
+      }
+    }
+    const w = checkWin([...this.players.values()])
+    if (w) {
+      this.gameOver(w)
+    } else {
+      this.broadcastState()
+    }
   }
 
   // ---------- phase machinery ----------
@@ -309,6 +396,12 @@ export class Room {
     const p = this.players.get(byId)
     if (!p?.isHost) return 'Chỉ host được chơi lại'
     if (this.phase !== 'game_over') return 'Game chưa kết thúc'
+    for (const [pid, player] of [...this.players.entries()]) {
+      if (!player.connected) {
+        this.players.delete(pid)
+        if (player.isHost) this.migrateHost()
+      }
+    }
     for (const player of this.players.values()) {
       player.alive = true
       player.ready = false
