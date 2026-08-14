@@ -67,15 +67,15 @@ export default function DialogueBar() {
         <input
           className={myTurn ? 'my-turn-input' : undefined}
           placeholder={
-            myTurn
-              ? 'Mô tả từ của bạn (1 câu)…'
-              : describing
-                ? `Đang chờ ${waitingFor ?? '…'} mô tả…`
-                : canChat
-                  ? 'Nói gì đó về từ của bạn…'
-                  : you.alive
-                    ? 'Chờ giai đoạn thảo luận'
-                    : 'Spectator 👻 — chỉ xem'
+            !you.alive
+              ? 'Spectator 👻 — chỉ xem'
+              : myTurn
+                ? 'Mô tả từ của bạn (1 câu)…'
+                : describing
+                  ? `Đang chờ ${waitingFor ?? '…'} mô tả…`
+                  : canChat
+                    ? 'Nói gì đó về từ của bạn…'
+                    : 'Chờ giai đoạn thảo luận'
           }
           disabled={describing ? !myTurn : !canChat}
           value={text}
