@@ -67,6 +67,8 @@ export default function Lobby() {
         <SettingRow label="💬 Thảo luận" value={settings.discussionSecs} min={lim.discussionSecs[0]} max={lim.discussionSecs[1]} step={30} suffix="s" disabled={!you.isHost} onChange={patch('discussionSecs')} />
         <SettingRow label="🗳️ Vote" value={settings.votingSecs} min={lim.votingSecs[0]} max={lim.votingSecs[1]} step={15} suffix="s" disabled={!you.isHost} onChange={patch('votingSecs')} />
         <SettingRow label="🔮 Đoán từ" value={settings.guessSecs} min={lim.guessSecs[0]} max={lim.guessSecs[1]} step={5} suffix="s" disabled={!you.isHost} onChange={patch('guessSecs')} />
+        <SettingRow label="🃏 Xem từ" value={settings.revealSecs} min={lim.revealSecs[0]} max={lim.revealSecs[1]} step={1} suffix="s" disabled={!you.isHost} onChange={patch('revealSecs')} />
+        <SettingRow label="📣 Kết quả" value={settings.resultSecs} min={lim.resultSecs[0]} max={lim.resultSecs[1]} step={1} suffix="s" disabled={!you.isHost} onChange={patch('resultSecs')} />
       </div>
 
       <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: 8 }}>

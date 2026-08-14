@@ -1,5 +1,6 @@
 import express from 'express'
 import { createServer } from 'node:http'
+import { fileURLToPath } from 'node:url'
 import { Server, type Socket } from 'socket.io'
 import { Room } from './room'
 
@@ -12,10 +13,10 @@ const CHAT_RATE_MS = 500
 export function createApp() {
   const app = express()
   const http = createServer(app)
-  const io = new Server(http, { cors: { origin: true } })
+  const io = new Server(http)
   app.get('/health', (_req, res) => res.json({ ok: true }))
 
-  const clientDist = new URL('../../client/dist', import.meta.url).pathname
+  const clientDist = fileURLToPath(new URL('../../client/dist', import.meta.url))
   app.use(express.static(clientDist))
   app.get('*', (_req, res) => res.sendFile(`${clientDist}/index.html`))
 
@@ -23,7 +24,7 @@ export function createApp() {
   const socketIds = new Map<string, string>() // playerId -> socket.id
   const emptySince = new Map<string, number>() // roomCode -> ts
 
-  const makeSend = () => (playerId: string, event: string, payload: unknown) => {
+  const send = (playerId: string, event: string, payload: unknown) => {
     const sid = socketIds.get(playerId)
     if (sid) io.to(sid).emit(event, payload)
   }
@@ -66,6 +67,13 @@ export function createApp() {
   io.on('connection', (socket: Socket) => {
     const ctx: Ctx = {}
     let lastChat = 0
+    const lastEvent: Record<string, number> = {}
+    const throttled = (key: string, ms: number): boolean => {
+      const now = Date.now()
+      if (now - (lastEvent[key] ?? 0) < ms) return true
+      lastEvent[key] = now
+      return false
+    }
 
     const bind = (playerId: string, room: Room) => {
       ctx.playerId = playerId
@@ -82,6 +90,8 @@ export function createApp() {
         bind(auth.playerId, room)
         room.reconnect(auth.playerId)
         socket.emit('chat:history', room.chat.slice(-50))
+      } else {
+        socket.emit('room:closed', { reason: 'Phiên chơi đã hết hạn' })
       }
     }
 
@@ -98,10 +108,16 @@ export function createApp() {
         }
       }
 
+    const throttledGuard = (
+      key: string,
+      ms: number,
+      fn: (room: Room, playerId: string, payload: any) => string | null | void,
+    ) => guard((room, id, p) => (throttled(key, ms) ? 'Chậm lại chút 😅' : fn(room, id, p)))
+
     socket.on('room:create', (payload: any, ack?: AckFn) => {
       if (typeof ack !== 'function') return
       if (ctx.room) return ack({ ok: false, error: 'Đang ở trong phòng khác' })
-      const room = new Room(genCode(), makeSend())
+      const room = new Room(genCode(), send)
       const r = room.addPlayer(String(payload?.nickname ?? ''), Number(payload?.avatarIdx))
       if ('error' in r) return ack({ ok: false, error: r.error })
       rooms.set(room.code, room)
@@ -134,11 +150,17 @@ export function createApp() {
       if (typeof ack === 'function') ack({ ok: true })
     })
 
-    socket.on('lobby:ready', guard((room, id, p) => void room.setReady(id, !!p.ready)))
-    socket.on('lobby:updateSettings', guard((room, id, p) => room.updateSettings(id, p)))
+    socket.on('lobby:ready', throttledGuard('lobby:ready', 250, (room, id, p) => void room.setReady(id, !!p.ready)))
+    socket.on(
+      'lobby:updateSettings',
+      throttledGuard('lobby:updateSettings', 250, (room, id, p) => room.updateSettings(id, p)),
+    )
     socket.on('lobby:start', guard((room, id) => room.start(id)))
     socket.on('game:forceVoting', guard((room, id) => room.forceVoting(id)))
-    socket.on('vote:cast', guard((room, id, p) => room.castVote(id, String(p.target ?? ''))))
+    socket.on(
+      'vote:cast',
+      throttledGuard('vote:cast', 250, (room, id, p) => room.castVote(id, String(p.target ?? ''))),
+    )
     socket.on('mrwhite:guess', guard((room, id, p) => room.guess(id, String(p.word ?? ''))))
     socket.on('game:playAgain', guard((room, id) => room.playAgain(id)))
 
@@ -151,12 +173,13 @@ export function createApp() {
     }))
 
     socket.on('chat:typing', () => {
+      if (throttled('chat:typing', 2000)) return
       const { room, playerId } = ctx
       const p = room?.players.get(playerId ?? '')
       if (!room || !p?.alive || room.phase !== 'discussion') return
       for (const other of room.players.values()) {
         if (other.id !== playerId && other.connected) {
-          makeSend()(other.id, 'chat:typing', { playerId })
+          send(other.id, 'chat:typing', { playerId })
         }
       }
     })
