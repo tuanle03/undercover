@@ -77,6 +77,15 @@ export const vi = {
   describe_ph: 'Mô tả từ của bạn (1 câu)…',
   describe_waiting: 'Đang chờ {name} mô tả…',
 
+  // ---- evidence board
+  board_title: 'Bảng điều tra',
+  board_fab: 'Bảng',
+  board_empty: 'Chưa có manh mối — gợi ý sẽ được ghim sau vòng mô tả',
+  board_memory: 'Mọi gợi ý của ván này được ghim tại đây',
+  board_hint: 'Chạm một nghi phạm để trỏ chỉ đỏ nghi ngờ (mọi người đều thấy)',
+  board_hint_set: 'Bạn đang nghi {name} — chạm người khác để đổi, chạm lại để bỏ',
+  board_watch: 'Chỉ đỏ = ai đang nghi ai',
+
   // ---- voting
   vote_tap_hint: 'Chạm vào người bạn nghi ngờ 🤔',
   vote_changed_hint: 'Đã vote ✓ — chạm người khác để đổi',

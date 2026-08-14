@@ -11,6 +11,7 @@ import DialogueBar from '../components/DialogueBar'
 import ResultModal from '../components/ResultModal'
 import MrWhiteGuess from '../components/MrWhiteGuess'
 import GameOver from '../components/GameOver'
+import EvidenceBoard from '../components/EvidenceBoard'
 import { useVoice } from '../voice-context'
 import { useT } from '../i18n'
 
@@ -31,6 +32,7 @@ export default function Game() {
   const { t } = useT()
   const prevPhase = usePrevious(state?.phase)
   const [toast, setToast] = useState<string | null>(null)
+  const [boardOpen, setBoardOpen] = useState(false)
   const [sfxMuted, setSfxMuted] = useState(isSfxMuted())
   const [musicMuted, setMusicMuted] = useState(isMusicMuted())
 
@@ -41,6 +43,7 @@ export default function Game() {
     const key = PHASE_LABEL_KEY[state.phase]
     if (!key) return
     setToast(t(key))
+    setBoardOpen(false)
     const timer = setTimeout(() => setToast(null), 1200)
     return () => clearTimeout(timer)
   }, [state?.phase]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -115,6 +118,14 @@ export default function Game() {
       </main>
 
       <DialogueBar />
+
+      {(state.phase === 'describing' || state.phase === 'discussion') && (
+        <button className="board-fab" onClick={() => setBoardOpen(true)}>
+          📌 {t('board_fab')}
+          {(state.clues?.length ?? 0) > 0 && <em>{state.clues!.length}</em>}
+        </button>
+      )}
+      <EvidenceBoard open={boardOpen} onClose={() => setBoardOpen(false)} />
 
       {toast && <div className="phase-toast">{toast}</div>}
     </div>

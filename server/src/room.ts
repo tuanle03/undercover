@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type {
-  ChatMessage, ClientRoomState, LastResult, Phase, Role, RoomSettings, WeatherTheme, Winner,
+  ChatMessage, ClientRoomState, ClueEntry, LastResult, Phase, Role, RoomSettings, WeatherTheme, Winner,
 } from '../../shared/types'
 import { DEFAULT_SETTINGS, MAX_PLAYERS, WEATHER_THEMES } from '../../shared/types'
 import {
@@ -42,6 +42,8 @@ export class Room {
   turnOrder: string[] = []
   turnIndex = 0
   descriptions: Record<string, string> = {}
+  clueLog: ClueEntry[] = []
+  threads = new Map<string, string>() // suspicion: from -> to, round-scoped
   revealAll?: ClientRoomState['revealAll']
   usedPairs = new Set<number>()
   protected wordPair?: [string, string]
@@ -147,6 +149,11 @@ export class Room {
       turnIndex: this.phase === 'describing' ? this.turnIndex : undefined,
       descriptions:
         this.phase === 'lobby' || this.phase === 'game_over' ? undefined : this.descriptions,
+      clues: this.phase === 'lobby' ? undefined : this.clueLog,
+      threads:
+        this.phase === 'describing' || this.phase === 'discussion'
+          ? Object.fromEntries(this.threads)
+          : undefined,
       you: {
         id,
         role: roleVisible ? me.role : undefined,
@@ -284,6 +291,7 @@ export class Room {
     this.graceTimers.delete(id)
     p.alive = false
     p.micOn = false
+    this.clearThreadsFor(id)
     this.systemChat('player_left', { name: p.nickname, role: p.role ?? 'civilian' })
     for (const other of this.players.values()) {
       if (other.vote === id) other.vote = null
@@ -359,6 +367,8 @@ export class Room {
     this.winner = undefined
     this.revealAll = undefined
     this.lastResult = undefined
+    this.clueLog = []
+    this.threads.clear()
     this.setPhase('reveal', this.settings.revealSecs, () => this.enterDescribing())
     return null
   }
@@ -404,6 +414,7 @@ export class Room {
     const t = typeof text === 'string' ? text.trim() : ''
     if (t.length < 1 || t.length > 120) return 'DESC_LENGTH'
     this.descriptions[id] = t
+    this.clueLog.push({ round: this.round, playerId: id, text: t })
     this.nextTurn()
     return null
   }
@@ -422,7 +433,36 @@ export class Room {
 
   protected enterVoting(): void {
     for (const p of this.players.values()) p.vote = null
+    this.threads.clear() // votes replace suspicion threads
     this.setPhase('voting', this.settings.votingSecs, () => this.endVoting())
+  }
+
+  /**
+   * Point (or clear) this player's single suspicion thread. Purely social:
+   * visible to everyone, no rule effect, reset when voting opens.
+   */
+  setThread(id: string, target: string | null): string | null {
+    const p = this.players.get(id)
+    if (!p) return 'NOT_IN_ROOM'
+    if (this.phase !== 'describing' && this.phase !== 'discussion') return 'NOT_DISCUSSION'
+    if (!p.alive) return 'ELIMINATED'
+    if (target === null || this.threads.get(id) === target) {
+      this.threads.delete(id)
+      this.broadcastState()
+      return null
+    }
+    const tgt = this.players.get(target)
+    if (!tgt?.alive || target === id) return 'INVALID_TARGET'
+    this.threads.set(id, target)
+    this.broadcastState()
+    return null
+  }
+
+  protected clearThreadsFor(id: string): void {
+    this.threads.delete(id)
+    for (const [from, to] of this.threads) {
+      if (to === id) this.threads.delete(from)
+    }
   }
 
   castVote(id: string, target: string): string | null {
@@ -533,6 +573,8 @@ export class Room {
     this.turnOrder = []
     this.turnIndex = 0
     this.descriptions = {}
+    this.clueLog = []
+    this.threads.clear()
     this.setPhase('lobby', null)
     return null
   }

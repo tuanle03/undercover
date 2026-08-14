@@ -137,7 +137,7 @@ export default function OfficeScene() {
           speaking={speaking.has(p.id)}
           voiceTrouble={peerState[p.id] === 'failed'}
           describing={state.phase === 'describing' && state.turnOrder?.[state.turnIndex ?? 0] === p.id}
-          description={state.descriptions?.[p.id]}
+          description={state.phase === 'describing' ? state.descriptions?.[p.id] : undefined}
           onPointerDown={() => onPointerDown(p.id)}
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerUp}

@@ -84,6 +84,9 @@ export type LastResult = {
 
 export type Winner = 'civilian' | 'undercover' | 'mrwhite'
 
+/** One pinned clue on the evidence board (non-empty describing submissions). */
+export type ClueEntry = { round: number; playerId: string; text: string }
+
 export type ClientRoomState = {
   code: string
   phase: Phase
@@ -96,6 +99,10 @@ export type ClientRoomState = {
   descriptions?: Record<string, string>
   you: { id: string; role?: Role; word?: string; alive: boolean; isHost: boolean }
   players: PublicPlayer[]
+  /** full-game clue log, grouped by round on the evidence board */
+  clues?: ClueEntry[]
+  /** suspicion threads: voterless social signals, from -> to, visible to all */
+  threads?: Record<string, string>
   lastResult?: LastResult
   winner?: Winner
   revealAll?: { playerId: string; role: Role; word?: string }[]

@@ -219,6 +219,13 @@ export function createApp() {
       return err
     }))
 
+    socket.on(
+      'thread:set',
+      throttledGuard('thread:set', 300, (room, id, p) =>
+        room.setThread(id, p.target == null ? null : String(p.target)),
+      ),
+    )
+
     socket.on('chat:react', guard((room, id, p) => {
       if (throttled('chat:react', 400)) return 'RATE_LIMIT'
       if (!(REACTION_EMOJI as readonly string[]).includes(p.emoji)) return 'INVALID_ITEM'

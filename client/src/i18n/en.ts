@@ -73,6 +73,13 @@ export const en: Record<MsgKey, string> = {
   describe_ph: 'Describe your word (1 sentence)…',
   describe_waiting: 'Waiting for {name} to describe…',
 
+  board_title: 'Evidence board',
+  board_fab: 'Board',
+  board_empty: 'No clues yet — clues pin here after the describing round',
+  board_memory: 'Every clue from this game is pinned here',
+  board_hint: 'Tap a suspect to point your red suspicion thread (everyone sees it)',
+  board_hint_set: 'You suspect {name} — tap another to change, tap again to clear',
+  board_watch: 'Red threads = who suspects whom',
   vote_tap_hint: 'Tap the player you suspect 🤔',
   vote_changed_hint: 'Voted ✓ — tap someone else to change',
   vote_confirm: 'Vote {name} ✓',
