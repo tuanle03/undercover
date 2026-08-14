@@ -3,7 +3,7 @@ import type {
   ChatMessage, ClientRoomState, LastResult, Phase, Role, RoomSettings, Winner,
 } from '../../shared/types'
 import { DEFAULT_SETTINGS, MAX_PLAYERS } from '../../shared/types'
-import { clampSettings, assignRoles, validateStart, tallyVotes } from './rules'
+import { clampSettings, assignRoles, validateStart, tallyVotes, checkWin, normalizeGuess } from './rules'
 import { pickPair } from './words'
 
 export type SendFn = (playerId: string, event: string, payload: unknown) => void
@@ -254,8 +254,75 @@ export class Room {
   }
 
   protected resolveResult(): void {
-    // completed in Task 6
-    this.enterDiscussionNextRound()
+    const eliminatedId = this.lastResult?.eliminatedId
+    if (!eliminatedId) {
+      this.enterDiscussionNextRound()
+      return
+    }
+    const p = this.players.get(eliminatedId)
+    if (!p) {
+      this.enterDiscussionNextRound()
+      return
+    }
+    p.alive = false
+    this.lastResult = { ...this.lastResult!, revealedRole: p.role }
+    if (p.role === 'mrwhite') {
+      this.setPhase('mrwhite_guess', this.settings.guessSecs, () => this.afterElimination())
+      return
+    }
+    this.afterElimination()
+  }
+
+  protected afterElimination(): void {
+    const w = checkWin([...this.players.values()])
+    if (w) {
+      this.gameOver(w)
+    } else {
+      this.enterDiscussionNextRound()
+    }
+  }
+
+  guess(id: string, word: string): string | null {
+    const p = this.players.get(id)
+    if (this.phase !== 'mrwhite_guess') return 'Không trong giai đoạn đoán từ'
+    if (!p || p.role !== 'mrwhite' || p.id !== this.lastResult?.eliminatedId) {
+      return 'Chỉ Mr. White vừa bị loại được đoán'
+    }
+    if (typeof word !== 'string' || word.length > 50) return 'Từ không hợp lệ'
+    if (normalizeGuess(word) === normalizeGuess(this.wordPair![0])) {
+      this.gameOver('mrwhite')
+    } else {
+      this.afterElimination()
+    }
+    return null
+  }
+
+  protected gameOver(winner: Winner): void {
+    this.winner = winner
+    this.revealAll = [...this.players.values()]
+      .sort((a, b) => a.joinOrder - b.joinOrder)
+      .map((p) => ({ playerId: p.id, role: p.role!, word: p.word }))
+    this.setPhase('game_over', null)
+  }
+
+  playAgain(byId: string): string | null {
+    const p = this.players.get(byId)
+    if (!p?.isHost) return 'Chỉ host được chơi lại'
+    if (this.phase !== 'game_over') return 'Game chưa kết thúc'
+    for (const player of this.players.values()) {
+      player.alive = true
+      player.ready = false
+      player.role = undefined
+      player.word = undefined
+      player.vote = null
+    }
+    this.round = 0
+    this.winner = undefined
+    this.revealAll = undefined
+    this.lastResult = undefined
+    this.chat = []
+    this.setPhase('lobby', null)
+    return null
   }
 
   protected enterDiscussionNextRound(): void {
