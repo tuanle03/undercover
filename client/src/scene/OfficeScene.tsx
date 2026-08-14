@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { THROW_EMOJI, THROW_ITEMS, type ThrowItem } from '../../../shared/types'
 import { useGame } from '../game'
 import { chime } from '../sound'
+import { useVoice } from '../voice-context'
 import Character from './Character'
 import { seatOf } from './seats'
 import ThrowLayer, { SPLAT_MS, THROW_COOLDOWN_MS, THROW_FLIGHT_MS } from './ThrowLayer'
@@ -9,6 +10,7 @@ import WeatherLayer from './WeatherLayer'
 
 export default function OfficeScene() {
   const { state, chat, typing, lastChatByPlayer, throws, throwItem, send } = useGame()
+  const { speaking, peerState } = useVoice()
   const [systemToast, setSystemToast] = useState<string | null>(null)
   const lastSystem = useMemo(() => {
     for (let i = chat.length - 1; i >= 0; i--) {
@@ -114,6 +116,8 @@ export default function OfficeScene() {
           isTyping={typing.includes(p.id)}
           hit={hits[p.id]?.item}
           selected={selected === p.id || voted === p.id}
+          speaking={speaking.has(p.id)}
+          voiceTrouble={peerState[p.id] === 'failed'}
           onPointerDown={() => onPointerDown(p.id)}
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerUp}

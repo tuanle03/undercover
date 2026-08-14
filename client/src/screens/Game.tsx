@@ -11,6 +11,7 @@ import DialogueBar from '../components/DialogueBar'
 import ResultModal from '../components/ResultModal'
 import MrWhiteGuess from '../components/MrWhiteGuess'
 import GameOver from '../components/GameOver'
+import { useVoice } from '../voice-context'
 
 export const PHASE_LABEL: Record<Phase, string> = {
   lobby: '',
@@ -24,6 +25,7 @@ export const PHASE_LABEL: Record<Phase, string> = {
 
 export default function Game() {
   const { state } = useGame()
+  const { micOn, toggleMic, supported } = useVoice()
   const prevPhase = usePrevious(state?.phase)
   const [toast, setToast] = useState<string | null>(null)
   const [sfxMuted, setSfxMuted] = useState(isSfxMuted())
@@ -69,6 +71,17 @@ export default function Game() {
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <WordCard />
           <Countdown />
+          {supported && (
+            <button
+              className={`btn mic-btn ${micOn ? 'on' : ''}`}
+              style={{ padding: 8 }}
+              disabled={!state.you.alive}
+              title={state.you.alive ? 'Bật/tắt mic' : 'Bạn đã bị loại — chỉ nghe'}
+              onClick={toggleMic}
+            >
+              🎙️
+            </button>
+          )}
           <button className="btn" style={{ padding: 8 }} onClick={() => { primeAudio(); toggleMusic(); setMusicMuted(isMusicMuted()) }}>
             {musicMuted ? '🔇' : '🎵'}
           </button>

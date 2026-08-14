@@ -3,9 +3,11 @@ import { MIN_PLAYERS, SETTINGS_LIMITS, WEATHER_THEMES, type RoomSettings } from 
 import { AVATARS, useGame } from '../game'
 import SettingRow from '../components/SettingRow'
 import { WEATHER_LABEL } from '../scene/WeatherLayer'
+import { useVoice } from '../voice-context'
 
 export default function Lobby() {
   const { state, send, leave } = useGame()
+  const { micOn, toggleMic, supported } = useVoice()
   const [copied, setCopied] = useState(false)
   if (!state) return null
   const { you, players, settings, code } = state
@@ -53,6 +55,7 @@ export default function Lobby() {
               <div className="avatar" style={{ margin: '0 auto', outline: p.ready ? '2px solid var(--good)' : 'none' }}>
                 {AVATARS[p.avatarIdx]}
               </div>
+              {p.micOn && <span style={{ fontSize: 11 }}>🎙️</span>}
               <p style={{ fontSize: 12, marginTop: 4 }}>
                 {p.isHost && '👑'}{p.nickname}
               </p>
@@ -91,6 +94,11 @@ export default function Lobby() {
       </div>
 
       <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: 8 }}>
+        {supported && (
+          <button className={`btn mic-btn ${micOn ? 'on' : ''}`} onClick={toggleMic}>
+            {micOn ? '🎙️ Mic đang bật' : '🎙️ Bật mic'}
+          </button>
+        )}
         {you.isHost ? (
           <>
             {startError && <p className="muted" style={{ textAlign: 'center' }}>{startError}</p>}

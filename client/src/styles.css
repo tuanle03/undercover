@@ -145,6 +145,19 @@ h1 { font-size: 28px; }
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .char-badges { position: absolute; top: -6px; right: -10px; font-size: 13px; display: flex; gap: 2px; }
+.mic-btn.on { background: var(--good); }
+.character.speaking .char-head {
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px var(--good), 0 0 12px var(--good);
+  animation: speak-pulse 1s ease-in-out infinite;
+}
+@keyframes speak-pulse {
+  0%, 100% { box-shadow: 0 0 0 3px var(--good), 0 0 8px var(--good); }
+  50% { box-shadow: 0 0 0 4px var(--good), 0 0 18px var(--good); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .character.speaking .char-head { animation: none; }
+}
 @keyframes idle-bob {
   0%, 100% { margin-top: 0; }
   50% { margin-top: -4px; }

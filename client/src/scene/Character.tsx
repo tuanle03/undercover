@@ -16,6 +16,8 @@ type Props = {
   isTyping: boolean
   hit?: ThrowItem
   selected: boolean
+  speaking: boolean
+  voiceTrouble: boolean
   onPointerDown?: () => void
   onPointerUp?: () => void
   onPointerCancel?: () => void
@@ -32,6 +34,8 @@ function Character({
   isTyping,
   hit,
   selected,
+  speaking,
+  voiceTrouble,
   onPointerDown,
   onPointerUp,
   onPointerCancel,
@@ -60,7 +64,7 @@ function Character({
 
   return (
     <div
-      className={`character ${player.alive ? '' : 'dead'} ${player.connected ? '' : 'away'} ${shaking ? 'shake' : ''} ${selected ? 'selected' : ''}`}
+      className={`character ${player.alive ? '' : 'dead'} ${player.connected ? '' : 'away'} ${shaking ? 'shake' : ''} ${selected ? 'selected' : ''} ${speaking ? 'speaking' : ''}`}
       style={{
         left: `${seat.x}%`,
         top: `${seat.y}%`,
@@ -88,6 +92,7 @@ function Character({
       <div className="char-badges">
         {!player.connected && player.alive && <span title="mất kết nối">📡</span>}
         {phase === 'voting' && player.alive && player.hasVoted && <span title="đã vote">✓</span>}
+        {voiceTrouble && <span title="Không kết nối được voice">🔇</span>}
       </div>
     </div>
   )
