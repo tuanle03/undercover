@@ -39,3 +39,18 @@ Audio is generated, not downloaded: `node scripts/gen-audio.mjs` rewrites the
 four WAV loops in `client/src/assets/`.
 
 Design spec: `docs/superpowers/specs/2026-08-14-office-scene-v2a-design.md`
+
+## Voice chat (v2b)
+
+Every room has peer-to-peer voice: a WebRTC mesh signalled over the same
+socket connection, STUN-only by default. The mic starts muted — press the
+🎙️ button to join the conversation. Players who are voted out can still
+hear but cannot transmit, and whoever is talking glows in the office scene.
+
+Optional TURN for hard NATs (otherwise ~10-15% of networks fail to connect):
+
+```bash
+VITE_TURN_URL=turn:example.com:3478 VITE_TURN_USER=user VITE_TURN_PASS=pass npm run build
+```
+
+Design spec: `docs/superpowers/specs/2026-08-14-voice-chat-v2b-design.md`
