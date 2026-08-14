@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { ChatMessage, ClientRoomState } from '../../shared/types'
 import { clearSession, emitAck, getSocket, saveSession } from './socket'
 
@@ -8,6 +8,7 @@ type Game = {
   state: ClientRoomState | null
   chat: ChatMessage[]
   typing: string[]
+  lastChatByPlayer: Record<string, ChatMessage>
   connected: boolean
   error: string | null
   setError: (e: string | null) => void
@@ -25,6 +26,12 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const [connected, setConnected] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const typingTimers = useRef(new Map<string, number>())
+
+  const lastChatByPlayer = useMemo(() => {
+    const map: Record<string, ChatMessage> = {}
+    for (const m of chat) if (m.playerId !== 'system') map[m.playerId] = m
+    return map
+  }, [chat])
 
   useEffect(() => {
     const s = getSocket()
@@ -71,7 +78,9 @@ export function GameProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <Ctx.Provider value={{ state, chat, typing, connected, error, setError, send, leave }}>
+    <Ctx.Provider
+      value={{ state, chat, typing, lastChatByPlayer, connected, error, setError, send, leave }}
+    >
       {children}
     </Ctx.Provider>
   )

@@ -1,17 +1,38 @@
-import { memo } from 'react'
-import type { Phase, PublicPlayer } from '../../../shared/types'
+import { memo, useEffect, useState } from 'react'
+import type { ChatMessage, Phase, PublicPlayer } from '../../../shared/types'
 import { AVATARS } from '../game'
 import { seatOf } from './seats'
+
+export const BUBBLE_TTL_MS = 4000
+export const BUBBLE_MAX_CHARS = 60
 
 type Props = {
   player: PublicPlayer
   seatIndex: number
   isYou: boolean
   phase: Phase
+  bubble?: ChatMessage
+  isTyping: boolean
 }
 
-function Character({ player, seatIndex, isYou, phase }: Props) {
+function Character({ player, seatIndex, isYou, phase, bubble, isTyping }: Props) {
   const seat = seatOf(seatIndex)
+
+  const [shownId, setShownId] = useState<string | null>(null)
+  useEffect(() => {
+    if (!bubble) return
+    setShownId(bubble.id)
+    const t = setTimeout(() => setShownId(null), BUBBLE_TTL_MS)
+    return () => clearTimeout(t)
+  }, [bubble?.id])
+
+  const bubbleText =
+    bubble && shownId === bubble.id
+      ? bubble.text.length > BUBBLE_MAX_CHARS
+        ? `${bubble.text.slice(0, BUBBLE_MAX_CHARS)}…`
+        : bubble.text
+      : null
+
   return (
     <div
       className={`character ${player.alive ? '' : 'dead'} ${player.connected ? '' : 'away'}`}
@@ -24,6 +45,8 @@ function Character({ player, seatIndex, isYou, phase }: Props) {
       }}
       data-player-id={player.id}
     >
+      {bubbleText && <div className="bubble-over">{bubbleText}</div>}
+      {!bubbleText && isTyping && <div className="bubble-over typing">💬…</div>}
       <div className="char-head">{player.alive ? AVATARS[player.avatarIdx] : '👻'}</div>
       <div className="char-body" style={{ background: `hsl(${player.avatarIdx * 30} 55% 45%)` }} />
       <div className="char-name">
