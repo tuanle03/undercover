@@ -6,8 +6,15 @@ let socket: Socket | null = null
 
 export function getSocket(): Socket {
   if (!socket) {
-    const auth = JSON.parse(localStorage.getItem(KEY) ?? '{}')
-    socket = io({ auth })
+    socket = io({
+      auth: (cb) => {
+        try {
+          cb(JSON.parse(localStorage.getItem(KEY) ?? '{}'))
+        } catch {
+          cb({})
+        }
+      },
+    })
   }
   return socket
 }

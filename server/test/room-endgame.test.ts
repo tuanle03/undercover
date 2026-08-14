@@ -42,6 +42,18 @@ describe('elimination & win', () => {
     expect(room.round).toBe(2)
   })
 
+  it('snapshot reveals eliminatedId role during the result phase itself, not only after it resolves', () => {
+    const civ = byRole('civilian')[0]
+    room.forceVoting(ids[0])
+    for (const p of [...room.players.values()].filter((x) => x.alive)) {
+      room.castVote(p.id, p.id === civ.id ? 'skip' : civ.id)
+    }
+    // all alive voted -> early exit lands us in 'result' with no timer advance
+    expect(room.phase).toBe('result')
+    const snap = room.snapshotFor(ids[1])
+    expect(snap.lastResult?.revealedRole).toBe('civilian')
+  })
+
   it('eliminating all bad players -> civilians win', () => {
     voteAllFor(byRole('undercover')[0])
     const mrwhite = byRole('mrwhite')[0]
@@ -52,6 +64,22 @@ describe('elimination & win', () => {
     expect(room.phase).toBe('game_over')
     expect(room.winner).toBe('civilian')
     expect(room.revealAll).toHaveLength(5)
+  })
+
+  it("a surviving civilian's own role/revealAll stay hidden mid-game and reveal at game over", () => {
+    const civ = byRole('civilian')[0]
+    let snap = room.snapshotFor(civ.id)
+    expect(snap.you.role).toBeUndefined()
+    expect(snap.revealAll).toBeUndefined()
+
+    voteAllFor(byRole('undercover')[0])
+    voteAllFor(byRole('mrwhite')[0])
+    vi.advanceTimersByTime(room.settings.guessSecs * 1000)
+    expect(room.phase).toBe('game_over')
+
+    snap = room.snapshotFor(civ.id)
+    expect(snap.you.role).toBe('civilian')
+    expect(snap.revealAll).toHaveLength(5)
   })
 
   it('undercover survives to final 2 -> undercover wins', () => {

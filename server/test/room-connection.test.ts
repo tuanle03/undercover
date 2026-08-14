@@ -83,13 +83,14 @@ describe('disconnect grace', () => {
     expect(room.players.get(ids[0])!.vote).toBeNull()
   })
 
-  it('disconnected alive player is auto-skip at vote timeout', () => {
+  it('disconnected alive player does not block early exit and is tallied as skip', () => {
     setup(5, true)
     room.forceVoting(ids[0])
     room.disconnect(ids[1])
     for (const id of [ids[0], ids[2], ids[3], ids[4]]) room.castVote(id, 'skip')
-    // 4 of 5 voted; disconnected P1 never votes; timeout fills skip
-    vi.advanceTimersByTime(room.settings.votingSecs * 1000)
+    // 4 of 5 connected alive voted; disconnected P1 never votes but doesn't block
+    // the early exit -> phase leaves 'voting' immediately, no timer advance needed
     expect(room.phase).toBe('result')
+    expect(room.lastResult!.votes.find((v) => v.voterId === ids[1])?.target).toBe('skip')
   })
 })

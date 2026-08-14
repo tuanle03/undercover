@@ -79,9 +79,9 @@ export class Room {
     if (!p) return
     const inGame = this.phase !== 'lobby' && this.phase !== 'game_over'
     if (inGame && p.alive) {
-      this.forfeit(id)
+      this.forfeit(id) // clears the grace timer itself
       p.connected = false
-      return // keep the seat as dead spectator; grace timer already cleared by forfeit callers
+      return // keep the seat as dead spectator
     }
     clearTimeout(this.graceTimers.get(id))
     this.graceTimers.delete(id)
@@ -227,6 +227,8 @@ export class Room {
   forfeit(id: string): void {
     const p = this.players.get(id)
     if (!p || !p.alive) return
+    clearTimeout(this.graceTimers.get(id))
+    this.graceTimers.delete(id)
     p.alive = false
     const roleLabel =
       p.role === 'undercover' ? 'Undercover' : p.role === 'mrwhite' ? 'Mr. White' : 'Dân thường'
@@ -235,7 +237,7 @@ export class Room {
       if (other.vote === id) other.vote = null
     }
     if (this.phase === 'voting') {
-      if (this.alive().length > 0 && this.alive().every((x) => x.vote != null)) {
+      if (this.alive().length > 0 && this.alive().every((x) => x.vote != null || !x.connected)) {
         this.endVoting()
         return
       }
@@ -325,7 +327,7 @@ export class Room {
       if (target === id) return 'Không tự vote được'
     }
     p.vote = target
-    if (this.alive().every((x) => x.vote != null)) {
+    if (this.alive().every((x) => x.vote != null || !x.connected)) {
       this.endVoting()
     } else {
       this.broadcastState()
@@ -336,7 +338,12 @@ export class Room {
   protected endVoting(): void {
     const votes = this.alive().map((p) => ({ voterId: p.id, target: p.vote ?? 'skip' }))
     const { eliminatedId, counts } = tallyVotes(votes)
-    this.lastResult = { votes, counts, eliminatedId }
+    this.lastResult = {
+      votes,
+      counts,
+      eliminatedId,
+      revealedRole: eliminatedId ? this.players.get(eliminatedId)?.role : undefined,
+    }
     this.setPhase('result', this.settings.resultSecs, () => this.resolveResult())
   }
 
@@ -352,7 +359,6 @@ export class Room {
       return
     }
     p.alive = false
-    this.lastResult = { ...this.lastResult!, revealedRole: p.role }
     if (p.role === 'mrwhite') {
       this.setPhase('mrwhite_guess', this.settings.guessSecs, () => this.afterElimination())
       return
