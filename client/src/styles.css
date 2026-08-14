@@ -297,3 +297,4 @@ h1 { font-size: 28px; }
 @media (prefers-reduced-motion: reduce) {
   .character.my-turn { animation: none; }
 }
+.my-turn-input { border-color: #ffcc4d; }

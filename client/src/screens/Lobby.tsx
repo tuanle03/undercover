@@ -13,7 +13,7 @@ export default function Lobby() {
   const { you, players, settings, code } = state
   const me = players.find((p) => p.id === you.id)
   const allReady = players.every((p) => p.ready)
-  const badMax = Math.ceil(players.length / 2) - 1
+  const badMax = Math.floor(players.length / 2)
   const badCount = settings.undercovers + settings.mrWhites
   const startError =
     players.length < MIN_PLAYERS
@@ -71,6 +71,7 @@ export default function Lobby() {
         <SettingRow label="💬 Thảo luận" value={settings.discussionSecs} min={lim.discussionSecs[0]} max={lim.discussionSecs[1]} step={30} suffix="s" disabled={!you.isHost} onChange={patch('discussionSecs')} />
         <SettingRow label="🗳️ Vote" value={settings.votingSecs} min={lim.votingSecs[0]} max={lim.votingSecs[1]} step={15} suffix="s" disabled={!you.isHost} onChange={patch('votingSecs')} />
         <SettingRow label="🔮 Đoán từ" value={settings.guessSecs} min={lim.guessSecs[0]} max={lim.guessSecs[1]} step={5} suffix="s" disabled={!you.isHost} onChange={patch('guessSecs')} />
+        <SettingRow label="✍️ Mô tả" value={settings.describeSecs} min={lim.describeSecs[0]} max={lim.describeSecs[1]} step={10} suffix="s" disabled={!you.isHost} onChange={patch('describeSecs')} />
         <SettingRow label="🃏 Xem từ" value={settings.revealSecs} min={lim.revealSecs[0]} max={lim.revealSecs[1]} step={1} suffix="s" disabled={!you.isHost} onChange={patch('revealSecs')} />
         <SettingRow label="📣 Kết quả" value={settings.resultSecs} min={lim.resultSecs[0]} max={lim.resultSecs[1]} step={1} suffix="s" disabled={!you.isHost} onChange={patch('resultSecs')} />
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>

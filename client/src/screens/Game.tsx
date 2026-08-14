@@ -16,7 +16,7 @@ import { useVoice } from '../voice-context'
 export const PHASE_LABEL: Record<Phase, string> = {
   lobby: '',
   reveal: 'NHẬN TỪ 🃏',
-  describing: 'MÔ TẢ 🗣️',
+  describing: 'MÔ TẢ TỪ ✍️',
   discussion: 'THẢO LUẬN 💬',
   voting: 'VOTE! 🗳️',
   result: 'KẾT QUẢ 📣',
@@ -76,8 +76,14 @@ export default function Game() {
             <button
               className={`btn mic-btn ${micOn ? 'on' : ''}`}
               style={{ padding: 8 }}
-              disabled={!state.you.alive}
-              title={state.you.alive ? 'Bật/tắt mic' : 'Bạn đã bị loại — chỉ nghe'}
+              disabled={!state.you.alive || state.phase === 'reveal' || state.phase === 'describing'}
+              title={
+                !state.you.alive
+                  ? 'Bạn đã bị loại — chỉ nghe'
+                  : state.phase === 'reveal' || state.phase === 'describing'
+                    ? 'Chờ tới phần thảo luận'
+                    : 'Bật/tắt mic'
+              }
               onClick={toggleMic}
             >
               🎙️

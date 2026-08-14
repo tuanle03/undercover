@@ -18,6 +18,19 @@ export default function DialogueBar() {
   const canChat = you.alive && state.phase === 'discussion'
   const visible = expanded ? chat : chat.slice(-3)
 
+  const myTurn =
+    state.phase === 'describing' && state.turnOrder?.[state.turnIndex ?? 0] === you.id
+  const describing = state.phase === 'describing'
+  const waitingFor = describing
+    ? players.find((p) => p.id === state.turnOrder?.[state.turnIndex ?? 0])?.nickname
+    : null
+
+  const submitDescribe = () => {
+    const t = text.trim()
+    if (!t) return
+    void send('describe:submit', { text: t }).then(() => setText(''), () => {})
+  }
+
   const submit = () => {
     const t = text.trim()
     if (!t) return
@@ -27,7 +40,7 @@ export default function DialogueBar() {
   const onType = (v: string) => {
     setText(v)
     const now = Date.now()
-    if (now - lastTyping.current > 2000) {
+    if (!describing && now - lastTyping.current > 2000) {
       lastTyping.current = now
       getSocket().emit('chat:typing') // fire-and-forget: server sends no ack for typing
     }
@@ -52,14 +65,31 @@ export default function DialogueBar() {
       </div>
       <div className="dialogue-input">
         <input
-          placeholder={canChat ? 'Nói gì đó về từ của bạn…' : you.alive ? 'Chờ giai đoạn thảo luận' : 'Spectator 👻 — chỉ xem'}
-          disabled={!canChat}
+          className={myTurn ? 'my-turn-input' : undefined}
+          placeholder={
+            myTurn
+              ? 'Mô tả từ của bạn (1 câu)…'
+              : describing
+                ? `Đang chờ ${waitingFor ?? '…'} mô tả…`
+                : canChat
+                  ? 'Nói gì đó về từ của bạn…'
+                  : you.alive
+                    ? 'Chờ giai đoạn thảo luận'
+                    : 'Spectator 👻 — chỉ xem'
+          }
+          disabled={describing ? !myTurn : !canChat}
           value={text}
-          maxLength={300}
+          maxLength={describing ? 120 : 300}
           onChange={(e) => onType(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && submit()}
+          onKeyDown={(e) => e.key === 'Enter' && (describing ? submitDescribe() : submit())}
         />
-        <button className="btn btn-primary" disabled={!canChat || !text.trim()} onClick={submit}>➤</button>
+        <button
+          className="btn btn-primary"
+          disabled={(describing ? !myTurn : !canChat) || !text.trim()}
+          onClick={describing ? submitDescribe : submit}
+        >
+          ➤
+        </button>
         {you.isHost && state.phase === 'discussion' && (
           <button className="btn" onClick={() => void send('game:forceVoting')}>⏩</button>
         )}
