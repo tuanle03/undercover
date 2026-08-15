@@ -1,36 +1,31 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { THROW_EMOJI, THROW_ITEMS, type ThrowItem } from '../../../shared/types'
 import { useGame } from '../game'
-import { AgentFace } from './AgentSvg'
 import { chime } from '../sound'
 import { useVoice } from '../voice-context'
 import Character from './Character'
-import { seatOf } from './seats'
+import { seatsFor, type Seat } from './seats'
 import ThrowLayer, { SPLAT_MS, THROW_COOLDOWN_MS, THROW_FLIGHT_MS } from './ThrowLayer'
 import WeatherLayer from './WeatherLayer'
-import { useT, renderSysMessage } from '../i18n'
+import Scoreboard from './Scoreboard'
+import TableNote from './TableNote'
+import { useT } from '../i18n'
 
-export default function OfficeScene() {
-  const { state, chat, typing, lastChatByPlayer, throws, throwItem, send } = useGame()
+/** Rig is 64x84 at scale 1; the spotlight is sized from the drawn body. */
+const RIG_W = 110
+
+export default function OfficeScene({ aiming, onAimed }: { aiming: ThrowItem | null; onAimed: () => void }) {
+  const { state, typing, lastChatByPlayer, throws, throwItem, send } = useGame()
   const { t } = useT()
   const { speaking, peerState } = useVoice()
-  const [systemToast, setSystemToast] = useState<string | null>(null)
-  const lastSystem = useMemo(() => {
-    for (let i = chat.length - 1; i >= 0; i--) {
-      if (chat[i].playerId === 'system') return chat[i]
-    }
-    return undefined
-  }, [chat])
 
   const [hits, setHits] = useState<Record<string, { item: ThrowItem; key: number }>>({})
-  const [menuFor, setMenuFor] = useState<string | null>(null)
   const [cooldownUntil, setCooldownUntil] = useState(0)
   const handled = useRef(new Set<number>())
-  const pressTimer = useRef<number | undefined>(undefined)
-  const longPressed = useRef(false)
 
   const [selected, setSelected] = useState<string | null>(null)
   const [voted, setVoted] = useState<string | null>(null)
+  const [sbOpen, setSbOpen] = useState(false)
 
   useEffect(() => {
     if (state?.phase !== 'voting') {
@@ -38,6 +33,8 @@ export default function OfficeScene() {
       setVoted(null)
     }
   }, [state?.phase])
+
+  useEffect(() => setSbOpen(false), [state?.phase])
 
   const castVote = (target: string) => {
     void send('vote:cast', { target }).then(
@@ -50,84 +47,118 @@ export default function OfficeScene() {
     )
   }
 
-  const seatIndexOf = (playerId: string) =>
-    Math.max(0, state?.players.findIndex((p) => p.id === playerId) ?? 0)
-
   useEffect(() => {
-    for (const t of throws) {
-      if (handled.current.has(t.key)) continue
-      handled.current.add(t.key)
+    for (const th of throws) {
+      if (handled.current.has(th.key)) continue
+      handled.current.add(th.key)
       window.setTimeout(() => {
-        setHits((h) => ({ ...h, [t.targetId]: { item: t.item, key: t.key } }))
+        setHits((h) => ({ ...h, [th.targetId]: { item: th.item, key: th.key } }))
         window.setTimeout(() => {
-          setHits((h) => (h[t.targetId]?.key === t.key ? (({ [t.targetId]: _drop, ...rest }) => rest)(h) : h))
+          setHits((h) => (h[th.targetId]?.key === th.key ? (({ [th.targetId]: _drop, ...rest }) => rest)(h) : h))
         }, SPLAT_MS)
       }, THROW_FLIGHT_MS)
     }
   }, [throws])
 
-  const openMenu = (playerId: string) => {
-    if (playerId === state?.you.id) return
-    setMenuFor(playerId)
-  }
+  const players = state?.players ?? []
+  const youId = state?.you.id ?? ''
+  const seats = useMemo(
+    () => seatsFor(players.map((p) => p.id), youId),
+    [players.map((p) => p.id).join(','), youId],
+  )
+  const seatOfId = (id: string): Seat => seats[id] ?? { x: 50, y: 60, scale: 1 }
 
-  const onPointerDown = (playerId: string) => {
-    longPressed.current = false
-    pressTimer.current = window.setTimeout(() => {
-      longPressed.current = true
-      openMenu(playerId)
-    }, 450)
-  }
-  const onPointerUp = () => clearTimeout(pressTimer.current)
+  // whoever currently holds the floor: the describing player, else nobody
+  const speakerId =
+    state?.phase === 'describing' ? state.turnOrder?.[state.turnIndex ?? 0] : undefined
+  const speakerSeat = speakerId ? seatOfId(speakerId) : undefined
 
-  const doThrow = async (item: ThrowItem) => {
-    if (!menuFor || Date.now() < cooldownUntil) return
-    setMenuFor(null)
-    const ok = await throwItem(menuFor, item)
+  const doThrow = async (targetId: string) => {
+    if (!aiming || Date.now() < cooldownUntil) return
+    const ok = await throwItem(targetId, aiming)
+    onAimed()
     if (ok) setCooldownUntil(Date.now() + THROW_COOLDOWN_MS)
   }
 
-  useEffect(() => {
-    if (!lastSystem || Date.now() - lastSystem.ts >= 3000) {
-      setSystemToast(null)
-      return
-    }
-    setSystemToast(renderSysMessage(t, lastSystem))
-    const timer = setTimeout(() => setSystemToast(null), 3000)
-    return () => clearTimeout(timer)
-  }, [lastSystem?.id])
-
   if (!state) return null
+
+  const place = state.place ?? 'office'
+  const spotStyle = speakerSeat
+    ? ({
+        ['--spot-x' as string]: `${speakerSeat.x}%`,
+        ['--spot-y' as string]: `${speakerSeat.y - 6}%`,
+        ['--spot-pool-y' as string]: `${speakerSeat.y - 1}%`,
+        ['--spot-rx' as string]: `${Math.round(RIG_W * speakerSeat.scale * 0.5)}px`,
+        ['--spot-ry' as string]: `${Math.round(RIG_W * speakerSeat.scale * 0.62)}px`,
+        ['--spot-w' as string]: `${Math.round(RIG_W * speakerSeat.scale * 1.4)}px`,
+      } as React.CSSProperties)
+    : undefined
+
+  const sceneCls = [
+    'scene',
+    `scene-${place}`,
+    state.weather ? `scene-${state.weather}` : '',
+    speakerSeat ? 'spot-on' : '',
+    aiming ? 'aiming' : '',
+    state.phase === 'voting' ? 'is-voting' : '',
+    sbOpen ? 'sb-open' : '',
+  ]
+    .filter(Boolean)
+    .join(' ')
+
   return (
-    <div className={`scene ${state.weather ? `scene-${state.weather}` : ''}`}>
-      <WeatherLayer theme={state.weather} />
+    <div className={sceneCls} style={spotStyle}>
       <div className="scene-room">
+        <div className="scene-wall" />
         <div className="scene-window">
-          <span className="scene-moon" />
-          <span className="scene-city" />
+          <span className="scene-celestial" />
+          <span className="scene-horizon" />
+          <span className="scene-citylights" />
+          <span className="scene-glassfx" />
+          <span className="scene-mullion-v" />
+          <span className="scene-mullion-h" />
         </div>
+        <div className="scene-clock">
+          <i className="h" />
+          <i className="m" />
+        </div>
+        <Scoreboard open={sbOpen} onToggle={() => setSbOpen((o) => !o)} />
+        <div className="scene-wainscot" />
         <div className="scene-garland" aria-hidden>
-          {Array.from({ length: 7 }, (_, i) => <i key={i} />)}
+          {Array.from({ length: 7 }, (_, i) => (
+            <i key={i} />
+          ))}
         </div>
-        <div className="scene-board">{t('round_n', { n: state.round })}</div>
-        <div className="scene-plant">🪴</div>
-        <div className="scene-desk scene-desk-back" />
-        <div className="scene-desk scene-desk-front" />
-        {state.phase === 'describing' && state.turnOrder?.[state.turnIndex ?? 0] && (
-          <div
-            className="lamp-spot"
-            style={{
-              left: `${seatOf(seatIndexOf(state.turnOrder[state.turnIndex ?? 0])).x}%`,
-              top: `${seatOf(seatIndexOf(state.turnOrder[state.turnIndex ?? 0])).y - 16}%`,
-            }}
-          />
-        )}
+        <div className="scene-lamp">
+          <div className="scene-lamp-swing">
+            <div className="scene-cord" />
+            <div className="scene-shade">
+              <span className="scene-bulb" />
+            </div>
+          </div>
+        </div>
+        <div className="scene-pool" />
+        <div className="scene-table">
+          <div className="table-rim" />
+          <div className="table-felt" />
+          <div className="table-glow" />
+          <div className="table-tray" />
+        </div>
       </div>
-      {state.players.map((p, i) => (
+
+      <div className="scene-sunshaft" />
+      <div className="scene-fogbank" />
+      <div className="scene-envtint" />
+      <WeatherLayer theme={state.weather} />
+      <div className="spot-dim" />
+      <div className="spot-shaft" />
+      <div className="spot-pool" />
+
+      {players.map((p) => (
         <Character
           key={p.id}
           player={p}
-          seatIndex={i}
+          seat={seatOfId(p.id)}
           isYou={p.id === state.you.id}
           phase={state.phase}
           bubble={lastChatByPlayer[p.id]}
@@ -136,70 +167,45 @@ export default function OfficeScene() {
           selected={selected === p.id || voted === p.id}
           speaking={speaking.has(p.id)}
           voiceTrouble={peerState[p.id] === 'failed'}
-          describing={state.phase === 'describing' && state.turnOrder?.[state.turnIndex ?? 0] === p.id}
+          describing={speakerId === p.id}
           description={state.phase === 'describing' ? state.descriptions?.[p.id] : undefined}
-          onPointerDown={() => onPointerDown(p.id)}
-          onPointerUp={onPointerUp}
-          onPointerCancel={onPointerUp}
-          onPointerLeave={onPointerUp}
+          lookAtX={speakerSeat && speakerId !== p.id ? speakerSeat.x : undefined}
           onClick={() => {
-            if (longPressed.current) return
+            if (!p.alive) return
+            if (aiming) {
+              if (p.id === state.you.id) return
+              void doThrow(p.id)
+              return
+            }
             if (state.phase === 'voting') {
-              if (!state.you.alive || !p.alive || p.id === state.you.id) return
+              if (!state.you.alive || p.id === state.you.id) return
               setSelected((s) => (s === p.id ? null : p.id))
-            } else {
-              openMenu(p.id)
             }
           }}
         />
       ))}
-      <ThrowLayer throws={throws} seatIndexOf={seatIndexOf} />
-      {menuFor && (
-        <div
-          className="throw-menu"
-          style={{ left: `${seatOf(seatIndexOf(menuFor)).x}%`, top: `${seatOf(seatIndexOf(menuFor)).y - 22}%` }}
-        >
-          {THROW_ITEMS.map((item) => (
-            <button
-              key={item}
-              className="throw-pick"
-              disabled={Date.now() < cooldownUntil}
-              onClick={() => doThrow(item)}
-            >
-              {THROW_EMOJI[item]}
-            </button>
-          ))}
-          <button className="throw-pick close" onClick={() => setMenuFor(null)}>✕</button>
-        </div>
-      )}
-      {state.phase === 'describing' && state.turnOrder && (
-        <div className="turn-strip">
-          {state.turnOrder.map((pid, i) => {
-            const p = state.players.find((x) => x.id === pid)
-            const done = state.descriptions?.[pid] !== undefined
-            const isCurrent = i === (state.turnIndex ?? 0)
-            return (
-              <span key={pid} className={`turn-chip ${isCurrent ? 'current' : ''} ${done ? 'done' : ''}`}>
-                {p ? <AgentFace idx={p.avatarIdx} size={20} /> : '❔'}
-                {done ? '✓' : ''}
-              </span>
-            )
-          })}
-        </div>
-      )}
-      {systemToast && <div className="scene-toast">{systemToast}</div>}
+
+      <ThrowLayer throws={throws} seatOf={seatOfId} />
+      <TableNote />
+
+      {sbOpen && <button className="sb-scrim" aria-label={t('close')} onClick={() => setSbOpen(false)} />}
+
       {state.phase === 'voting' && state.you.alive && (
         <div className="vote-bar">
           {selected ? (
             <button className="btn btn-primary" onClick={() => castVote(selected)}>
-              {t('vote_confirm', { name: state.players.find((p) => p.id === selected)?.nickname ?? '?' })}
+              {t('vote_confirm', { name: players.find((p) => p.id === selected)?.nickname ?? '?' })}
             </button>
           ) : (
             <span className="muted">{voted ? t('vote_changed_hint') : t('vote_tap_hint')}</span>
           )}
-          <button className="btn" onClick={() => castVote('skip')}>{t('vote_skip')}</button>
+          <button className="btn" onClick={() => castVote('skip')}>
+            {t('vote_skip')}
+          </button>
         </div>
       )}
     </div>
   )
 }
+
+export { THROW_ITEMS, THROW_EMOJI }

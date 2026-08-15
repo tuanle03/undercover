@@ -1,5 +1,12 @@
 import type { Role, RoomSettings, VoteRecord } from '../../shared/types'
-import { MAX_PLAYERS, MIN_PLAYERS, SETTINGS_LIMITS, WEATHER_THEMES, WORD_PACKS } from '../../shared/types'
+import {
+  MAX_PLAYERS,
+  MIN_PLAYERS,
+  PLACES,
+  SETTINGS_LIMITS,
+  WEATHER_THEMES,
+  WORD_PACKS,
+} from '../../shared/types'
 
 export function clampSettings(patch: Partial<RoomSettings>, base: RoomSettings): RoomSettings {
   const out = { ...base }
@@ -17,6 +24,12 @@ export function clampSettings(patch: Partial<RoomSettings>, base: RoomSettings):
       patch.weather === 'random' || (WEATHER_THEMES as readonly string[]).includes(patch.weather as string)
         ? (patch.weather as RoomSettings['weather'])
         : out.weather
+  }
+  if (patch.place !== undefined) {
+    out.place =
+      patch.place === 'random' || (PLACES as readonly string[]).includes(patch.place as string)
+        ? (patch.place as RoomSettings['place'])
+        : out.place
   }
   return out
 }

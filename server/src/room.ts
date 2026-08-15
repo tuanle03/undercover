@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import type {
-  ChatMessage, ClientRoomState, ClueEntry, LastResult, Phase, Role, RoomSettings, WeatherTheme, Winner,
+  ChatMessage, ClientRoomState, ClueEntry, LastResult, Phase, Place, Role, RoomSettings, WeatherTheme, Winner,
 } from '../../shared/types'
-import { AVATAR_COUNT, DEFAULT_SETTINGS, MAX_PLAYERS, WEATHER_THEMES } from '../../shared/types'
+import { AVATAR_COUNT, DEFAULT_SETTINGS, MAX_PLAYERS, PLACES, WEATHER_THEMES } from '../../shared/types'
 import {
   clampSettings, assignRoles, validateStart, tallyVotes, checkWin, normalizeGuess, shuffleOrder,
 } from './rules'
@@ -14,6 +14,7 @@ export type ServerPlayer = {
   id: string
   nickname: string
   avatarIdx: number
+  score: number
   joinOrder: number
   isHost: boolean
   connected: boolean
@@ -37,6 +38,7 @@ export class Room {
   chat: ChatMessage[] = []
   phaseEndsAt?: number
   weather?: WeatherTheme
+  place?: Place
   lastResult?: LastResult
   winner?: Winner
   turnOrder: string[] = []
@@ -86,6 +88,7 @@ export class Room {
       alive: true,
       vote: null,
       micOn: false,
+      score: 0,
     }
     this.players.set(player.id, player)
     this.broadcastState()
@@ -167,6 +170,7 @@ export class Room {
       settings: this.settings,
       phaseEndsAt: this.phaseEndsAt,
       weather: this.phase === 'lobby' ? undefined : this.weather,
+      place: this.phase === 'lobby' ? undefined : this.place,
       turnOrder: this.phase === 'describing' ? this.turnOrder : undefined,
       turnIndex: this.phase === 'describing' ? this.turnIndex : undefined,
       descriptions:
@@ -190,6 +194,7 @@ export class Room {
           id: p.id,
           nickname: p.nickname,
           avatarIdx: p.avatarIdx,
+          score: p.score,
           alive: p.alive,
           connected: p.connected,
           ready: p.ready,
@@ -372,6 +377,10 @@ export class Room {
       this.settings.weather === 'random'
         ? WEATHER_THEMES[Math.floor(Math.random() * WEATHER_THEMES.length)]
         : this.settings.weather
+    this.place =
+      this.settings.place === 'random'
+        ? PLACES[Math.floor(Math.random() * PLACES.length)]
+        : this.settings.place
 
     const { pair } = pickPair(this.usedPairs, this.settings.wordPack)
     // 50% swap so undercover word is not always the "second" word across replays
@@ -387,6 +396,7 @@ export class Room {
       player.micOn = false
     }
     this.round = 1
+    for (const player of this.players.values()) player.score = 0
     this.winner = undefined
     this.revealAll = undefined
     this.lastResult = undefined
@@ -473,6 +483,10 @@ export class Room {
   }
 
   forceVoting(byId: string): string | null {
+    return this.callVote(byId)
+  }
+
+  callVote(byId: string): string | null {
     const p = this.players.get(byId)
     if (!p?.isHost) return 'ONLY_HOST'
     if (this.phase !== 'discussion') return 'NOT_DISCUSSION'
@@ -590,6 +604,15 @@ export class Room {
 
   protected gameOver(winner: Winner): void {
     this.winner = winner
+    for (const player of this.players.values()) {
+      if (
+        (winner === 'civilian' && player.role === 'civilian') ||
+        (winner === 'undercover' && (player.role === 'undercover' || player.role === 'mrwhite')) ||
+        (winner === 'mrwhite' && player.role === 'mrwhite')
+      ) {
+        player.score++
+      }
+    }
     this.revealAll = [...this.players.values()]
       .sort((a, b) => a.joinOrder - b.joinOrder)
       .map((p) => ({ playerId: p.id, role: p.role!, word: p.word }))

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import type { Phase } from '../../../shared/types'
+import type { Phase, ThrowItem } from '../../../shared/types'
+import { THROW_EMOJI, THROW_ITEMS } from '../../../shared/types'
 import { useGame } from '../game'
 import { useCountdown, usePrevious } from '../hooks'
 import { drum, isSfxMuted, tick, toggleSfx } from '../sound'
@@ -7,11 +8,10 @@ import { isMusicMuted, primeAudio, setMusicPhase, stopMusic, toggleMusic } from 
 import WordCard from '../components/WordCard'
 import OfficeScene from '../scene/OfficeScene'
 import Countdown from '../components/Countdown'
-import DialogueBar from '../components/DialogueBar'
+import ConversationDock from '../components/ConversationDock'
 import ResultModal from '../components/ResultModal'
 import MrWhiteGuess from '../components/MrWhiteGuess'
 import GameOver from '../components/GameOver'
-import EvidenceBoard from '../components/EvidenceBoard'
 import { useVoice } from '../voice-context'
 import { useT } from '../i18n'
 
@@ -27,27 +27,27 @@ export const PHASE_LABEL_KEY: Record<Phase, string> = {
 }
 
 export default function Game() {
-  const { state, leave } = useGame()
+  const { state, leave, send } = useGame()
   const { micOn, toggleMic, supported } = useVoice()
   const { t } = useT()
   const prevPhase = usePrevious(state?.phase)
   const prevAlive = usePrevious(state?.you.alive)
-  const [toast, setToast] = useState<string | null>(null)
-  const [boardOpen, setBoardOpen] = useState(false)
   const [sfxMuted, setSfxMuted] = useState(isSfxMuted())
   const [musicMuted, setMusicMuted] = useState(isMusicMuted())
+  const [aiming, setAiming] = useState<ThrowItem | null>(null)
 
   useEffect(() => stopMusic, [])
 
   useEffect(() => {
     if (!state || !prevPhase || prevPhase === state.phase) return
-    const key = PHASE_LABEL_KEY[state.phase]
-    if (!key) return
-    setToast(t(key))
-    setBoardOpen(false)
-    const timer = setTimeout(() => setToast(null), 1200)
-    return () => clearTimeout(timer)
+    setAiming(null)
   }, [state?.phase]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setAiming(null)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
 
   useEffect(() => {
     if (!state) return
@@ -92,6 +92,9 @@ export default function Game() {
 
   if (!state) return null
 
+  const canThrow = state.you.alive && (state.phase === 'discussion' || state.phase === 'describing')
+  const canCallVote = state.you.isHost && state.phase === 'discussion'
+
   return (
     <div className="screen game" onPointerDown={primeAudio}>
       <header style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -115,10 +118,25 @@ export default function Game() {
               🎙️
             </button>
           )}
-          <button className="btn" style={{ padding: 8 }} onClick={() => { primeAudio(); toggleMusic(); setMusicMuted(isMusicMuted()) }}>
+          <button
+            className="btn"
+            style={{ padding: 8 }}
+            onClick={() => {
+              primeAudio()
+              toggleMusic()
+              setMusicMuted(isMusicMuted())
+            }}
+          >
             {musicMuted ? '🔇' : '🎵'}
           </button>
-          <button className="btn" style={{ padding: 8 }} onClick={() => { toggleSfx(); setSfxMuted(isSfxMuted()) }}>
+          <button
+            className="btn"
+            style={{ padding: 8 }}
+            onClick={() => {
+              toggleSfx()
+              setSfxMuted(isSfxMuted())
+            }}
+          >
             {sfxMuted ? '🔕' : '🔔'}
           </button>
           <button
@@ -130,12 +148,37 @@ export default function Game() {
             🚪
           </button>
         </div>
-        {confirmLeave && (
-          <p className="muted" style={{ textAlign: 'right', fontSize: 12 }}>{t('leave_confirm')}</p>
-        )}
+        {confirmLeave && <p className="muted" style={{ textAlign: 'right', fontSize: 12 }}>{t('leave_confirm')}</p>}
       </header>
 
-      <OfficeScene />
+      <div className="game-stage">
+        <OfficeScene aiming={aiming} onAimed={() => setAiming(null)} />
+        <ConversationDock />
+      </div>
+
+      {(canThrow || canCallVote) && (
+        <div className="action-bar">
+          {canThrow && (
+            <div className="rack">
+              {THROW_ITEMS.map((item) => (
+                <button
+                  key={item}
+                  className={`rack-item ${aiming === item ? 'sel' : ''}`}
+                  title={THROW_EMOJI[item]}
+                  onClick={() => setAiming((a) => (a === item ? null : item))}
+                >
+                  {THROW_EMOJI[item]}
+                </button>
+              ))}
+            </div>
+          )}
+          {canCallVote && (
+            <button className="start-vote" onClick={() => void send('game:forceVoting')}>
+              ✓ {t('start_vote')}
+            </button>
+          )}
+        </div>
+      )}
 
       <main className="phase-area">
         {state.phase === 'reveal' && <Reveal />}
@@ -144,17 +187,6 @@ export default function Game() {
         {state.phase === 'game_over' && <GameOver />}
       </main>
 
-      <DialogueBar />
-
-      {(state.phase === 'describing' || state.phase === 'discussion') && (
-        <button className="board-fab" onClick={() => setBoardOpen(true)}>
-          📌 {t('board_fab')}
-          {(state.clues?.length ?? 0) > 0 && <em>{state.clues!.length}</em>}
-        </button>
-      )}
-      <EvidenceBoard open={boardOpen} onClose={() => setBoardOpen(false)} />
-
-      {toast && <div className="phase-toast">{toast}</div>}
       {spectatorBeat && <div className="phase-toast spectator-beat">{t('spectator_beat')}</div>}
     </div>
   )
@@ -178,7 +210,11 @@ function Reveal() {
           </div>
         </div>
         {you.isHost && rerolls > 0 && (
-          <button className="btn" style={{ padding: '8px 14px', fontSize: 13 }} onClick={() => void send('game:rerollWord')}>
+          <button
+            className="btn"
+            style={{ padding: '8px 14px', fontSize: 13 }}
+            onClick={() => void send('game:rerollWord')}
+          >
             {t('reroll_word')} ({t('rerolls_left', { n: rerolls })})
           </button>
         )}

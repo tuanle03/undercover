@@ -3,14 +3,14 @@ import type { ChatMessage, Phase, PublicPlayer, ThrowItem } from '../../../share
 import { THROW_EMOJI } from '../../../shared/types'
 import { useT } from '../i18n'
 import { Agent } from './AgentSvg'
-import { seatOf } from './seats'
+import type { Seat } from './seats'
 
 export const BUBBLE_TTL_MS = 4000
 export const BUBBLE_MAX_CHARS = 60
 
 type Props = {
   player: PublicPlayer
-  seatIndex: number
+  seat: Seat
   isYou: boolean
   phase: Phase
   bubble?: ChatMessage
@@ -21,6 +21,8 @@ type Props = {
   voiceTrouble: boolean
   describing: boolean
   description?: string
+  /** where everyone at the table is currently looking, in scene-% x */
+  lookAtX?: number
   onPointerDown?: () => void
   onPointerUp?: () => void
   onPointerCancel?: () => void
@@ -30,7 +32,7 @@ type Props = {
 
 function Character({
   player,
-  seatIndex,
+  seat,
   isYou,
   phase,
   bubble,
@@ -41,6 +43,7 @@ function Character({
   voiceTrouble,
   describing,
   description,
+  lookAtX,
   onPointerDown,
   onPointerUp,
   onPointerCancel,
@@ -48,7 +51,6 @@ function Character({
   onClick,
 }: Props) {
   const { t } = useT()
-  const seat = seatOf(seatIndex)
   const shaking = hit === 'rock' || hit === 'brick'
 
   const [shownId, setShownId] = useState<string | null>(null)
@@ -57,8 +59,8 @@ function Character({
     const age = Date.now() - bubble.ts
     if (age >= BUBBLE_TTL_MS) return // replayed history — not live speech
     setShownId(bubble.id)
-    const t = setTimeout(() => setShownId(null), BUBBLE_TTL_MS - age)
-    return () => clearTimeout(t)
+    const timer = setTimeout(() => setShownId(null), BUBBLE_TTL_MS - age)
+    return () => clearTimeout(timer)
   }, [bubble?.id])
 
   const bubbleText =
@@ -68,15 +70,35 @@ function Character({
         : bubble.text
       : null
 
+  // The rig is one SVG symbol, so we can't swivel just the head: the whole body
+  // leans toward whoever has the floor instead. Small angle — it reads as attention.
+  const turn =
+    lookAtX === undefined ? 0 : Math.max(-5, Math.min(5, (lookAtX - seat.x) * 0.3))
+
+  const cls = [
+    'character',
+    player.alive ? '' : 'dead',
+    player.connected ? '' : 'away',
+    shaking ? 'shake' : '',
+    selected ? 'selected' : '',
+    speaking ? 'speaking' : '',
+    describing ? 'turnlit' : '',
+    isYou ? 'you' : '',
+    player.hasVoted ? 'hasvoted' : '',
+  ]
+    .filter(Boolean)
+    .join(' ')
+
   return (
     <div
-      className={`character ${player.alive ? '' : 'dead'} ${player.connected ? '' : 'away'} ${shaking ? 'shake' : ''} ${selected ? 'selected' : ''} ${speaking ? 'speaking' : ''} ${describing ? 'my-turn' : ''}`}
+      className={cls}
       style={{
         left: `${seat.x}%`,
         top: `${seat.y}%`,
-        transform: `translate(-50%, -100%) scale(${seat.scale})`,
-        zIndex: Math.round(seat.y),
-        ['--bob-delay' as string]: `${seatIndex * 0.35}s`,
+        width: `${110 * seat.scale}px`,
+        transform: 'translate(-50%, -80%)',
+        // far side of the table renders behind the felt, near side in front of it
+        zIndex: seat.y < 58 ? 5 : Math.round(seat.y) + (isYou ? 10 : 0),
       }}
       data-player-id={player.id}
       onPointerDown={onPointerDown}
@@ -85,16 +107,19 @@ function Character({
       onPointerLeave={onPointerLeave}
       onClick={onClick}
     >
+      <span className="char-ring" />
+      <span className="char-target" />
       {bubbleText && <div className="bubble-over">{bubbleText}</div>}
       {!bubbleText && isTyping && <div className="bubble-over typing">💬…</div>}
-      {describing && <span className="turn-pen">✍️</span>}
-      {description !== undefined && (
+      {!bubbleText && description !== undefined && (
         <div className={`desc-card ${description === '' ? 'skipped' : ''}`}>
           {description === '' ? '…' : description}
         </div>
       )}
-      <div className="char-head">
-        <Agent idx={player.avatarIdx} width={54} />
+      <div className="char-rig">
+        <div className="char-lean" style={{ transform: `rotate(${turn}deg)` }}>
+          <Agent idx={player.avatarIdx} width={Math.round(64 * seat.scale)} />
+        </div>
       </div>
       {hit && <span className="splat">{shaking ? '💫' : THROW_EMOJI[hit]}</span>}
       <div className="char-name">
@@ -104,9 +129,21 @@ function Character({
       </div>
       <div className="char-badges">
         {!player.connected && player.alive && <span title={t('disconnected_badge')}>📡</span>}
-        {phase === 'voting' && player.alive && player.hasVoted && <span title={t('voted_badge')}>✓</span>}
         {voiceTrouble && <span title={t('voice_trouble_badge')}>🔇</span>}
       </div>
+      {phase === 'voting' && (
+        <div className="char-vote">
+          {player.hasVoted ? (
+            <>✓ {t('voted_badge')}</>
+          ) : (
+            <span className="dots">
+              <i />
+              <i />
+              <i />
+            </span>
+          )}
+        </div>
+      )}
     </div>
   )
 }

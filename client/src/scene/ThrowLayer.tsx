@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react'
 import { THROW_EMOJI } from '../../../shared/types'
 import type { ThrowFx } from '../game'
-import { seatOf } from './seats'
+import type { Seat } from './seats'
 
 export const THROW_FLIGHT_MS = 600
 export const SPLAT_MS = 2000
@@ -9,15 +9,15 @@ export const THROW_COOLDOWN_MS = 3000
 
 type Props = {
   throws: ThrowFx[]
-  seatIndexOf: (playerId: string) => number
+  seatOf: (playerId: string) => Seat
 }
 
-export default function ThrowLayer({ throws, seatIndexOf }: Props) {
+export default function ThrowLayer({ throws, seatOf }: Props) {
   return (
     <div className="throw-layer">
       {throws.map((t) => {
-        const from = seatOf(seatIndexOf(t.fromId))
-        const to = seatOf(seatIndexOf(t.targetId))
+        const from = seatOf(t.fromId)
+        const to = seatOf(t.targetId)
         return (
           <span
             key={t.key}

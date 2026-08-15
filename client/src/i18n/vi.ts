@@ -78,6 +78,14 @@ export const vi = {
 
   // ---- dialogue / chat
   chat_header: 'Hội thoại',
+  clue_label: 'MANH MỐI',
+  standings: 'Bảng vàng',
+  mode_chat: 'Trò chuyện',
+  mode_clue: 'Manh mối',
+  start_vote: 'Bỏ phiếu ngay',
+  vote_called: 'Cả bàn chuẩn bị bỏ phiếu…',
+  send: 'Gửi',
+  close: 'Đóng',
   chat_ph: 'Nói gì đó về từ của bạn…',
   chat_wait: 'Chờ giai đoạn thảo luận',
   chat_spectator: 'Spectator 👻 — chỉ xem',
