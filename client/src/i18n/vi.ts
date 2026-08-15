@@ -4,14 +4,12 @@ export const vi = {
   app_title: 'Undercover',
   tagline: 'Ai đang nói dối?',
   you: 'Bạn',
-  you_suffix: ' (bạn)',
   back: '← Quay lại',
   leave_room: 'Rời phòng',
   leave_confirm: 'Chạm lần nữa để rời 👋',
 
   // ---- home
   your_name: 'Tên của bạn',
-  pick_agent: 'Chọn đặc vụ của bạn',
   create_room: 'Tạo phòng',
   enter_code: 'Nhập mã phòng',
   room_code_ph: 'MÃ PHÒNG',
@@ -22,7 +20,6 @@ export const vi = {
   room_code: 'Mã phòng — chạm để chia sẻ',
   copied: 'Đã copy! ✓',
   share_text: 'Vào chơi Undercover!',
-  players_n: 'Người chơi ({n}/10)',
   settings: 'Cài đặt',
   settings_host_only: '(host chỉnh)',
   set_undercover: '🕵️ Undercover',
@@ -38,12 +35,8 @@ export const vi = {
   pack_vi: '🇻🇳 Tiếng Việt',
   pack_en: '🇬🇧 English',
   change_avatar: 'Chạm avatar của bạn để đổi nhân vật',
-  mic_on: '🎙️ Mic đang bật',
-  mic_enable: '🎙️ Bật mic',
   ready: 'Sẵn sàng ✋',
   ready_done: 'Đã sẵn sàng ✓ (bấm để hủy)',
-  unready: 'Bỏ sẵn sàng',
-  start_game: 'Bắt đầu 🚀',
   need_min_players: 'Cần ít nhất {min} người (đang có {n})',
   too_many_bad_for: 'Tối đa {max} phe xấu với {n} người',
   waiting_ready: 'Chờ mọi người sẵn sàng…',
@@ -51,7 +44,6 @@ export const vi = {
   // ---- game shell / phases (the mockup's stage naming)
   phase_lobby: 'Sảnh chờ',
   phase_reveal: 'Nhận hồ sơ',
-  phase_describing: 'Thảo luận',
   phase_discussion: 'Thảo luận',
   phase_voting: 'Bỏ phiếu',
   phase_result: 'Phán quyết',
@@ -62,7 +54,6 @@ export const vi = {
   // ---- stage world (ported mockup strings)
   room_label: 'PHÒNG',
   hint_lobby: 'Điệp viên đang tới… gõ chuông để bắt đầu',
-  hint_reveal: 'Giữ nút vân tay để xem từ bí mật của bạn',
   hint_discussion: 'Mô tả từ của bạn — đừng lộ liễu quá',
   hint_voting: 'Chạm một điệp viên để bỏ phiếu · không ai thấy bạn chọn ai',
   hint_mrwhite: 'Mr. White đang gõ câu trả lời…',
@@ -180,6 +171,7 @@ export const vi = {
   ava_pick: "Chọn nhân vật này",
   ava_yours: "Đây là bạn",
   ava_taken: "Đã có người chọn",
+  skip_vote: 'Bỏ qua lượt bầu',
   random_pick: '🎲 Ngẫu nhiên',
   clue_ph: 'Nhập từ mô tả của bạn…',
   mic_dead_hint: 'Bạn đã bị loại — chỉ nghe',
@@ -190,7 +182,6 @@ export const vi = {
   classified: 'TUYỆT MẬT',
   dossier_title: 'Hồ sơ điệp vụ',
   agent_line: 'Chỉ mình bạn được xem',
-  hold_reveal: 'Giữ vân tay để xem từ khoá',
   mic_live: 'ĐANG NÓI',
   mic_muted: 'Đã tắt mic',
   mic_open: 'Mic đang mở',
@@ -200,7 +191,6 @@ export const vi = {
 
   // ---- word card / reveal
   your_word: 'Từ của bạn',
-  hold_to_peek: 'Giữ để xem từ 👁️',
   eliminated_card: 'Bạn đã bị loại 👻',
   mrwhite_card: 'Bạn là Mr. White 🤫',
   mrwhite_reveal_sub: 'Không có từ — hãy giả vờ như có! 😏',
@@ -220,33 +210,19 @@ export const vi = {
   chat_ph: 'Nói gì đó về từ của bạn…',
   chat_wait: 'Chờ giai đoạn thảo luận',
   chat_spectator: 'Spectator 👻 — chỉ xem',
-  describe_ph: 'Mô tả từ của bạn (1 câu)…',
   describe_waiting: 'Đang chờ {name} mô tả…',
 
   // ---- evidence board
-  board_title: 'Bảng điều tra',
-  board_fab: 'Bảng',
-  board_empty: 'Chưa có manh mối — gợi ý sẽ được ghim sau vòng mô tả',
-  board_memory: 'Mọi gợi ý của ván này được ghim tại đây',
-  board_hint: 'Chạm một nghi phạm để trỏ chỉ đỏ nghi ngờ (mọi người đều thấy)',
-  board_hint_set: 'Bạn đang nghi {name} — chạm người khác để đổi, chạm lại để bỏ',
-  board_watch: 'Chỉ đỏ = ai đang nghi ai',
 
   // ---- voting
-  vote_tap_hint: 'Chạm vào người bạn nghi ngờ 🤔',
-  vote_changed_hint: 'Đã vote ✓ — chạm người khác để đổi',
-  vote_confirm: 'Vote {name} ✓',
-  vote_skip: 'Bỏ qua vote (Skip)',
   voted_badge: 'đã vote',
 
   // ---- spectator / lobby feedback
-  spectator_beat: 'Bạn đã bị loại — giờ bạn là khán giả 👻',
   lobby_joined: '{name} đã vào phòng',
   lobby_left: '{name} đã rời phòng',
 
   // ---- result / verdict
   vote_result: 'Kết quả vote',
-  skip_label: '⏭️ Skip',
   is_label: 'là',
   nobody_out: 'Không ai bị loại 😶',
   eliminated_stamp: 'BỊ LOẠI',

@@ -909,6 +909,17 @@ function ActionBar({ myTurn, unread, openChat }: { myTurn: boolean; unread: numb
           <span className={`badge ${unread > 0 ? 'on' : ''}`}>{unread > 9 ? '9+' : unread}</span>
         </button>
       )}
+      {/* the server has always accepted a skip; there was simply no way to say it */}
+      {phase === 'voting' && you.alive && !state.players.find((p) => p.id === you.id)?.hasVoted && (
+        <button
+          id="skipvote"
+          /* the button disappears the moment the vote lands, which is the
+             confirmation — hasVoted comes straight back in the room state */
+          onClick={() => void send('vote:cast', { target: 'skip' })}
+        >
+          {t('skip_vote')}
+        </button>
+      )}
       {you.isHost && phase === 'discussion' && (
         <button id="startvote" title={t('start_vote')} onClick={() => void send('game:forceVoting')}>
           <svg viewBox="0 0 24 24">
