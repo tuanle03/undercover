@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useGame } from '../game'
+import { AVATAR_COUNT } from '../../../shared/types'
 import { Face } from '../stage/Face'
 import { useT, type Lang } from '../i18n'
 
@@ -59,7 +60,7 @@ export default function Home() {
           onChange={(e) => setNickname(e.target.value)}
         />
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 8 }}>
-          {Array.from({ length: 12 }, (_, i) => (
+          {Array.from({ length: AVATAR_COUNT }, (_, i) => (
             <button
               key={i}
               className="avatar"

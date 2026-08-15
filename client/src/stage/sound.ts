@@ -1,7 +1,16 @@
 /* The mockup's placeholder-synth soundtrack, ported verbatim: every game beat is a
    tiny oscillator/noise phrase. Armed on first tap; the HUD sound button mutes. */
 
-let audioOn = localStorage.getItem('uc-sound') !== 'off'
+/* storage can be missing (SSR, tests) or throw outright (locked-down private mode) */
+const store = (fn: (s: Storage) => void) => {
+  try {
+    if (typeof localStorage !== 'undefined') fn(localStorage)
+  } catch {
+    /* no persistence available; the session default still applies */
+  }
+}
+let audioOn = true
+store((s) => (audioOn = s.getItem('uc-sound') !== 'off'))
 let actx: AudioContext | null = null
 
 function ac() {
@@ -13,7 +22,7 @@ function ac() {
 export const isSoundOn = () => audioOn
 export function toggleSound() {
   audioOn = !audioOn
-  localStorage.setItem('uc-sound', audioOn ? 'on' : 'off')
+  store((s) => s.setItem('uc-sound', audioOn ? 'on' : 'off'))
   if (audioOn) pop()
   else setAmbience(null)
   return audioOn
@@ -64,6 +73,11 @@ export const thud = () => {
   noiseB(0.09, 240, 1, 0.18)
 } /* stamp / tomato hit */
 export const tick = () => beep(880, 0.04, 'square', 0.03) /* tally / typing / timer */
+export const bird = () => {
+  beep(1800, 0.07, 'sine', 0.04)
+  setTimeout(() => beep(2100, 0.06, 'sine', 0.03), 90)
+} /* ambient life: gulls / birds crossing */
+export const fire = () => noiseB(0.4, 300, 0.4, 0.07) /* campfire crackle */
 export const pop = () => beep(520, 0.07, 'sine', 0.06) /* speak / reaction */
 export const chime = () => {
   beep(660, 0.3, 'sine', 0.06)
@@ -128,7 +142,34 @@ export const heartbeat = () => {
 
 /* compat names still used by the realtime layer */
 export const whoosh = swish
-export const splat = thud
+
+/* the five throwables each land differently */
+export const splat = () => {
+  noiseB(0.14, 420, 0.7, 0.2)
+  beep(150, 0.12, 'sine', 0.09)
+}
+export const crack = () => {
+  noiseB(0.05, 2600, 3, 0.15)
+  setTimeout(() => noiseB(0.1, 900, 1, 0.09), 35)
+}
+export const slosh = () => {
+  noiseB(0.2, 520, 0.6, 0.15)
+  beep(220, 0.22, 'sine', 0.06)
+}
+export const squish = () => {
+  noiseB(0.22, 300, 0.5, 0.18)
+  beep(180, 0.26, 'sine', 0.08)
+}
+/* reactions */
+export const laughS = () => [0, 90, 180, 260].forEach((t, i) => setTimeout(() => beep(340 + i * 40, 0.07, 'triangle', 0.05), t))
+export const gasp = () => {
+  noiseB(0.18, 900, 0.6, 0.06)
+  beep(520, 0.16, 'sine', 0.04)
+}
+export const water = () => {
+  noiseB(0.24, 700, 0.5, 0.12)
+  beep(420, 0.2, 'sine', 0.05)
+}
 
 /* ---- weather ambience loop (filtered noise) ---- */
 let ambSrc: AudioBufferSourceNode | null = null

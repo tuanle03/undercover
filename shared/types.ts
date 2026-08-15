@@ -13,19 +13,33 @@ export type Phase =
 export const WORD_PACKS = ['vi', 'en'] as const
 export type WordPack = (typeof WORD_PACKS)[number]
 
-export const WEATHER_THEMES = ['clear', 'sunny', 'rain', 'storm', 'snow', 'fog', 'overcast'] as const
+/** Weather doubles as time-of-day: one dial drives the whole lighting model. */
+export const WEATHER_THEMES = [
+  'sunny', 'partly', 'golden', 'sunset', 'night', 'rain', 'storm', 'snow', 'fog', 'windy',
+] as const
 export type WeatherTheme = (typeof WEATHER_THEMES)[number]
 
-export const PLACES = ['office', 'beach', 'cabin'] as const
+/** A place is a whole layered scene, not a background swap. */
+export const PLACES = [
+  'beach', 'sunsetBeach', 'meadow', 'flowerField', 'forest', 'autumn', 'campsite',
+  'lakeside', 'mountain', 'desert', 'rooftop', 'office', 'living',
+] as const
 export type Place = (typeof PLACES)[number]
 
-export const THROW_ITEMS = ['tomato', 'egg', 'rock'] as const
+/** Five signature throwables — deliberately few and very memorable. */
+export const THROW_ITEMS = ['tomato', 'egg', 'milktea', 'brick', 'icecream'] as const
 export type ThrowItem = (typeof THROW_ITEMS)[number]
 export const THROW_EMOJI: Record<ThrowItem, string> = {
   tomato: '🍅',
   egg: '🥚',
-  rock: '🪨',
+  milktea: '🧋',
+  brick: '🧱',
+  icecream: '🍦',
 }
+
+/** Self-expressions: what you can do to yourself, never aimed at anyone. */
+export const EXPRESSIONS = ['wave', 'laugh', 'clap', 'facepalm', 'shrug', 'drink'] as const
+export type Expression = (typeof EXPRESSIONS)[number]
 
 export type RoomSettings = {
   undercovers: number
@@ -68,7 +82,7 @@ export const SETTINGS_LIMITS: Record<Exclude<keyof RoomSettings, 'weather' | 'pl
 
 export const MIN_PLAYERS = 4
 export const MAX_PLAYERS = 10
-export const AVATAR_COUNT = 12
+export const AVATAR_COUNT = 14
 
 export type PublicPlayer = {
   id: string
