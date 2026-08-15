@@ -97,8 +97,10 @@ function Character({
         top: `${seat.y}%`,
         width: `${110 * seat.scale}px`,
         transform: 'translate(-50%, -80%)',
-        // far side of the table renders behind the felt, near side in front of it
-        zIndex: seat.y < 58 ? 5 : Math.round(seat.y) + (isYou ? 10 : 0),
+        // Everyone sits above the felt (table is z-index 10) — depth reads from
+        // scale, not occlusion, so no one's nameplate is ever swallowed by the rim.
+        // Near chairs still layer over far ones.
+        zIndex: 12 + Math.round((seat.scale - 0.72) * 20) + (isYou ? 6 : 0),
       }}
       data-player-id={player.id}
       onPointerDown={onPointerDown}

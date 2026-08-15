@@ -66,6 +66,13 @@ export const vi = {
   mic_dead_hint: 'Bạn đã bị loại — chỉ nghe',
   mic_wait_hint: 'Chờ tới phần thảo luận',
   mic_toggle_hint: 'Bật/tắt mic',
+  mic_hold: 'Giữ để nói',
+  mic_live: 'ĐANG NÓI',
+  mic_muted: 'Đã tắt mic',
+  mic_open: 'Mic đang mở',
+  mic_handsfree: 'Giữ mic luôn mở',
+  mic_unavailable: 'Mic không khả dụng',
+  mic_unavailable_hint: 'Trình duyệt hoặc thiết bị không hỗ trợ mic',
 
   // ---- word card / reveal
   your_word: 'Từ của bạn',

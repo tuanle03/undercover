@@ -64,6 +64,13 @@ export const en: Record<MsgKey, string> = {
   mic_dead_hint: 'You were eliminated — listen only',
   mic_wait_hint: 'Wait for the discussion phase',
   mic_toggle_hint: 'Toggle mic',
+  mic_hold: 'Hold to talk',
+  mic_live: 'SPEAKING',
+  mic_muted: 'Mic off',
+  mic_open: 'Mic open',
+  mic_handsfree: 'Keep mic open',
+  mic_unavailable: 'Mic unavailable',
+  mic_unavailable_hint: 'This browser or device has no microphone access',
 
   your_word: 'Your word',
   hold_to_peek: 'Hold to see your word 👁️',

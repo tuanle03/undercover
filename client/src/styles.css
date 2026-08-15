@@ -688,6 +688,8 @@ input::placeholder { color: var(--muted); }
   position: absolute; width: 110px; transform-origin: 50% 100%;
   transition: opacity 0.5s, filter 0.8s;
   cursor: pointer; touch-action: manipulation;
+  /* above the table (z-index 10) so no one's nameplate hides behind the rim */
+  z-index: 12;
 }
 .char-rig { margin-inline: auto; animation: breath 3.4s ease-in-out infinite; transform-origin: 50% 92%; }
 @keyframes breath { 0%, 100% { transform: scaleY(1) translateY(0); } 50% { transform: scaleY(1.022) translateY(-1.5px); } }
@@ -909,6 +911,43 @@ input::placeholder { color: var(--muted); }
 
 .mic-btn.on { background: var(--safe); border-color: transparent; color: #06281a; }
 
+/* ---------- microphone ---------- */
+/* one control, five readable states: idle / speaking / open / muted / unavailable */
+.mic-pill {
+  display: flex; align-items: center; gap: 7px; height: 44px; padding: 0 5px 0 7px;
+  border-radius: 14px; flex: 0 0 auto; user-select: none; touch-action: none; cursor: pointer;
+  background: linear-gradient(180deg, rgba(32, 40, 66, 0.95), rgba(20, 26, 46, 0.95));
+  border: 1.5px solid var(--line); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+  transition: border-color var(--dur-micro), box-shadow var(--dur-micro);
+}
+.mic-pill:focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px; }
+.mic-icon { display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; flex: 0 0 auto; }
+.mic-icon svg { width: 19px; height: 19px; stroke: var(--muted); }
+.mic-label {
+  font-family: var(--disp); font-weight: 800; font-size: 12.5px; color: var(--muted);
+  white-space: nowrap; letter-spacing: 0.02em;
+}
+.mic-meter { display: flex; align-items: flex-end; gap: 2px; height: 16px; padding-right: 2px; }
+.mic-meter i { width: 3px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.18); }
+.mic-meter i.on { background: var(--safe); animation: mic-level 0.6s ease-in-out infinite alternate; }
+@keyframes mic-level { from { height: 4px; } to { height: 15px; } }
+.mic-lock {
+  width: 30px; height: 30px; border-radius: 9px; flex: 0 0 auto; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  background: none; border: 1px solid var(--line); color: var(--muted);
+}
+.mic-lock svg { width: 15px; height: 15px; }
+.mic-lock.on { background: var(--safe); border-color: transparent; color: #06281a; }
+.mic-lock:disabled { opacity: 0.4; cursor: default; }
+/* speaking: the control agrees with what the room is doing */
+.mic-pill.live { border-color: var(--safe); box-shadow: 0 4px 14px rgba(61, 220, 151, 0.3), 0 0 0 3px rgba(61, 220, 151, 0.14); }
+.mic-pill.live .mic-icon svg, .mic-pill.live .mic-label { stroke: var(--safe); color: var(--safe); }
+.mic-pill.latched { border-color: rgba(61, 220, 151, 0.5); }
+.mic-pill.muted { border-color: rgba(255, 77, 94, 0.45); }
+.mic-pill.muted .mic-icon svg, .mic-pill.muted .mic-label { stroke: var(--signal); color: var(--signal); }
+.mic-pill.unavailable { opacity: 0.55; cursor: not-allowed; }
+.mic-pill.unavailable .mic-lock { display: none; }
+
 /* ---------- voting bar ---------- */
 .vote-bar {
   position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 46;
@@ -1014,9 +1053,19 @@ input::placeholder { color: var(--muted); }
   }
 }
 @media (max-width: 999px) {
-  .game-stage { flex-direction: column; }
+  /* the whole game fits one screen: nothing that matters may fall below the fold */
+  .screen.game {
+    height: 100dvh; max-height: 100dvh; overflow: hidden;
+    padding: 10px; padding-bottom: calc(10px + env(safe-area-inset-bottom)); gap: 8px;
+  }
+  .screen.game > header { flex: 0 0 auto; gap: 6px; }
+  .screen.game .action-bar { flex: 0 0 auto; padding-top: 4px; }
+  .screen.game .phase-area { flex: 0 0 auto; }
+  /* the stage absorbs whatever height is left, and the room absorbs it inside the stage */
+  .game-stage { flex-direction: column; flex: 1 1 auto; min-height: 0; }
+  .game-stage .scene { min-height: 0; flex: 1 1 auto; }
   .game-stage .convo {
-    width: 100%; height: clamp(140px, 26vh, 220px); flex: 0 0 auto;
+    width: 100%; height: clamp(132px, 23vh, 200px); flex: 0 0 auto; min-height: 0;
     border-radius: var(--radius); margin-top: 8px;
     background: linear-gradient(180deg, rgba(9, 12, 22, 0.92), rgba(9, 12, 22, 0.97));
     border: 1px solid var(--line);
@@ -1034,7 +1083,21 @@ input::placeholder { color: var(--muted); }
   .desc-card { max-width: 150px; font-size: 13px; }
   .scene-shade { width: 66px; height: 28px; }
   .action-bar { gap: 7px; }
-  .rack-item { width: 40px; height: 40px; }
+  /* touch: 44px minimum on every control you actually tap mid-game */
+  .rack-item { width: 44px; height: 44px; }
+  .rack { height: 52px; }
+  .start-vote { height: 48px; }
+  .screen.game > header .btn { min-width: 44px; min-height: 44px; }
+  .convo-send { min-width: 44px; min-height: 44px; }
+  /* the mic keeps its states but drops the wording, so the header stays compact */
+  .mic-label { display: none; }
+  .mic-pill { padding: 0 4px 0 6px; gap: 5px; }
+  .mic-lock { width: 44px; height: 44px; }
+  /* header is a control strip, not a panel: it must not eat the room */
+  .screen.game > header > div { flex-wrap: wrap; gap: 6px; }
+  .screen.game .wordcard { flex: 1 1 100%; padding: 7px 10px; font-size: 14px; min-width: 0; }
+  .screen.game .countdown { min-width: 48px; font-size: 14px; }
+  .screen.game > header .btn { padding: 6px; font-size: 15px; }
 }
 
 /* keyframes that lived in the retired dialogue block */

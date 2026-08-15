@@ -8,11 +8,11 @@ import { isMusicMuted, primeAudio, setMusicPhase, stopMusic, toggleMusic } from 
 import WordCard from '../components/WordCard'
 import OfficeScene from '../scene/OfficeScene'
 import Countdown from '../components/Countdown'
+import MicControl from '../components/MicControl'
 import ConversationDock from '../components/ConversationDock'
 import ResultModal from '../components/ResultModal'
 import MrWhiteGuess from '../components/MrWhiteGuess'
 import GameOver from '../components/GameOver'
-import { useVoice } from '../voice-context'
 import { useT } from '../i18n'
 
 export const PHASE_LABEL_KEY: Record<Phase, string> = {
@@ -28,7 +28,6 @@ export const PHASE_LABEL_KEY: Record<Phase, string> = {
 
 export default function Game() {
   const { state, leave, send } = useGame()
-  const { micOn, toggleMic, supported } = useVoice()
   const { t } = useT()
   const prevPhase = usePrevious(state?.phase)
   const prevAlive = usePrevious(state?.you.alive)
@@ -101,23 +100,7 @@ export default function Game() {
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <WordCard />
           <Countdown />
-          {supported && (
-            <button
-              className={`btn mic-btn ${micOn ? 'on' : ''}`}
-              style={{ padding: 8 }}
-              disabled={!state.you.alive || state.phase === 'reveal' || state.phase === 'describing'}
-              title={
-                !state.you.alive
-                  ? t('mic_dead_hint')
-                  : state.phase === 'reveal' || state.phase === 'describing'
-                    ? t('mic_wait_hint')
-                    : t('mic_toggle_hint')
-              }
-              onClick={toggleMic}
-            >
-              🎙️
-            </button>
-          )}
+          <MicControl />
           <button
             className="btn"
             style={{ padding: 8 }}

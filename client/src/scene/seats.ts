@@ -32,10 +32,18 @@ export function seatAngles(count: number, youIndex: number): number[] {
   return angles
 }
 
+/**
+ * A seated character is ~12% of the scene wide on a phone, so the extreme
+ * side chairs would hang past the room's edge and get clipped. Keep every seat
+ * far enough in that the whole body and its nameplate stay inside.
+ */
+const X_MIN = 13
+const X_MAX = 87
+
 export function seatAt(angleDeg: number, isYou: boolean): Seat {
   const a = (angleDeg * Math.PI) / 180
   const sin = Math.sin(a)
-  const x = CX + RX * Math.cos(a)
+  const x = Math.min(X_MAX, Math.max(X_MIN, CX + RX * Math.cos(a)))
   // far side sits a touch higher; the near chair drops so the table edge reads in front of you
   let y = CY - RY * sin - (sin > 0 ? 2 : 0)
   if (isYou) y += 5
