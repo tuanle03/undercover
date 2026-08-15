@@ -464,6 +464,12 @@ export default function Stage() {
           <i />
           <span>{t('room_label')}&nbsp;·&nbsp;{state.code}</span>
         </button>
+        {phase !== 'lobby' && phase !== 'reveal' && phase !== 'game_over' && (
+          <div id="wordchip">
+            <span>{t('your_word')}</span>
+            <b>{you.role === 'mrwhite' ? t('mrwhite_card') : (you.word ?? '…')}</b>
+          </div>
+        )}
         <div id="phasechip">
           <span id="phasename">{t(PHASE_KEY[phase])}</span>
           <div id="turnchip" className={speaker ? 'on' : ''}>
