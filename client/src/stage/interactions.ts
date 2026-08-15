@@ -7,6 +7,7 @@
    Only the intent travels over the wire (see index.ts `throw:item` /
    `express:self`); every reaction below is re-derived locally on each client. */
 
+import { handheld } from './world'
 import type { Expression, ThrowItem } from '../../../shared/types'
 import {
   chime,
@@ -535,7 +536,7 @@ if(kind==='tomato'){
     L.innerHTML = ''
     const p = this.radial.id ? this.h.byId(this.radial.id) : undefined
     if (!p) return
-    const phone = document.documentElement.dataset.vw === 'phone'
+    const phone = handheld()
     const isSelf = p.self
     const items: string[] = isSelf ? [...SELF_ORDER] : [...ORDER]
     const anchor = { x: p._x, y: p._y - p._w * (isSelf ? 0.62 : 0.66) }

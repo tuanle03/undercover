@@ -8,6 +8,27 @@
   --cone-rot:0deg; --cone-spread:1;
   --rail:0px;
 
+  /* ============ SAFE-AREA DESIGN SYSTEM ============
+     Four raw insets, then SEMANTIC tokens every component uses. Nothing in the
+     layout writes env() directly — components ask for "the left page edge" or
+     "the dock floor" and the token resolves it. On a flat-top phone the insets
+     are 0 and max() keeps the design's own rhythm; on a notched one only what
+     must move moves. */
+  --sa-t:env(safe-area-inset-top,0px);
+  --sa-r:env(safe-area-inset-right,0px);
+  --sa-b:env(safe-area-inset-bottom,0px);
+  --sa-l:env(safe-area-inset-left,0px);
+  --gut:12px;                                    /* the design's own breathing room */
+  --edge-l:max(var(--sa-l),var(--gut));          /* left page edge */
+  --edge-r:max(var(--sa-r),var(--gut));          /* right page edge */
+  --hud-t:max(var(--sa-t),10px);                 /* first row of chrome */
+  --dock-b:max(var(--sa-b),12px);                /* thumb dock floor / home indicator */
+  --sheet-b:max(var(--sa-b),14px);               /* bottom-sheet inner floor */
+  /* a centred cutout (Island, notch, punch-hole) owns the middle of the top
+     band; anything that would sit there drops below this line instead */
+  --cutout-h:calc(var(--sa-t) + 8px);
+  --kb:0px;                                      /* on-screen keyboard height */
+
   /* ---- ENVIRONMENT SLOTS (overridden per place; weather layers on top) ---- */
   --wall-a:#10152A; --wall-b:var(--s1); --wall-c:#182036;      /* back wall */
   --wain-a:#1A2138; --wain-b:#151B30;                          /* wainscot / floor band */
@@ -337,7 +358,7 @@
   padding:8px 12px;border-radius:12px;backdrop-filter:blur(6px)}
 #convotoggle .badge{background:var(--lamp);color:#33220C;font-size:10px;min-width:16px;height:16px;border-radius:8px;display:flex;align-items:center;justify-content:center;padding:0 4px}
 
-/* ============ ACTION BAR (mic + throwables + clue input) ============ */
+/* ============ ACTION BAR (mic + chat + clue input) ============ */
 #actionbar{position:absolute;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom));z-index:52;
   display:flex;gap:9px;align-items:center;justify-content:center;padding:0 12px;
   transform:translateY(150%);transition:transform .55s cubic-bezier(.3,1.2,.4,1);pointer-events:none}
@@ -542,51 +563,72 @@ html[data-vw="wide"]{--rail:clamp(268px,23vw,340px)}
 html[data-vw="wide"] #cluewrap{max-width:380px}
 html[data-vw="wide"] #actionbar{gap:10px}
 
-/* ---------- mid + phone: conversation band under a centred room ---------- */
-html[data-vw="mid"],html[data-vw="phone"]{--rail:0px;--convo-h:min(26vh,220px);--bar-h:114px}
-html[data-vw="mid"] #room,html[data-vw="phone"] #room,
-html[data-vw="mid"] #vignette,html[data-vw="phone"] #vignette,
-html[data-vw="mid"] #grain,html[data-vw="phone"] #grain{bottom:calc(var(--convo-h) + var(--bar-h) + env(safe-area-inset-bottom))}
-html[data-vw="mid"] #convo,html[data-vw="phone"] #convo{
-  width:min(760px,100%);left:50%;transform:translateX(-50%);right:auto;top:auto;height:var(--convo-h);
-  bottom:calc(var(--bar-h) + env(safe-area-inset-bottom));
-  border-left:1px solid rgba(255,255,255,.07);border-right:1px solid rgba(255,255,255,.07);
-  border-top:1px solid rgba(255,255,255,.09);border-radius:16px 16px 0 0;
-  background:linear-gradient(180deg,rgba(9,12,22,.92),rgba(9,12,22,.97))}
-html[data-vw="mid"] #convo::before,html[data-vw="phone"] #convo::before{display:none}
-html[data-vw="mid"] #convohead,html[data-vw="phone"] #convohead{padding:8px 16px 6px}
-html[data-vw="mid"] #convolist,html[data-vw="phone"] #convolist{padding:10px 16px 12px;gap:11px}
+/* ---------- mid + phone: the world keeps the screen, chat is a sheet ----------
+   Not a shrunken desktop. The conversation no longer carves a permanent band
+   out of the world; it rides up as a bottom sheet over it, and every control
+   lives in one thumb-reachable dock row. */
+html[data-vw="mid"],html[data-vw="phone"],html[data-vw="land"]{--rail:0px;--bar-h:0px;--convo-h:0px}
+/* the sheet: hidden until the chat pill raises it, riding the keyboard */
+html:not([data-vw="wide"]) #convo{
+  left:0;right:0;top:auto;bottom:var(--kb,0px);width:auto;height:min(60vh,470px);
+  max-height:calc(100% - var(--kb,0px) - var(--sa-t) - 10px);z-index:64;
+  background:linear-gradient(180deg,rgba(17,22,42,.98),rgba(11,14,26,.99));
+  border:1px solid rgba(255,255,255,.1);border-bottom:none;border-radius:22px 22px 0 0;
+  box-shadow:0 -18px 50px rgba(0,0,0,.55);
+  transform:translateY(106%);transition:transform .4s cubic-bezier(.3,1.05,.4,1)}
+html:not([data-vw="wide"]) #convo.open{transform:translateY(0)}
+html:not([data-vw="wide"]) #convo::before{display:none}
+html:not([data-vw="wide"]) #convolist{padding:10px max(16px,var(--sa-l)) var(--sheet-b) max(16px,var(--sa-r))}
+html:not([data-vw="wide"]) #convohead{padding:4px max(18px,var(--sa-r)) 6px max(18px,var(--sa-l))}
+/* the grab handle doubles as the close affordance */
+#convograb{display:none;width:100%;padding:10px 0 0;justify-content:center;flex:0 0 auto;cursor:pointer}
+#convograb i{width:38px;height:4px;border-radius:2px;background:rgba(255,255,255,.22)}
+html:not([data-vw="wide"]) #convograb{display:flex}
+#convoscrim{position:fixed;inset:0;z-index:63;background:rgba(4,6,14,.5);opacity:0;pointer-events:none;transition:opacity .3s}
+html:not([data-vw="wide"]) #convo.open ~ #convoscrim,
+html:not([data-vw="wide"]) #convoscrim.on{opacity:1;pointer-events:auto}
+/* the chat pill lives in the dock and carries the unread count */
+#chatpill{display:none;position:relative;align-items:center;justify-content:center;min-width:52px;height:46px;
+  border-radius:14px;background:linear-gradient(180deg,rgba(32,40,66,.95),rgba(20,26,46,.95));
+  border:1.5px solid rgba(255,255,255,.14);color:var(--txt-dim);box-shadow:0 6px 18px rgba(0,0,0,.4)}
+#chatpill svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#chatpill .badge{position:absolute;right:-5px;top:-5px;min-width:17px;height:17px;border-radius:9px;background:var(--lamp);
+  color:#33220C;font-family:var(--disp);font-weight:800;font-size:10px;display:none;align-items:center;justify-content:center;padding:0 4px}
+#chatpill .badge.on{display:flex}
+html:not([data-vw="wide"]) #chatpill{display:flex}
+html:not([data-vw="wide"]) #convo #cluewrap{margin:0 max(16px,var(--sa-l)) var(--sheet-b) max(16px,var(--sa-r));flex:0 0 auto}
+/* the dock is ONE row: mic, chat, and whatever the phase makes primary */
+html:not([data-vw="wide"]) #actionbar{flex-wrap:nowrap;gap:8px}
+html:not([data-vw="wide"]) #actionbar #cluewrap{flex:1 1 auto;min-width:0}
+/* the dock itself sits on the safe floor and never on the home indicator */
+html:not([data-vw="wide"]) #actionbar{bottom:var(--dock-b);padding-left:var(--edge-l);padding-right:var(--edge-r)}
 /* ---------- phone compaction ---------- */
 html[data-vw="phone"] .centry .ctext{font-size:14.5px}
 html[data-vw="phone"] .cluetext{font-size:16.5px}
 html[data-vw="phone"] .centry .cface{width:30px;height:30px}
-html[data-vw="phone"] #worldpanel{right:8px;top:52px;width:min(250px,84vw)}
+html[data-vw="phone"] #worldpanel{right:var(--edge-r);top:calc(var(--hud-t) + 46px);width:min(250px,84vw)}
 html[data-vw="phone"] #actionbar{gap:7px;flex-wrap:wrap;justify-content:center}
 html[data-vw="phone"] #micpill .miclabel{display:none}
 html[data-vw="phone"] #micpill{padding-right:4px}
-html[data-vw="phone"] #cluewrap{flex:1 0 100%;order:-1;max-width:none}
-html[data-vw="phone"] #rack{gap:8px;padding:0 8px;height:44px}
-html[data-vw="phone"] .rackitem{width:40px;height:40px}
 html[data-vw="phone"] #miclock{width:34px;height:34px}
 html[data-vw="phone"] .roomtag{padding:5px 8px;font-size:11px;gap:5px}
 html[data-vw="phone"] .roomtag span{max-width:52px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 html[data-vw="phone"] #phasename{font-size:11.5px;letter-spacing:.1em;padding:3px 10px}
-html[data-vw="phone"] #phasechip{top:34px}
+/* the top centre belongs to the camera cutout: the phase chip drops below it */
+html[data-vw="phone"] #phasechip{top:calc(var(--hud-t) + 44px)}
 html[data-vw="phone"] #turnchip{padding:2px 9px 2px 3px}
 html[data-vw="phone"] #turnchip .tface{width:20px;height:20px}
 html[data-vw="phone"] #turnchip b{font-size:11px}
 html[data-vw="phone"] .hudbtn{width:34px;height:34px}
 /* compact visuals, full-size touch: invisible 44px hit area, centred on the control */
-html[data-vw="phone"] .hudbtn,html[data-vw="phone"] #miclock,html[data-vw="phone"] .rackitem{position:relative}
-html[data-vw="phone"] .hudbtn::after,html[data-vw="phone"] #miclock::after,html[data-vw="phone"] .rackitem::after{
+html[data-vw="phone"] .hudbtn,html[data-vw="phone"] #miclock{position:relative}
+html[data-vw="phone"] .hudbtn::after,html[data-vw="phone"] #miclock::after{
   content:"";position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%)}
 html[data-vw="phone"] #timerwrap{width:30px;height:30px}
-html[data-vw="phone"] html[data-vw="phone"] .seat{width:78px}
 html[data-vw="phone"] .seat .nameplate{font-size:10.5px;padding:1px 7px 2px}
-html[data-vw="phone"] #scoreboard{width:25%;right:3%;top:17%}
+html[data-vw="phone"] #scoreboard{width:30%;min-width:88px;right:var(--edge-r);top:max(12%,calc(var(--sa-t) + 46px))}
 html[data-vw="phone"] .sbtitle{font-size:7px;letter-spacing:.14em}
 html[data-vw="phone"] .sbrow{font-size:8.5px}
-html[data-vw="phone"] .shelf,html[data-vw="phone"] .poster{display:none}
 html[data-vw="phone"] .bubble{max-width:180px;font-size:13.5px}
 html[data-vw="phone"] #tallyrace{gap:14px;height:120px}
 html[data-vw="phone"] .trface{width:42px}
@@ -602,13 +644,17 @@ html[data-vw="wide"][data-convo="band"] #verdictwrap{bottom:calc(var(--convo-h) 
 /* mid + phone: the room is dense — the lobby stack docks in the (empty) action-bar
    strip below the conversation, a dedicated UI zone clear of every character */
 html[data-vw="mid"] #lobbyui,html[data-vw="phone"] #lobbyui{
-  bottom:calc(12px + env(safe-area-inset-bottom));width:min(92%,560px);gap:8px}
-/* the lobby now shares that strip with the mic + chat bar, so it stacks above it */
-html[data-vw="mid"] .p-lobby #lobbyui,html[data-vw="phone"] .p-lobby #lobbyui{
-  bottom:calc(70px + 12px + env(safe-area-inset-bottom))}
+  left:var(--edge-l);right:var(--edge-r);bottom:calc(var(--dock-b) + 62px);width:auto;transform:none;gap:8px}
 html[data-vw="mid"] #lobbycount,html[data-vw="phone"] #lobbycount{text-align:center}
 html[data-vw="mid"] #dossier,html[data-vw="phone"] #dossier,
 html[data-vw="mid"] #whiteui,html[data-vw="phone"] #whiteui{top:calc(50% - (var(--convo-h) + var(--bar-h))/2)}
+
+/* ---------- phone: cards become bottom sheets, clear of the cutout ---------- */
+html[data-vw="phone"] #dossier,html[data-vw="phone"] #whiteui,html[data-vw="phone"] #gameoverui{
+  left:0;right:0;top:auto;bottom:0;width:auto;max-width:none;
+  max-height:calc(100% - var(--sa-t) - 10px);padding-bottom:var(--sheet-b)}
+html[data-vw="phone"] #dossier,html[data-vw="phone"] #whiteui,html[data-vw="phone"] #gameoverui{transform:translateY(106%)}
+html[data-vw="phone"] .p-reveal #dossier,html[data-vw="phone"] .p-mrwhite #whiteui,html[data-vw="phone"] .p-gameover #gameoverui{transform:translateY(0)}
 
 /* forced device frame: renders the game at a real phone surface size on any window */
 html.deviceframe,html.deviceframe body{background:#05060C}
@@ -920,3 +966,97 @@ html.deviceframe #stage{left:50%;top:50%;width:var(--dev-w,390px);height:var(--d
 .proj{position:absolute;z-index:35;pointer-events:none;will-change:transform}
 #stage.shake #world{animation:shakeA .4s}
 @keyframes shakeA{0%,100%{transform:translate(0,0)}20%{transform:translate(-6px,3px)}40%{transform:translate(5px,-4px)}60%{transform:translate(-3px,2px)}}
+
+
+/* ============ LOBBY CARDS (picker · how to play) ============
+   Ported from the approved prototype. On phones these become bottom sheets
+   (see the tier rules above), so the same markup serves both. */
+#scrim{position:absolute;inset:0;z-index:60;background:rgba(4,6,14,.55);opacity:0;pointer-events:none;transition:opacity .3s;backdrop-filter:blur(2px)}
+#scrim.on{opacity:1;pointer-events:auto}
+#cardscrim{position:fixed;inset:0;z-index:60;background:rgba(4,6,14,.55);opacity:0;pointer-events:none;transition:opacity .3s}
+#cardscrim.on{opacity:1;pointer-events:auto}
+html[data-modal="on"] #actionbar{transform:translateY(150%)!important;pointer-events:none}
+.modalcard{position:absolute;left:50%;top:50%;transform:translate(-50%,-46%) scale(.96);z-index:61;width:min(92%,400px);
+  background:linear-gradient(180deg,rgba(24,30,52,.98),rgba(14,18,34,.99));border:1px solid rgba(255,255,255,.12);border-radius:20px;
+  box-shadow:0 30px 80px rgba(0,0,0,.7);opacity:0;pointer-events:none;transition:.32s cubic-bezier(.3,1.2,.4,1);
+  max-height:min(86vh,640px);display:flex;flex-direction:column}
+.modalcard.on{opacity:1;pointer-events:auto;transform:translate(-50%,-50%) scale(1)}
+.modalcard-head{display:flex;align-items:center;justify-content:space-between;padding:16px 18px 10px;flex:0 0 auto}
+.modalcard-head h3{font-family:var(--disp);font-weight:800;font-size:16px;color:var(--paper);letter-spacing:.02em}
+.modalcard-head .sub{font-size:11px;color:var(--txt-dim);font-weight:700;margin-top:2px}
+.modalcard-x{width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center;color:var(--txt-dim);border:1px solid rgba(255,255,255,.1)}
+.modalcard-x:hover{color:var(--paper);border-color:rgba(255,180,84,.4)}
+.modalcard-body{padding:2px 18px 18px;overflow-y:auto;scrollbar-width:thin}
+.modalcard-body h4{font-family:var(--disp);font-weight:800;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--txt-dim);margin:14px 0 8px}
+.modalcard-body h4:first-child{margin-top:4px}
+
+/* ---- the character picker is a casting call, not an avatar grid:
+       a big lit preview plus the full-body roster, so every silhouette
+       reads at a glance ---- */
+#avacard{width:min(94%,560px)}
+#avastage{display:flex;gap:16px;align-items:center;margin:2px 0 12px}
+#avaspot{flex:0 0 150px;height:172px;border-radius:16px;position:relative;overflow:hidden;
+  background:radial-gradient(95% 60% at 50% 16%,rgba(255,196,110,.18),transparent 62%),linear-gradient(180deg,#1B2340,#111629);
+  border:1px solid rgba(255,255,255,.09);display:flex;align-items:flex-end;justify-content:center}
+#avaspot::before{content:"";position:absolute;left:50%;bottom:10px;width:100px;height:20px;transform:translateX(-50%);
+  border-radius:50%;background:radial-gradient(closest-side,rgba(255,196,110,.28),transparent 70%)}
+/* the full-body rig is 100x166, so size the preview by the box height or the
+   ears get cropped off the top */
+#avaspot .agent{position:relative;width:84px;margin-bottom:12px;animation:breath 3.4s ease-in-out infinite;transform-origin:50% 95%}
+#avaspot .eyes{animation:blink 5.2s infinite;transform-origin:center;transform-box:fill-box}
+#avaspot .agent.swap{animation:charswap .35s cubic-bezier(.3,1.4,.4,1),breath 3.4s .35s ease-in-out infinite}
+@keyframes charswap{0%{opacity:0;transform:translateY(8px) scale(.92)}100%{opacity:1;transform:translateY(0) scale(1)}}
+#avainfo{flex:1;min-width:0}
+#avainfo h2{font-family:var(--disp);font-weight:800;font-size:20px;color:var(--paper);letter-spacing:.01em}
+#avainfo p{font-size:12.5px;color:var(--txt-dim);font-weight:700;margin:4px 0 14px;line-height:1.45}
+#avapick{font-size:13px}
+.navbtn:disabled{opacity:.45;cursor:default;transform:none}
+#pickgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.pickbtn{position:relative;border-radius:12px;padding:8px 3px 3px;transition:.16s;border:1.5px solid transparent}
+.pickbtn svg{width:100%;display:block;overflow:visible}
+.pickbtn:not(.taken):hover{transform:translateY(-3px);background:rgba(255,255,255,.05)}
+.pickbtn.sel{border-color:rgba(255,180,84,.55);background:rgba(255,180,84,.08);box-shadow:0 3px 12px rgba(255,180,84,.16)}
+
+/* ---- phone: a card is a bottom sheet that stops short of the cutout ---- */
+html[data-vw="phone"] .modalcard,html[data-vw="land"] .modalcard{
+  left:0;right:0;top:auto;bottom:0;width:auto;max-width:none;
+  max-height:calc(100% - var(--sa-t) - 10px);border-radius:22px 22px 0 0;
+  transform:translateY(106%) scale(1)}
+html[data-vw="phone"] .modalcard.on,html[data-vw="land"] .modalcard.on{transform:translateY(0) scale(1)}
+html[data-vw="phone"] .modalcard-head{padding-top:20px;padding-left:max(18px,var(--sa-l));padding-right:max(18px,var(--sa-r))}
+html[data-vw="phone"] .modalcard-head::before{content:"";position:absolute;left:50%;top:8px;width:38px;height:4px;
+  border-radius:2px;background:rgba(255,255,255,.22);transform:translateX(-50%)}
+html[data-vw="phone"] .modalcard-body{padding-bottom:var(--sheet-b);
+  padding-left:max(18px,var(--sa-l));padding-right:max(18px,var(--sa-r))}
+html[data-vw="phone"] #avastage{flex-direction:column;gap:10px;align-items:stretch}
+html[data-vw="phone"] #avaspot{flex:0 0 176px;height:176px}
+html[data-vw="phone"] #avaspot .agent{width:90px}
+html[data-vw="phone"] #avainfo{text-align:center}
+/* the roster becomes a horizontal touch carousel under the preview */
+html[data-vw="phone"] #pickgrid,html[data-vw="land"] #pickgrid{
+  display:flex;overflow-x:auto;gap:8px;padding:2px 2px 10px;scroll-snap-type:x proximity}
+html[data-vw="phone"] .pickbtn,html[data-vw="land"] .pickbtn{flex:0 0 62px;scroll-snap-align:center}
+.modalcard-head{position:relative}
+
+/* ---- how to play ---- */
+#howcard{width:min(94%,430px)}
+#howcard .stepscene{height:150px;border-radius:14px;background:radial-gradient(120% 120% at 50% 20%,#232C4E,#141A2E);
+  border:1px solid rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
+#howcard .stepscene svg{width:100%;height:100%}
+#howcard .steptag{position:absolute;left:10px;top:10px;font-family:var(--disp);font-weight:800;font-size:10px;letter-spacing:.16em;color:#33220C;background:linear-gradient(180deg,var(--lamp),#E89A3C);border-radius:6px;padding:3px 8px}
+#howcard h2{font-family:var(--disp);font-weight:800;font-size:18px;color:var(--paper);margin:14px 0 6px}
+#howcard p{font-size:13.5px;line-height:1.55;color:#C6CCE2;font-weight:600;min-height:64px}
+#howcard p b{color:#FFEAC4}
+#hownav{display:flex;align-items:center;justify-content:space-between;margin-top:12px}
+#howdots{display:flex;gap:6px}
+#howdots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.16);transition:.25s;cursor:pointer}
+#howdots i.on{background:var(--lamp);transform:scale(1.3)}
+.navbtn{font-family:var(--disp);font-weight:800;font-size:13px;padding:9px 18px;border-radius:12px;color:var(--txt-dim);border:1.5px solid rgba(255,255,255,.14)}
+.navbtn:hover{color:var(--paper);border-color:rgba(255,180,84,.4)}
+.navbtn.go{color:#33220C;background:linear-gradient(180deg,var(--lamp),#E89A3C);border:none;box-shadow:0 5px 14px rgba(255,180,84,.35),0 2px 0 #B57427}
+.rolegrid{display:flex;gap:8px;margin-top:4px}
+/* the dots use the component's own class, not the prototype's id */
+#hownav .dots{display:flex;gap:6px}
+#hownav .dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.16);transition:.25s}
+#hownav .dots i.on{background:var(--lamp);transform:scale(1.3)}
+#howcard .steptag{position:static;display:inline-block;margin-bottom:10px}

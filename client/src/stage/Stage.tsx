@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import type { Phase, RoomSettings, ThrowItem } from '../../../shared/types'
 import { AVATAR_COUNT, MIN_PLAYERS, SETTINGS_LIMITS, WORD_PACKS, PLACES, WEATHER_THEMES } from '../../../shared/types'
 import { useGame } from '../game'
@@ -6,7 +7,7 @@ import { useT } from '../i18n'
 import { useCountdown, usePrevious } from '../hooks'
 import { useVoice } from '../voice-context'
 import { StageEngine, THROWABLES, CONVO_MODES, type ConvoMode, type StagePlayer } from './engine'
-import { agentSVG, agentColor } from './rig'
+import { agentSVG, agentColor, CHARACTERS } from './rig'
 import { primeAudio, tick, isSoundOn, toggleSound } from './sound'
 
 /* server phase -> the mockup's stage class */
@@ -51,6 +52,9 @@ export default function Stage() {
     return CONVO_MODES.includes(m as ConvoMode) ? (m as ConvoMode) : 'dock'
   })
   const cooldownRef = useRef(0)
+  /* below the wide tier the conversation is a bottom sheet, not a rail */
+  const [sheetOpen, setSheetOpen] = useState(false)
+  const [unread, setUnread] = useState(0)
 
   const phase = state?.phase ?? 'lobby'
   const prevPhase = usePrevious(phase)
@@ -117,6 +121,36 @@ export default function Stage() {
       engineRef.current = null
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  /* the sheet is only a sheet below the wide tier; the rail is always visible */
+  const sheetTier = () => document.documentElement.dataset.vw !== 'wide'
+  /* unread only accrues while the conversation is out of sight */
+  const readCount = useRef(0)
+  useEffect(() => {
+    if (!sheetTier() || sheetOpen) {
+      readCount.current = chat.length
+      setUnread(0)
+      return
+    }
+    setUnread(Math.max(0, chat.length - readCount.current))
+  }, [chat.length, sheetOpen])
+
+  /* the on-screen keyboard: publish its height so the sheet rides above it */
+  useEffect(() => {
+    const vv = window.visualViewport
+    if (!vv) return
+    const sync = () => {
+      const kb = Math.max(0, innerHeight - vv.height - vv.offsetTop)
+      document.documentElement.style.setProperty('--kb', Math.round(kb) + 'px')
+    }
+    vv.addEventListener('resize', sync)
+    vv.addEventListener('scroll', sync)
+    sync()
+    return () => {
+      vv.removeEventListener('resize', sync)
+      vv.removeEventListener('scroll', sync)
+    }
   }, [])
 
   /* players roster (names, avatars, alive, scores) */
@@ -531,9 +565,10 @@ export default function Stage() {
 
       <LobbyUi shareRoom={shareRoom} />
 
-      <ActionBar myTurn={myTurn} />
+      <ActionBar myTurn={myTurn} unread={unread} openChat={() => setSheetOpen(true)} />
 
-      <ConvoRail />
+      <ConvoRail open={sheetOpen} close={() => setSheetOpen(false)} myTurn={myTurn} />
+      <div id="convoscrim" className={sheetOpen ? 'on' : ''} onClick={() => setSheetOpen(false)} />
 
       <WorldPanel open={worldOpen} close={() => setWorldOpen(false)} convoMode={convoMode} pickConvo={pickConvo} />
     </div>
@@ -720,6 +755,26 @@ function LobbyUi({ shareRoom }: { shareRoom: () => void }) {
   const { state, send } = useGame()
   const { t } = useT()
   const [picking, setPicking] = useState(false)
+  const [howOpen, setHowOpen] = useState(() => {
+    try {
+      return localStorage.getItem('uc_how_seen') !== '1'
+    } catch {
+      return false
+    }
+  })
+  /* a card owns the screen while it is open, so the thumb dock stands down */
+  const modalOpen = picking || howOpen
+  useEffect(() => {
+    document.documentElement.dataset.modal = modalOpen ? 'on' : ''
+  }, [modalOpen])
+  const closeHow = () => {
+    setHowOpen(false)
+    try {
+      localStorage.setItem('uc_how_seen', '1')
+    } catch {
+      /* private mode: they'll see it again, which is the safe failure */
+    }
+  }
   if (!state) return null
   const { you, players } = state
   const me = players.find((p) => p.id === you.id)
@@ -728,33 +783,10 @@ function LobbyUi({ shareRoom }: { shareRoom: () => void }) {
 
   return (
     <div id="lobbyui">
-      {picking && (
-        <div className="chips" style={{ justifyContent: 'center', maxWidth: 340 }}>
-          {Array.from({ length: AVATAR_COUNT }, (_, i) => {
-            const owner = players.find((p) => p.avatarIdx === i)
-            const mine = owner?.id === you.id
-            return (
-              <button
-                key={i}
-                className={`chip ${mine ? 'on' : ''}`}
-                disabled={!!owner && !mine}
-                style={{ opacity: owner && !mine ? 0.35 : 1, padding: '4px 6px' }}
-                onClick={() => {
-                  if (!mine) void send('lobby:setAvatar', { avatarIdx: i })
-                  setPicking(false)
-                }}
-              >
-                <span
-                  style={{ position: 'relative', display: 'inline-block', width: 26, height: 26, borderRadius: '50%', overflow: 'hidden', background: '#242C48' }}
-                  dangerouslySetInnerHTML={{
-                    __html: `<div style="position:absolute;left:50%;top:50%;width:152%;transform:translate(-50%,-50%) translateY(21.9%)">${agentSVG(i, { coat: false })}</div>`,
-                  }}
-                />
-              </button>
-            )
-          })}
-        </div>
-      )}
+      <Modal open={modalOpen} dismiss={() => (picking ? setPicking(false) : closeHow())}>
+        {picking && <CastingCall close={() => setPicking(false)} />}
+        {howOpen && <HowToPlay close={closeHow} />}
+      </Modal>
       <div id="lobbycount">
         <b id="lc">{players.length}</b>/10 <span>{t('agents_in')}</span>
         {' · '}
@@ -764,6 +796,10 @@ function LobbyUi({ shareRoom }: { shareRoom: () => void }) {
         {' · '}
         <button style={link} onClick={shareRoom}>
           {t('invite')}
+        </button>
+        {' · '}
+        <button style={link} onClick={() => setHowOpen(true)}>
+          {t('how_title')}
         </button>
       </div>
       {you.isHost ? (
@@ -781,8 +817,22 @@ function LobbyUi({ shareRoom }: { shareRoom: () => void }) {
   )
 }
 
-/* ================= action bar ================= */
-function ActionBar({ myTurn }: { myTurn: boolean }) {
+/* the engine publishes the layout tier on <html>; React needs to see it too,
+   because below the wide tier the composer belongs to the chat sheet */
+function useTier() {
+  const [tier, setTier] = useState(() => document.documentElement.dataset.vw ?? 'wide')
+  useEffect(() => {
+    const html = document.documentElement
+    const mo = new MutationObserver(() => setTier(html.dataset.vw ?? 'wide'))
+    mo.observe(html, { attributes: true, attributeFilter: ['data-vw'] })
+    setTier(html.dataset.vw ?? 'wide')
+    return () => mo.disconnect()
+  }, [])
+  return tier
+}
+
+/* ================= composer (clue + chat) ================= */
+function Composer({ myTurn, autoFocus = false }: { myTurn: boolean; autoFocus?: boolean }) {
   const { state, send } = useGame()
   const { t } = useT()
   const [text, setText] = useState('')
@@ -812,8 +862,53 @@ function ActionBar({ myTurn }: { myTurn: boolean }) {
   }
 
   return (
+    <div id="cluewrap" className={`${myTurn ? 'yourturn' : ''} ${!canSend ? 'locked' : ''}`}>
+      <span id="inputmode" className={myTurn ? 'clue' : ''}>
+        {myTurn ? t('mode_clue') : t('mode_chat')}
+      </span>
+      <input
+        id="chatinput"
+        placeholder={placeholder}
+        autoComplete="off"
+        autoFocus={autoFocus}
+        disabled={!canSend}
+        maxLength={myTurn ? 120 : 300}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => e.key === 'Enter' && submit()}
+      />
+      <button id="sendbtn" aria-label={t('send')} disabled={!canSend || !text.trim()} onClick={submit}>
+        <svg viewBox="0 0 24 24">
+          <path d="M3 11.5 21 3l-8.5 18-2.4-7.1L3 11.5z" />
+        </svg>
+      </button>
+    </div>
+  )
+}
+
+/* ================= action bar ================= */
+function ActionBar({ myTurn, unread, openChat }: { myTurn: boolean; unread: number; openChat: () => void }) {
+  const { state, send } = useGame()
+  const { t } = useT()
+  const tier = useTier()
+  if (!state) return null
+  const you = state.you
+  const phase = state.phase
+  /* One thumb row. Below the wide tier the composer lives in the chat sheet —
+     except on your own turn, when the clue box has to be right there. */
+  const dockComposer = tier === 'wide' || myTurn
+
+  return (
     <div id="actionbar">
       <MicPill />
+      {tier !== 'wide' && (
+        <button id="chatpill" onClick={openChat} aria-label={t('chat_header')}>
+          <svg viewBox="0 0 24 24">
+            <path d="M21 12a8 8 0 0 1-8 8H7l-4 3v-5.5A8 8 0 0 1 11 4h2a8 8 0 0 1 8 8Z" />
+          </svg>
+          <span className={`badge ${unread > 0 ? 'on' : ''}`}>{unread > 9 ? '9+' : unread}</span>
+        </button>
+      )}
       {you.isHost && phase === 'discussion' && (
         <button id="startvote" title={t('start_vote')} onClick={() => void send('game:forceVoting')}>
           <svg viewBox="0 0 24 24">
@@ -822,26 +917,7 @@ function ActionBar({ myTurn }: { myTurn: boolean }) {
           <span className="svlabel">{t('start_vote')}</span>
         </button>
       )}
-      <div id="cluewrap" className={`${myTurn ? 'yourturn' : ''} ${!canSend ? 'locked' : ''}`}>
-        <span id="inputmode" className={myTurn ? 'clue' : ''}>
-          {myTurn ? t('mode_clue') : t('mode_chat')}
-        </span>
-        <input
-          id="chatinput"
-          placeholder={placeholder}
-          autoComplete="off"
-          disabled={!canSend}
-          maxLength={myTurn ? 120 : 300}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && submit()}
-        />
-        <button id="sendbtn" aria-label={t('send')} disabled={!canSend || !text.trim()} onClick={submit}>
-          <svg viewBox="0 0 24 24">
-            <path d="M3 11.5 21 3l-8.5 18-2.4-7.1L3 11.5z" />
-          </svg>
-        </button>
-      </div>
+      {dockComposer && <Composer myTurn={myTurn} />}
     </div>
   )
 }
@@ -1032,7 +1108,8 @@ function MicPill() {
 }
 
 /* ================= conversation rail ================= */
-function ConvoRail() {
+function ConvoRail({ open, close, myTurn }: { open: boolean; close: () => void; myTurn: boolean }) {
+  const tier = useTier()
   const { state, chat } = useGame()
   const { t } = useT()
   const listRef = useRef<HTMLDivElement>(null)
@@ -1077,7 +1154,10 @@ function ConvoRail() {
   const nameOf = (pid: string) => (pid === state.you.id ? t('you') : (state.players.find((p) => p.id === pid)?.nickname ?? '?'))
 
   return (
-    <aside id="convo">
+    <aside id="convo" className={open ? 'open' : ''}>
+      <div id="convograb" onClick={close} role="button" tabIndex={0} aria-label={t('close')}>
+        <i />
+      </div>
       <div id="convohead" className="railhead">
         <b>{t('chat_header')}</b>
         <span className="roundtag" id="roundlabel">
@@ -1103,7 +1183,135 @@ function ConvoRail() {
           </div>
         ))}
       </div>
+      {tier !== 'wide' && !myTurn && <Composer myTurn={false} autoFocus={open} />}
     </aside>
+  )
+}
+
+/* A card is a modal on the stage, not a child of whatever opened it — nested
+   inside the lobby stack its own box became the containing block and clipped it. */
+function Modal({ open, dismiss, children }: { open: boolean; dismiss: () => void; children: React.ReactNode }) {
+  const host = document.getElementById('stage')
+  if (!host) return null
+  return createPortal(
+    <>
+      <div id="cardscrim" className={open ? 'on' : ''} onClick={dismiss} />
+      {children}
+    </>,
+    host,
+  )
+}
+
+/* ================= character picker: a casting call ================= */
+function CastingCall({ close }: { close: () => void }) {
+  const { state, send } = useGame()
+  const { t } = useT()
+  const you = state?.you
+  const [idx, setIdx] = useState(() => state?.players.find((p) => p.id === you?.id)?.avatarIdx ?? 0)
+  if (!state || !you) return null
+  const taken = new Map(state.players.map((p) => [p.avatarIdx, p.id]))
+  const owner = taken.get(idx)
+  const mine = owner === you.id
+  const key = CHARACTERS[idx % CHARACTERS.length].k
+
+  return (
+    <div className="modalcard on" id="avacard" role="dialog" aria-label={t('ava_title')}>
+      <div className="modalcard-head">
+        <div>
+          <h3>{t('ava_title')}</h3>
+          <div className="sub">{t('ava_sub')}</div>
+        </div>
+        <button className="modalcard-x" onClick={close} aria-label={t('close')}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+            <path d="M5 5l14 14M19 5L5 19" />
+          </svg>
+        </button>
+      </div>
+      <div className="modalcard-body">
+        <div id="avastage">
+          {/* the full figure, lit — you pick a character, not an icon */}
+          <div id="avaspot">
+            <div className="agent" key={idx} dangerouslySetInnerHTML={{ __html: agentSVG(idx) }} />
+          </div>
+          <div id="avainfo">
+            <h2>{t('char_' + key)}</h2>
+            <p>{t('tag_' + key)}</p>
+            <button
+              id="avapick"
+              className="navbtn go"
+              disabled={!!owner && !mine}
+              onClick={() => {
+                if (!mine) void send('lobby:setAvatar', { avatarIdx: idx })
+                close()
+              }}
+            >
+              {mine ? t('ava_yours') : owner ? t('ava_taken') : t('ava_pick')}
+            </button>
+          </div>
+        </div>
+        <div id="pickgrid">
+          {CHARACTERS.map((c, i) => {
+            const held = taken.get(i)
+            return (
+              <button
+                key={c.k}
+                className={`pickbtn ${i === idx ? 'sel' : ''} ${held === you.id ? 'mine' : held !== undefined ? 'taken' : ''}`}
+                onClick={() => setIdx(i)}
+                aria-label={t('char_' + c.k)}
+                dangerouslySetInnerHTML={{ __html: agentSVG(i) }}
+              />
+            )
+          })}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/* ================= how to play ================= */
+const HOW_STEPS = [1, 2, 3, 4, 5, 6]
+function HowToPlay({ close }: { close: () => void }) {
+  const { t } = useT()
+  const [step, setStep] = useState(0)
+  const n = HOW_STEPS[step]
+  return (
+    <div className="modalcard on" id="howcard" role="dialog" aria-label={t('how_title')}>
+      <div className="modalcard-head">
+        <div>
+          <h3>{t('how_title')}</h3>
+          <div className="sub">{t('how_sub')}</div>
+        </div>
+        <button className="modalcard-x" onClick={close} aria-label={t('close')}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+            <path d="M5 5l14 14M19 5L5 19" />
+          </svg>
+        </button>
+      </div>
+      <div className="modalcard-body">
+        <span className="steptag">{t('how_step', { n })}</span>
+        <h2 id="howhead">{t(`how_${n}_h`)}</h2>
+        <p id="howtext" dangerouslySetInnerHTML={{ __html: t(`how_${n}_p`) }} />
+        <div id="hownav">
+          <button className="navbtn" disabled={step === 0} onClick={() => setStep((v) => Math.max(0, v - 1))} aria-label="‹">
+            ‹
+          </button>
+          <div className="dots">
+            {HOW_STEPS.map((_, i) => (
+              <i key={i} className={i === step ? 'on' : ''} />
+            ))}
+          </div>
+          {step < HOW_STEPS.length - 1 ? (
+            <button className="navbtn" onClick={() => setStep((v) => v + 1)} aria-label="›">
+              ›
+            </button>
+          ) : (
+            <button className="navbtn go" onClick={close}>
+              {t('how_got')}
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
   )
 }
 

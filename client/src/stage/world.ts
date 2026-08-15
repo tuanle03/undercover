@@ -348,9 +348,14 @@ const arcAtDeg = (tb: ReturnType<typeof arcTable>, deg: number) =>
 /** How much of the circle is reserved for you at the near edge. */
 export const NEAR_GAP = 44
 
-export function compose(W: number, H: number, n: number, phone: boolean, sa: Insets): Comp {
+/** `reserve` is the measured height of the chrome docked at the bottom (thumb
+    dock, and the lobby stack above it). Guessing it covered characters. */
+export function compose(W: number, H: number, n: number, phone: boolean, sa: Insets, reserve = 0): Comp {
   const short = H - sa.t - sa.b < 520                       // landscape phone
-  const band = { t: sa.t + (short ? 58 : phone ? 56 : 66), b: H - sa.b - (short ? 60 : phone ? 96 : 110) }
+  const band = {
+    t: sa.t + (short ? 58 : phone ? 56 : 66),
+    b: H - sa.b - Math.max(reserve, short ? 60 : phone ? 96 : 110),
+  }
   const bandH = band.b - band.t
   const cx = W / 2
   const tall = bandH / W
@@ -416,6 +421,14 @@ const el = (tag: string, cls = '') => {
 const rnd = (n = 1) => Math.random() * n
 const pick = <T,>(a: T[]): T | undefined => a[Math.floor(Math.random() * a.length)]
 const RM = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+
+/* Portrait AND landscape phones get the handheld treatment: smaller figures,
+   fewer particles, no backdrop blur. Lives here so the engine and the
+   interaction layer can both ask without importing each other. */
+export const handheld = () => {
+  const t = document.documentElement.dataset.vw
+  return t === 'phone' || t === 'land'
+}
 
 function mixHex(h1: string, h2: string, t: number) {
   const parse = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))

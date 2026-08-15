@@ -13,6 +13,7 @@ import {
   ENV,
   WX,
   compose,
+  handheld,
   seatSlots,
   type Comp,
   type Insets,
@@ -142,6 +143,7 @@ export class StageEngine {
   private thunderT: number | undefined
   private noteT: number | undefined
   private demoTimers: number[] = []
+  private bubbles: { id: string; el: HTMLElement }[] = []
   private phaseSeq = 0
   private vidx = 0
   private prepTokens: Record<string, HTMLElement> = {}
@@ -273,8 +275,11 @@ export class StageEngine {
 
   /* ================= viewport / layout tiers ================= */
   syncViewport() {
-    const w = this.stage.getBoundingClientRect().width
-    document.documentElement.dataset.vw = w < 900 ? 'phone' : w < 1240 ? 'mid' : 'wide'
+    const r = this.stage.getBoundingClientRect()
+    /* the tiers the mobile design was drawn for: a landscape phone is its own
+       composition, and a tablet is not a big phone */
+    document.documentElement.dataset.vw =
+      r.height < 500 && r.width > r.height ? 'land' : r.width < 520 ? 'phone' : r.width < 1240 ? 'mid' : 'wide'
     setTimeout(() => this.renderScoreboard(), 0)
   }
   restage() {
@@ -382,11 +387,11 @@ export class StageEngine {
   layoutSeats() {
     const W = this.RW(),
       H = this.RH()
-    const phone = document.documentElement.dataset.vw === 'phone'
+    const phone = handheld()
     const n = this.players.length
     if (!n) return
     /* the circle of players is the anchor; the scene is built around it */
-    const c = compose(W, H, n, phone, this.insets())
+    const c = compose(W, H, n, phone, this.insets(), this.bottomReserve())
     this.comp = c
     const guests = this.players.filter((q) => !q.self)
     const me = this.you()
@@ -452,6 +457,20 @@ export class StageEngine {
       const r = meEl.getBoundingClientRect()
       this.stage.style.setProperty('--lobby-floor', Math.max(120, Math.round(r.top - st.top - 14)) + 'px')
     }
+  }
+
+  /* How much of the bottom the docked chrome actually occupies right now. The
+     composition band stops above it, so no character is ever covered. */
+  private bottomReserve() {
+    const st = this.stage.getBoundingClientRect()
+    let top = st.bottom
+    for (const sel of ['#actionbar', '#lobbyui']) {
+      const el = this.stage.querySelector(sel) as HTMLElement | null
+      if (!el || !el.offsetParent) continue
+      const r = el.getBoundingClientRect()
+      if (r.height > 0) top = Math.min(top, r.top)
+    }
+    return Math.max(0, Math.round(st.bottom - top) + 10)
   }
 
   /* the whole room turns toward something that just happened in the world */
@@ -690,12 +709,20 @@ export class StageEngine {
       if (o === p) return
       const el = this.seatEl(o)
       if (!el || el.classList.contains('ghost')) return
-      const dx = p._x - o._x
-      const rot = Math.max(-10, Math.min(10, dx / 60))
-      const hg = el.querySelector('.head-g') as HTMLElement
-      hg.style.transform = `rotate(${rot}deg)`
-      setTimeout(() => (hg.style.transform = ''), dur * 0.8)
+      this.ix.gazeAt(o.id, p._x)
+      setTimeout(() => this.ix.gazeClear(o.id), dur * 0.8)
     })
+    /* one bubble per speaker, and only a couple in the air at once — six
+       people talking used to stack every bubble on the same top clamp */
+    this.bubbles = this.bubbles.filter((x) => x.el.isConnected)
+    const mine = this.bubbles.find((x) => x.id === id)
+    if (mine) {
+      mine.el.remove()
+      this.bubbles = this.bubbles.filter((x) => x !== mine)
+    }
+    const cap = handheld() ? 2 : 4
+    while (this.bubbles.length >= cap) this.bubbles.shift()!.el.remove()
+
     const b = document.createElement('div')
     b.className = 'bubble'
     const W = this.RW()
@@ -703,16 +730,35 @@ export class StageEngine {
     if (onRight) b.classList.add('right')
     b.textContent = text
     this.fx.appendChild(b)
-    const bw = Math.min(200, text.length * 8 + 40)
+    const bw = Math.min(handheld() ? 170 : 200, text.length * 8 + 40)
+    const bh = b.getBoundingClientRect().height || 38
     let bx = onRight ? p._x - bw + 14 : p._x - 14
     bx = Math.max(8, Math.min(W - bw - 8, bx))
-    const by = p._y - 140 * p._sc - 46
+    const top = this.insets().t + 46
+    let by = p._y - 140 * p._sc - 46
+    /* stack upward off anything already in the air, and if there is no sky
+       left, sit below the speaker instead of piling onto the clamp */
+    for (let i = 0; i < this.bubbles.length; i++) {
+      const o = this.bubbles.find((x) => {
+        const r = x.el.getBoundingClientRect()
+        const sr = this.stage.getBoundingClientRect()
+        const ox = r.left - sr.left, oy = r.top - sr.top
+        return ox < bx + bw + 6 && ox + r.width + 6 > bx && oy < by + bh + 6 && oy + r.height + 6 > by
+      })
+      if (!o) break
+      by = o.el.getBoundingClientRect().top - this.stage.getBoundingClientRect().top - bh - 8
+    }
+    if (by < top) by = p._y + 18 * p._sc
     b.style.left = bx + 'px'
-    b.style.top = Math.max(54, by) + 'px'
+    b.style.top = by + 'px'
+    this.bubbles.push({ id, el: b })
     pop()
     setTimeout(() => {
       b.classList.add('fade')
-      setTimeout(() => b.remove(), 400)
+      setTimeout(() => {
+        b.remove()
+        this.bubbles = this.bubbles.filter((x) => x.el !== b)
+      }, 400)
     }, dur)
   }
 
@@ -733,20 +779,16 @@ export class StageEngine {
   private lookAt(p: P, x: number, dur = 1200) {
     const el = this.seatEl(p)
     if (!el || el.classList.contains('ghost')) return
-    const hg = el.querySelector('.head-g') as HTMLElement
-    hg.style.transform = `rotate(${clampN((x - p._x) / 70, -10, 10)}deg)`
-    setTimeout(() => {
-      if (hg) hg.style.transform = ''
-    }, dur)
+    /* the same tokens the interaction layer drives, so game beats and idle
+       presence never fight over the head transform */
+    this.ix.gazeAt(p.id, x)
+    setTimeout(() => this.ix.gazeClear(p.id), dur)
   }
   private lookAway(p: P, fromX: number, dur = 1400) {
     const el = this.seatEl(p)
     if (!el || el.classList.contains('ghost')) return
-    const hg = el.querySelector('.head-g') as HTMLElement
-    hg.style.transform = `rotate(${clampN(-(fromX - p._x) / 60, -11, 11)}deg) translateY(1px)`
-    setTimeout(() => {
-      if (hg) hg.style.transform = ''
-    }, dur)
+    this.ix.gazeAt(p.id, p._x - (fromX - p._x))
+    setTimeout(() => this.ix.gazeClear(p.id), dur)
   }
   private leanIn(p: P, dur = 1400) {
     const el = this.seatEl(p)
@@ -917,7 +959,7 @@ export class StageEngine {
     const top = ranked[0]?.score
     let show: (P | 'gap')[] = ranked
     if (!this.sbOpen) {
-      const phone = document.documentElement.dataset.vw === 'phone'
+      const phone = handheld()
       const n = phone ? 1 : 4 /* the phone wall only has room for a plaque */
       if (ranked.length > n) {
         const lead = ranked.slice(0, n)
@@ -961,7 +1003,7 @@ export class StageEngine {
     /* slide it off the wall to the middle of the room and scale it up */
     const r = sb.getBoundingClientRect(),
       room = this.room.getBoundingClientRect()
-    const phone = document.documentElement.dataset.vw === 'phone'
+    const phone = handheld()
     const kW = Math.min(room.width * (phone ? 0.74 : 0.34), 340) / r.width
     const kH = (room.height * 0.78) / r.height /* never taller than the room */
     const k = Math.min(4.2, kW, kH)
