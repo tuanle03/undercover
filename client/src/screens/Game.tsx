@@ -12,6 +12,7 @@ import ConversationDock from '../components/ConversationDock'
 import ResultModal from '../components/ResultModal'
 import MrWhiteGuess from '../components/MrWhiteGuess'
 import GameOver from '../components/GameOver'
+import Dossier from '../components/Dossier'
 import { useT } from '../i18n'
 
 export const PHASE_LABEL_KEY: Record<Phase, string> = {
@@ -167,7 +168,7 @@ export default function Game() {
 
       {/* phase cards sit over the room, centred on it */}
       <main className="phase-area">
-        {state.phase === 'reveal' && <Reveal />}
+        {state.phase === 'reveal' && <Dossier />}
         {state.phase === 'result' && <ResultModal />}
         {state.phase === 'mrwhite_guess' && <MrWhiteGuess />}
         {state.phase === 'game_over' && <GameOver />}
@@ -201,37 +202,6 @@ export default function Game() {
       <ConversationDock />
 
       {spectatorBeat && <div className="phase-toast spectator-beat">{t('spectator_beat')}</div>}
-    </div>
-  )
-}
-
-function Reveal() {
-  const { state, send } = useGame()
-  const { t } = useT()
-  const you = state!.you
-  const isMrWhite = you.role === 'mrwhite'
-  const rerolls = state!.rerollsLeft ?? 0
-  return (
-    <div className="reveal-card">
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'center' }}>
-        <div className="folder">
-          <span className={`tape ${isMrWhite ? 'wild' : ''}`}>TOP SECRET</span>
-          <div className="doc">
-            <p className="doc-label">{t('your_word')}</p>
-            <p className="doc-word">{isMrWhite ? t('mrwhite_card') : you.word}</p>
-            {isMrWhite && <p className="doc-sub">{t('mrwhite_reveal_sub')}</p>}
-          </div>
-        </div>
-        {you.isHost && rerolls > 0 && (
-          <button
-            className="btn"
-            style={{ padding: '8px 14px', fontSize: 13 }}
-            onClick={() => void send('game:rerollWord')}
-          >
-            {t('reroll_word')} ({t('rerolls_left', { n: rerolls })})
-          </button>
-        )}
-      </div>
     </div>
   )
 }

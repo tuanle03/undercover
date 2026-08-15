@@ -4,7 +4,7 @@ import { useGame } from '../game'
 import { chime } from '../sound'
 import { useVoice } from '../voice-context'
 import Character from './Character'
-import { seatsFor, type Seat } from './seats'
+import { seatsFor, type Seat, type SceneBox } from './seats'
 import ThrowLayer, { SPLAT_MS, THROW_COOLDOWN_MS, THROW_FLIGHT_MS } from './ThrowLayer'
 import WeatherLayer from './WeatherLayer'
 import Scoreboard from './Scoreboard'
@@ -71,9 +71,25 @@ export default function OfficeScene({ aiming, onAimed }: { aiming: ThrowItem | n
 
   const players = state?.players ?? []
   const youId = state?.you.id ?? ''
+
+  // the ring is laid out against the measured room, exactly as the mockup does:
+  // its radius is capped in pixels, which a percentage-only layout cannot express
+  const roomRef = useRef<HTMLDivElement>(null)
+  const [box, setBox] = useState<SceneBox>({ w: 1200, h: 700, phone: false })
+  useEffect(() => {
+    const el = roomRef.current
+    if (!el) return
+    const ro = new ResizeObserver(() => {
+      const r = el.getBoundingClientRect()
+      if (r.width > 0) setBox({ w: r.width, h: r.height, phone: r.width < 1000 })
+    })
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+
   const seats = useMemo(
-    () => seatsFor(players.map((p) => p.id), youId),
-    [players.map((p) => p.id).join(','), youId],
+    () => seatsFor(players.map((p) => p.id), youId, box),
+    [players.map((p) => p.id).join(','), youId, box.w, box.h, box.phone],
   )
   const seatOfId = (id: string): Seat => seats[id] ?? { x: 50, y: 60, scale: 1 }
 
@@ -116,7 +132,7 @@ export default function OfficeScene({ aiming, onAimed }: { aiming: ThrowItem | n
     .join(' ')
 
   return (
-    <div className={sceneCls} style={spotStyle}>
+    <div className={sceneCls} style={spotStyle} ref={roomRef}>
       <div className="scene-room">
         <div className="scene-wall" />
         {STARS.map((s, i) => (
