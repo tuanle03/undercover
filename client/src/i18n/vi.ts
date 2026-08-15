@@ -67,6 +67,7 @@ export const vi = {
   mic_wait_hint: 'Chờ tới phần thảo luận',
   mic_toggle_hint: 'Bật/tắt mic',
   mic_hold: 'Giữ để nói',
+  vote_tray: 'Phiếu bầu',
   mic_live: 'ĐANG NÓI',
   mic_muted: 'Đã tắt mic',
   mic_open: 'Mic đang mở',

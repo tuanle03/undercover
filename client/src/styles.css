@@ -950,7 +950,8 @@ input::placeholder { color: var(--muted); }
 
 /* ---------- voting bar ---------- */
 .vote-bar {
-  position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 46;
+  /* sits above the action bar, which owns the bottom edge of the stage */
+  position: absolute; left: 50%; bottom: 78px; transform: translateX(-50%); z-index: 46;
   display: flex; gap: 8px; align-items: center; padding: 8px 12px; border-radius: 14px;
   background: rgba(11, 14, 26, 0.78); border: 1px solid var(--line);
   backdrop-filter: blur(8px); box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5);
@@ -1034,6 +1035,89 @@ input::placeholder { color: var(--muted); }
   padding: 4px 8px; font-size: 15px; cursor: pointer;
 }
 .react-palette { display: flex; gap: 6px; padding: 0 16px 8px; flex-wrap: wrap; }
+
+/* ---------- wall props, light cone, table clutter (mockup parity) ---------- */
+.scene-star {
+  position: absolute; width: 2px; height: 2px; border-radius: 50%; background: #dce6ff;
+  animation: twinkle 3s ease-in-out infinite; transition: opacity 0.8s;
+}
+@keyframes twinkle { 0%, 100% { opacity: 0.2; } 50% { opacity: 0.95; } }
+.scene-beach .scene-star { opacity: 0; }
+
+.scene-shelf {
+  position: absolute; right: 5.5%; top: 17%; width: 17%; height: 2.2%;
+  background: linear-gradient(180deg, #3a2b22, #2a1f18); border-radius: 3px;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.45);
+}
+.scene-shelf .prop { position: absolute; bottom: 100%; }
+.scene-shelf .plant { left: 4%; width: 22%; aspect-ratio: 0.8; }
+.scene-shelf .radio { right: 6%; width: 30%; aspect-ratio: 1.5; }
+.scene-shelf .files { left: 36%; width: 26%; aspect-ratio: 1.1; }
+
+.scene-clock {
+  position: absolute; left: 39.5%; top: 10%; width: 4%; aspect-ratio: 1; border-radius: 50%;
+  background: #f0e6ce; border: 5px solid #241c15; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+}
+.scene-clock i { position: absolute; left: 50%; top: 50%; background: #241c15; transform-origin: 50% 100%; border-radius: 2px; }
+.scene-clock .h { width: 2.5px; height: 26%; margin: -26% 0 0 -1.25px; transform: rotate(310deg); }
+.scene-clock .m { width: 2px; height: 36%; margin: -36% 0 0 -1px; animation: clock-tick 3600s linear infinite; }
+@keyframes clock-tick { to { transform: rotate(360deg); } }
+
+.scene-poster {
+  position: absolute; left: 30%; top: 11%; width: 5%;
+  background: linear-gradient(170deg, #eaddba, #d9c89b); border-radius: 3px; transform: rotate(-3deg);
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.4);
+  display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 10px 8px 12px;
+}
+.scene-poster b { font-family: var(--disp); font-size: clamp(6px, 0.85vw, 11px); color: #2a2118; letter-spacing: 0.06em; }
+.scene-poster .mugsil {
+  width: 44%; aspect-ratio: 1; border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 42%, #4b3b2c 32%, transparent 33%),
+    radial-gradient(ellipse at 50% 88%, #4b3b2c 40%, transparent 41%);
+  background-color: #decba0;
+}
+
+/* per-place wall props */
+.wprop { position: absolute; filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.45)); animation: prop-in 0.6s var(--ease-spring); }
+@keyframes prop-in { 0% { opacity: 0; transform: translateY(-8px) scale(0.94); } 100% { opacity: 1; } }
+.wprop.cabin-frame {
+  aspect-ratio: 0.78; background: linear-gradient(170deg, #4a3524, #31241a);
+  border: 4px solid #6b4a32; border-radius: 3px;
+  display: flex; align-items: flex-end; justify-content: center; overflow: hidden;
+}
+
+/* the lamp's visible light cone */
+.scene-cone {
+  position: absolute; left: 50%; top: calc(16.5vh + 44px); width: 0; height: 0;
+  transform: translateX(-50%); transform-origin: 50% 0; pointer-events: none;
+}
+.scene-cone::before {
+  content: ''; position: absolute; left: -32vmin; top: 0;
+  border-left: 32vmin solid transparent; border-right: 32vmin solid transparent;
+  border-top: 0; border-bottom: 62vh solid var(--lamp-warm);
+  filter: blur(14px); transform-origin: 50% 0; transition: border-bottom-color 1.2s ease;
+}
+.scene.is-voting .scene-cone::before { border-bottom-color: rgba(200, 190, 255, 0.05); }
+
+/* paper and clutter left on the felt */
+.table-scatter {
+  position: absolute; background: var(--paper2); border-radius: 2px;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35); opacity: 0.5;
+}
+.table-scatter.note { background: #fff9b0; opacity: 0.4; }
+.tray-label {
+  font-family: var(--disp); font-size: clamp(8px, 1vw, 12px); letter-spacing: 0.14em;
+  color: rgba(255, 255, 255, 0.15); text-transform: uppercase;
+}
+.table-tray { display: flex; align-items: center; justify-content: center; }
+
+/* the room goes dark for the Mr. White beat */
+.scene-blackout {
+  position: absolute; inset: 0; background: #04050c; opacity: 0; pointer-events: none;
+  z-index: 44; transition: opacity 0.35s;
+}
+.scene.is-blackout .scene-blackout { opacity: 0.82; }
 
 /* ---------- layout tiers ---------- */
 /* The game screen is one full-viewport stage, exactly as the approved mockup:

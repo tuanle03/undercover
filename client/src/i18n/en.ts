@@ -65,6 +65,7 @@ export const en: Record<MsgKey, string> = {
   mic_wait_hint: 'Wait for the discussion phase',
   mic_toggle_hint: 'Toggle mic',
   mic_hold: 'Hold to talk',
+  vote_tray: 'Ballot tray',
   mic_live: 'SPEAKING',
   mic_muted: 'Mic off',
   mic_open: 'Mic open',

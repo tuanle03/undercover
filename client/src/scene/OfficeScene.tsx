@@ -9,7 +9,16 @@ import ThrowLayer, { SPLAT_MS, THROW_COOLDOWN_MS, THROW_FLIGHT_MS } from './Thro
 import WeatherLayer from './WeatherLayer'
 import Scoreboard from './Scoreboard'
 import TableNote from './TableNote'
+import WallProps from './WallProps'
 import { useT } from '../i18n'
+
+/** Fixed star field on the night wall — placed, not random, so it never jitters. */
+const STARS: [number, number, number][] = [
+  [36, 6, 0],
+  [56, 11, 0.8],
+  [66, 5, 1.6],
+  [30, 16, 2.2],
+]
 
 /** Rig is 64x84 at scale 1; the spotlight is sized from the drawn body. */
 const RIG_W = 110
@@ -110,6 +119,9 @@ export default function OfficeScene({ aiming, onAimed }: { aiming: ThrowItem | n
     <div className={sceneCls} style={spotStyle}>
       <div className="scene-room">
         <div className="scene-wall" />
+        {STARS.map((s, i) => (
+          <span key={i} className="scene-star" style={{ left: `${s[0]}%`, top: `${s[1]}%`, animationDelay: `${s[2]}s` }} />
+        ))}
         <div className="scene-window">
           <span className="scene-celestial" />
           <span className="scene-horizon" />
@@ -118,10 +130,7 @@ export default function OfficeScene({ aiming, onAimed }: { aiming: ThrowItem | n
           <span className="scene-mullion-v" />
           <span className="scene-mullion-h" />
         </div>
-        <div className="scene-clock">
-          <i className="h" />
-          <i className="m" />
-        </div>
+        <WallProps place={place} />
         <Scoreboard open={sbOpen} onToggle={() => setSbOpen((o) => !o)} />
         <div className="scene-wainscot" />
         <div className="scene-garland" aria-hidden>
@@ -137,12 +146,21 @@ export default function OfficeScene({ aiming, onAimed }: { aiming: ThrowItem | n
             </div>
           </div>
         </div>
+        <div className="scene-cone" />
         <div className="scene-pool" />
         <div className="scene-table">
           <div className="table-rim" />
           <div className="table-felt" />
           <div className="table-glow" />
-          <div className="table-tray" />
+          <span className="table-scatter" style={{ left: '23%', top: '40%', width: 34, height: 24, transform: 'rotate(-9deg)' }} />
+          <span className="table-scatter" style={{ left: '70%', top: '52%', width: 28, height: 20, transform: 'rotate(14deg)' }} />
+          <span
+            className="table-scatter note"
+            style={{ left: '31%', top: '64%', width: 30, height: 22, transform: 'rotate(4deg)' }}
+          />
+          <div className="table-tray">
+            <span className="tray-label">{t('vote_tray')}</span>
+          </div>
         </div>
       </div>
 
@@ -150,6 +168,7 @@ export default function OfficeScene({ aiming, onAimed }: { aiming: ThrowItem | n
       <div className="scene-fogbank" />
       <div className="scene-envtint" />
       <WeatherLayer theme={state.weather} />
+      <div className="scene-blackout" />
       <div className="spot-dim" />
       <div className="spot-shaft" />
       <div className="spot-pool" />
