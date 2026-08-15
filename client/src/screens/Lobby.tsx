@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { MAX_PLAYERS } from '../../../shared/types'
-import { MIN_PLAYERS, SETTINGS_LIMITS, WEATHER_THEMES, type RoomSettings } from '../../../shared/types'
+import { MIN_PLAYERS, SETTINGS_LIMITS, WEATHER_THEMES, WORD_PACKS, type RoomSettings } from '../../../shared/types'
 import { useGame } from '../game'
 import { AgentFace } from '../scene/AgentSvg'
 import SettingRow from '../components/SettingRow'
@@ -114,6 +114,24 @@ export default function Lobby() {
               onClick={() => void send('lobby:updateSettings', { weather: w })}
             >
               {t(`weather_${w}`)}
+            </button>
+          ))}
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <span style={{ flexBasis: '100%' }}>{t('set_wordpack')}</span>
+          {WORD_PACKS.map((wp) => (
+            <button
+              key={wp}
+              className="btn"
+              disabled={!you.isHost}
+              style={{
+                padding: '6px 10px',
+                fontSize: 12,
+                border: settings.wordPack === wp ? '2px solid var(--accent)' : '2px solid transparent',
+              }}
+              onClick={() => void send('lobby:updateSettings', { wordPack: wp })}
+            >
+              {t(`pack_${wp}`)}
             </button>
           ))}
         </div>

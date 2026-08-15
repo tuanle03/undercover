@@ -1,0 +1,20 @@
+[
+  ["coffee","milk tea"], ["beach","swimming pool"], ["pizza","burger"], ["cat","dog"],
+  ["motorbike","bicycle"], ["sandwich","hot dog"], ["Christmas","New Year"], ["singer","actor"],
+  ["football","volleyball"], ["mountain","hill"], ["rain","storm"], ["market","supermarket"],
+  ["orange","tangerine"], ["watermelon","cantaloupe"], ["lion","tiger"], ["fried chicken","grilled chicken"],
+  ["fried egg","boiled egg"], ["smoothie","juice"], ["ice cream","frozen yogurt"], ["Paris","London"],
+  ["hotel","hostel"], ["taxi","ride share"], ["elevator","escalator"], ["cinema","theater"],
+  ["Netflix","YouTube"], ["TikTok","Instagram Reels"], ["fried rice","noodles"], ["ketchup","mustard"],
+  ["chili","pepper"], ["beer","wine"], ["matcha","chocolate"], ["banana","mango"],
+  ["durian","jackfruit"], ["crab","lobster"], ["shrimp","prawn"], ["fish","squid"],
+  ["sparrow","pigeon"], ["bee","butterfly"], ["ant","termite"], ["elephant","rhino"],
+  ["horse","donkey"], ["pen","pencil"], ["notebook","diary"], ["desk","dining table"],
+  ["window","door"], ["blanket","pillow"], ["summer","spring"], ["sunrise","sunset"],
+  ["moon","sun"], ["star","shooting star"], ["table tennis","badminton"], ["boxing","kickboxing"],
+  ["chess","checkers"], ["poker","blackjack"], ["lottery","bingo"], ["magic show","circus"],
+  ["painter","photographer"], ["chef","baker"], ["police officer","security guard"], ["lawyer","judge"],
+  ["farmer","fisherman"], ["car","bus"], ["train","subway"], ["boat","ferry"],
+  ["Batman","Superman"], ["Coke","Pepsi"], ["McDonald's","KFC"], ["email","text message"],
+  ["watch","clock"], ["glasses","sunglasses"], ["piano","guitar"], ["violin","cello"]
+]

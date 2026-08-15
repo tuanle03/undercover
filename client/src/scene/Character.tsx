@@ -94,7 +94,7 @@ function Character({
         </div>
       )}
       <div className="char-head">
-        <Agent idx={player.avatarIdx} width={46} />
+        <Agent idx={player.avatarIdx} width={54} />
       </div>
       {hit && <span className="splat">{shaking ? '💫' : THROW_EMOJI[hit]}</span>}
       <div className="char-name">

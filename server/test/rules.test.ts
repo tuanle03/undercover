@@ -18,6 +18,13 @@ describe('clampSettings', () => {
   })
 })
 
+describe('clampSettings wordPack', () => {
+  it('accepts known packs and rejects junk', () => {
+    expect(clampSettings({ wordPack: 'en' } as any, DEFAULT_SETTINGS).wordPack).toBe('en')
+    expect(clampSettings({ wordPack: 'xx' } as any, DEFAULT_SETTINGS).wordPack).toBe('vi')
+  })
+})
+
 describe('validateStart', () => {
   it('needs 4-10 players', () => {
     expect(validateStart(3, DEFAULT_SETTINGS)).toBe('NEED_MIN_PLAYERS')

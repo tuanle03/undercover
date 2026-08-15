@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useGame } from '../game'
+import { chime, thud, tick } from '../sound'
 import { useT } from '../i18n'
 import { AgentFace } from '../scene/AgentSvg'
 
@@ -32,10 +33,11 @@ export default function ResultModal() {
       .sort((a, b) => b - a)
     const close = counts.length >= 2 && counts[0] - counts[1] <= 1
     const hold = close ? 1100 : 0
-    const at = (ms: number, s: number) => timers.current.push(window.setTimeout(() => setStep(s), ms))
-    if (close) at(1500, 1)
-    at(1500 + hold, 2)
-    at(2050 + hold, 3)
+    const at = (ms: number, s: number, fx?: () => void) =>
+      timers.current.push(window.setTimeout(() => { setStep(s); fx?.() }, ms))
+    if (close) at(1500, 1, tick)
+    at(1500 + hold, 2, thud)
+    at(2050 + hold, 3, chime)
     const cleanup = timers.current
     return () => cleanup.forEach(clearTimeout)
     // eslint-disable-next-line react-hooks/exhaustive-deps

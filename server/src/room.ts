@@ -45,7 +45,7 @@ export class Room {
   clueLog: ClueEntry[] = []
   threads = new Map<string, string>() // suspicion: from -> to, round-scoped
   revealAll?: ClientRoomState['revealAll']
-  usedPairs = new Set<number>()
+  usedPairs = new Set<string>()
   protected wordPair?: [string, string]
   protected timer?: NodeJS.Timeout
   protected graceTimers = new Map<string, NodeJS.Timeout>()
@@ -350,7 +350,7 @@ export class Room {
         ? WEATHER_THEMES[Math.floor(Math.random() * WEATHER_THEMES.length)]
         : this.settings.weather
 
-    const { pair } = pickPair(this.usedPairs)
+    const { pair } = pickPair(this.usedPairs, this.settings.wordPack)
     // 50% swap so undercover word is not always the "second" word across replays
     const [civWord, ucWord] = Math.random() < 0.5 ? pair : [pair[1], pair[0]]
     this.wordPair = [civWord, ucWord]

@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { useGame } from '../game'
 import { useT } from '../i18n'
+import { pop } from '../sound'
 import { AgentFace } from '../scene/AgentSvg'
 
 /**
@@ -58,7 +59,7 @@ export default function EvidenceBoard({ open, onClose }: { open: boolean; onClos
   const tapSuspect = (targetId: string) => {
     if (!canThread || targetId === you.id) return
     // server toggles when re-targeting the same player
-    void send('thread:set', { target: targetId }).catch(() => {})
+    void send('thread:set', { target: targetId }).then(() => pop(), () => {})
   }
 
   const cluesOf = (playerId: string) =>
