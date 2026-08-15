@@ -13,16 +13,18 @@ export type Phase =
 export const WORD_PACKS = ['vi', 'en'] as const
 export type WordPack = (typeof WORD_PACKS)[number]
 
-export const WEATHER_THEMES = ['sunny', 'rain', 'snow', 'night', 'fog'] as const
+export const WEATHER_THEMES = ['clear', 'sunny', 'rain', 'storm', 'snow', 'fog', 'overcast'] as const
 export type WeatherTheme = (typeof WEATHER_THEMES)[number]
 
-export const THROW_ITEMS = ['rock', 'brick', 'tomato', 'egg'] as const
+export const PLACES = ['office', 'beach', 'cabin'] as const
+export type Place = (typeof PLACES)[number]
+
+export const THROW_ITEMS = ['tomato', 'egg', 'rock'] as const
 export type ThrowItem = (typeof THROW_ITEMS)[number]
 export const THROW_EMOJI: Record<ThrowItem, string> = {
-  rock: '🪨',
-  brick: '🧱',
   tomato: '🍅',
   egg: '🥚',
+  rock: '🪨',
 }
 
 export type RoomSettings = {
@@ -35,6 +37,7 @@ export type RoomSettings = {
   resultSecs: number
   describeSecs: number
   weather: 'random' | WeatherTheme
+  place: 'random' | Place
   wordPack: WordPack
 }
 
@@ -48,10 +51,11 @@ export const DEFAULT_SETTINGS: RoomSettings = {
   resultSecs: 8,
   describeSecs: 30,
   weather: 'random',
+  place: 'random',
   wordPack: 'vi',
 }
 
-export const SETTINGS_LIMITS: Record<Exclude<keyof RoomSettings, 'weather' | 'wordPack'>, [number, number]> = {
+export const SETTINGS_LIMITS: Record<Exclude<keyof RoomSettings, 'weather' | 'place' | 'wordPack'>, [number, number]> = {
   undercovers: [1, 3],
   mrWhites: [0, 2],
   discussionSecs: [30, 600],
@@ -70,6 +74,7 @@ export type PublicPlayer = {
   id: string
   nickname: string
   avatarIdx: number
+  score: number
   alive: boolean
   connected: boolean
   ready: boolean
@@ -99,6 +104,7 @@ export type ClientRoomState = {
   settings: RoomSettings
   phaseEndsAt?: number // epoch ms
   weather?: WeatherTheme
+  place?: Place
   turnOrder?: string[]
   turnIndex?: number
   descriptions?: Record<string, string>

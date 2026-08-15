@@ -1,9 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { ChatMessage, ClientRoomState, ThrowItem } from '../../shared/types'
 import { clearSession, emitAck, getSocket, saveSession } from './socket'
-import { pop, splat, thud, whoosh } from './sound'
-
-export const AVATARS = ['🦊', '🐼', '🐸', '🐯', '🐰', '🐙', '🦄', '🐷', '🐨', '🦁', '🐧', '🐢']
 
 export type ThrowFx = { key: number; fromId: string; targetId: string; item: ThrowItem }
 
@@ -53,7 +50,6 @@ export function GameProvider({ children }: { children: ReactNode }) {
     s.on('chat:history', (ms: ChatMessage[]) => setChat(ms))
     s.on('chat:message', (m: ChatMessage) => {
       setChat((c) => [...c.slice(-199), m])
-      if (m.playerId !== 'system') pop()
     })
     s.on('chat:react', ({ messageId, emoji, playerId, on }: { messageId: string; emoji: string; playerId: string; on: boolean }) => {
       setChat((c) =>
@@ -81,8 +77,6 @@ export function GameProvider({ children }: { children: ReactNode }) {
       const key = ++throwKey.current
       setThrows((t) => [...t, { key, ...e }])
       window.setTimeout(() => setThrows((t) => t.filter((x) => x.key !== key)), 1200)
-      whoosh()
-      window.setTimeout(() => (e.item === 'rock' || e.item === 'brick' ? thud() : splat()), 600)
     })
     s.on('room:closed', (p: { reason?: string } | undefined) => {
       clearSession()

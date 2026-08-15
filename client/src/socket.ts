@@ -16,6 +16,7 @@ export function getSocket(): Socket {
       },
     })
   }
+  if (import.meta.env.DEV) (window as unknown as { __socket: Socket }).__socket = socket
   return socket
 }
 

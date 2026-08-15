@@ -38,10 +38,10 @@ describe('weather setting', () => {
 
 describe('weather lock at start', () => {
   it('locks the chosen theme and exposes it in snapshots', () => {
-    room.updateSettings(ids[0], { weather: 'night' })
+    room.updateSettings(ids[0], { weather: 'storm' })
     room.start(ids[0])
-    expect(room.weather).toBe('night')
-    expect(room.snapshotFor(ids[1]).weather).toBe('night')
+    expect(room.weather).toBe('storm')
+    expect(room.snapshotFor(ids[1]).weather).toBe('storm')
   })
 
   it('random picks one of the five themes', () => {
