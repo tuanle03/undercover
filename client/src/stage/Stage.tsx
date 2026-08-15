@@ -550,7 +550,7 @@ export default function Stage() {
   )
 }
 
-function mapPlayers(players: { id: string; nickname: string; avatarIdx: number; alive: boolean; connected: boolean; score: number }[], youId: string): StagePlayer[] {
+function mapPlayers(players: { id: string; nickname: string; avatarIdx: number; alive: boolean; connected: boolean; ready: boolean; score: number }[], youId: string): StagePlayer[] {
   return players.map((p) => ({
     id: p.id,
     name: p.nickname,
@@ -558,6 +558,7 @@ function mapPlayers(players: { id: string; nickname: string; avatarIdx: number; 
     self: p.id === youId,
     alive: p.alive,
     connected: p.connected,
+    ready: p.ready,
     score: p.score,
   }))
 }
@@ -718,7 +719,7 @@ function startErrorOf(
   const badCount = settings.undercovers + settings.mrWhites
   if (players.length < MIN_PLAYERS) return t('need_min_players', { min: MIN_PLAYERS, n: players.length })
   if (badCount > badMax) return t('too_many_bad_for', { max: badMax, n: players.length })
-  if (!players.every((p) => p.ready)) return t('waiting_ready')
+  if (!players.every((p) => p.ready)) return `${t('waiting_ready')} (${players.filter((p) => p.ready).length}/${players.length})`
   return null
 }
 

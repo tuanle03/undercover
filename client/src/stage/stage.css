@@ -293,6 +293,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--lamp);outline-o
 .seat .nameplate .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;vertical-align:1px}
 /* your own chair: a warmer plate and a small brass tack under it — not a selection highlight */
 .seat.self .nameplate{background:linear-gradient(180deg,#6A4E28,#42301A);border-color:rgba(255,196,110,.45);color:#FFEDCB}
+.p-lobby .seat.ready .nameplate::after{content:"✓";margin-left:5px;color:#3DDC97;font-weight:800;text-shadow:0 0 6px rgba(61,220,151,.6)}
+.p-lobby .seat:not(.ready) .nameplate{opacity:.7}
 .seat.self .nameplate::after{content:"";position:absolute;left:50%;bottom:-7px;width:5px;height:5px;border-radius:50%;
   transform:translateX(-50%);background:var(--lamp);box-shadow:0 0 6px rgba(255,180,84,.8)}
 .seat.self .nameplate{position:relative}

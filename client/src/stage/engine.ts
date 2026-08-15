@@ -30,6 +30,7 @@ export type StagePlayer = {
   self: boolean
   alive: boolean
   connected: boolean
+  ready: boolean
   score: number
 }
 
@@ -310,6 +311,7 @@ export class StageEngine {
       const el = this.seatEl(p)
       if (!el) return
       el.classList.toggle('ghost', !p.alive)
+      el.classList.toggle('ready', !!p.ready)
       const np = el.querySelector('.nameplate') as HTMLElement
       if (np) np.style.opacity = p.connected ? '' : '.45'
       if (arrive && !prevIds.has(p.id) && !p.self) {
