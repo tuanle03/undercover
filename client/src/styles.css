@@ -148,6 +148,13 @@ input::placeholder { color: var(--muted); }
 }
 .lang-switch button.on { background: var(--signal); color: #fff; }
 
+.avatar-mine { outline: 2px solid var(--lamp); }
+.avatar-picker {
+  display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px;
+  margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line);
+  justify-items: center;
+}
+
 /* ---------- game shell ---------- */
 .game { padding-bottom: 8px; }
 .wordcard {

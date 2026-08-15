@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { MAX_PLAYERS } from '../../../shared/types'
-import { MIN_PLAYERS, SETTINGS_LIMITS, WEATHER_THEMES, WORD_PACKS, type RoomSettings } from '../../../shared/types'
+import { AVATAR_COUNT, MIN_PLAYERS, SETTINGS_LIMITS, WEATHER_THEMES, WORD_PACKS, type RoomSettings } from '../../../shared/types'
 import { useGame } from '../game'
 import { AgentFace } from '../scene/AgentSvg'
 import SettingRow from '../components/SettingRow'
@@ -12,6 +12,7 @@ export default function Lobby() {
   const { micOn, toggleMic, supported } = useVoice()
   const { t } = useT()
   const [copied, setCopied] = useState(false)
+  const [pickingAvatar, setPickingAvatar] = useState(false)
   const [toasts, setToasts] = useState<{ id: number; text: string }[]>([])
   const prevRoster = useRef<Map<string, string> | null>(null)
   const roster = state?.players ?? []
@@ -74,9 +75,14 @@ export default function Lobby() {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 10 }}>
           {players.map((p) => (
             <div key={p.id} className="lobby-cell" style={{ opacity: p.connected ? 1 : 0.4 }}>
-              <div className={`avatar ${p.ready ? 'ready-pop' : ''}`} style={{ margin: '0 auto' }}>
+              <button
+                className={`avatar ${p.ready ? 'ready-pop' : ''} ${p.id === you.id ? 'avatar-mine' : ''}`}
+                style={{ margin: '0 auto', border: 0 }}
+                disabled={p.id !== you.id}
+                onClick={() => setPickingAvatar((v) => !v)}
+              >
                 <AgentFace idx={p.avatarIdx} size={38} />
-              </div>
+              </button>
               {p.micOn && <span style={{ fontSize: 11 }}>🎙️</span>}
               <p style={{ fontSize: 12, marginTop: 4 }}>
                 {p.isHost && '👑'}{p.nickname}
@@ -87,6 +93,30 @@ export default function Lobby() {
             <button className="lobby-invite" onClick={share} aria-label={t('room_code')}>+</button>
           )}
         </div>
+        {pickingAvatar ? (
+          <div className="avatar-picker">
+            {Array.from({ length: AVATAR_COUNT }, (_, i) => {
+              const owner = players.find((p) => p.avatarIdx === i)
+              const mine = owner?.id === you.id
+              return (
+                <button
+                  key={i}
+                  className={`avatar ${mine ? 'avatar-mine' : ''}`}
+                  style={{ border: 0, opacity: owner && !mine ? 0.3 : 1 }}
+                  disabled={!!owner && !mine}
+                  onClick={() => {
+                    if (!mine) void send('lobby:setAvatar', { avatarIdx: i })
+                    setPickingAvatar(false)
+                  }}
+                >
+                  <AgentFace idx={i} size={34} />
+                </button>
+              )
+            })}
+          </div>
+        ) : (
+          <p className="muted" style={{ fontSize: 11, marginTop: 8, textAlign: 'center' }}>{t('change_avatar')}</p>
+        )}
       </div>
 
       <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>

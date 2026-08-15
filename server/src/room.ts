@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type {
   ChatMessage, ClientRoomState, ClueEntry, LastResult, Phase, Role, RoomSettings, WeatherTheme, Winner,
 } from '../../shared/types'
-import { DEFAULT_SETTINGS, MAX_PLAYERS, WEATHER_THEMES } from '../../shared/types'
+import { AVATAR_COUNT, DEFAULT_SETTINGS, MAX_PLAYERS, WEATHER_THEMES } from '../../shared/types'
 import {
   clampSettings, assignRoles, validateStart, tallyVotes, checkWin, normalizeGuess, shuffleOrder,
 } from './rules'
@@ -68,10 +68,17 @@ export class Room {
     for (const p of this.players.values()) {
       if (p.nickname.toLowerCase() === lower) return { error: 'NAME_TAKEN' }
     }
+    // avatars are unique per room: fall back to the first free slot when the
+    // requested one is already claimed (MAX_PLAYERS < AVATAR_COUNT, so one
+    // always exists)
+    const wanted = Number.isInteger(avatarIdx) ? Math.min(AVATAR_COUNT - 1, Math.max(0, avatarIdx)) : 0
+    const taken = new Set([...this.players.values()].map((x) => x.avatarIdx))
+    let free = wanted
+    while (taken.has(free)) free = (free + 1) % AVATAR_COUNT
     const player: ServerPlayer = {
       id: randomUUID(),
       nickname: name,
-      avatarIdx: Number.isInteger(avatarIdx) ? Math.min(11, Math.max(0, avatarIdx)) : 0,
+      avatarIdx: free,
       joinOrder: this.joinCounter++,
       isHost: this.players.size === 0,
       connected: true,
@@ -104,6 +111,20 @@ export class Room {
   protected migrateHost(): void {
     const next = [...this.players.values()].sort((a, b) => a.joinOrder - b.joinOrder)[0]
     if (next) next.isHost = true
+  }
+
+  /** Switch to a free avatar in the lobby; each character belongs to one player. */
+  setAvatar(id: string, avatarIdx: number): string | null {
+    const p = this.players.get(id)
+    if (!p) return 'NOT_IN_ROOM'
+    if (this.phase !== 'lobby') return 'LOBBY_ONLY'
+    if (!Number.isInteger(avatarIdx) || avatarIdx < 0 || avatarIdx >= AVATAR_COUNT) return 'INVALID_TARGET'
+    for (const other of this.players.values()) {
+      if (other.id !== id && other.avatarIdx === avatarIdx) return 'AVATAR_TAKEN'
+    }
+    p.avatarIdx = avatarIdx
+    this.broadcastState()
+    return null
   }
 
   setReady(id: string, ready: boolean): void {

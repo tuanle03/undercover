@@ -163,6 +163,7 @@ export function createApp() {
     })
 
     socket.on('lobby:ready', throttledGuard('lobby:ready', 250, (room, id, p) => void room.setReady(id, !!p.ready)))
+    socket.on('lobby:setAvatar', throttledGuard('lobby:setAvatar', 250, (room, id, p) => room.setAvatar(id, Number(p.avatarIdx))))
     socket.on(
       'lobby:updateSettings',
       throttledGuard('lobby:updateSettings', 250, (room, id, p) => room.updateSettings(id, p)),
