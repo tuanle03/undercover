@@ -13,19 +13,18 @@ export type Phase =
 export const WORD_PACKS = ['vi', 'en'] as const
 export type WordPack = (typeof WORD_PACKS)[number]
 
-export const WEATHER_THEMES = ['sunny', 'rain', 'snow', 'night', 'fog'] as const
+export const WEATHER_THEMES = ['clear', 'sunny', 'rain', 'storm', 'snow', 'fog', 'overcast'] as const
 export type WeatherTheme = (typeof WEATHER_THEMES)[number]
 
 export const PLACES = ['office', 'beach', 'cabin'] as const
 export type Place = (typeof PLACES)[number]
 
-export const THROW_ITEMS = ['rock', 'brick', 'tomato', 'egg'] as const
+export const THROW_ITEMS = ['tomato', 'egg', 'rock'] as const
 export type ThrowItem = (typeof THROW_ITEMS)[number]
 export const THROW_EMOJI: Record<ThrowItem, string> = {
-  rock: '🪨',
-  brick: '🧱',
   tomato: '🍅',
   egg: '🥚',
+  rock: '🪨',
 }
 
 export type RoomSettings = {

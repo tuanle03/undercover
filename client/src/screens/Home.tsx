@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { AVATARS, useGame } from '../game'
-import { AgentFace } from '../scene/AgentSvg'
+import { useGame } from '../game'
+import { Face } from '../stage/Face'
 import { useT, type Lang } from '../i18n'
 
 const savedName = () => localStorage.getItem('undercover-nick') ?? ''
@@ -59,14 +59,14 @@ export default function Home() {
           onChange={(e) => setNickname(e.target.value)}
         />
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 8 }}>
-          {AVATARS.map((a, i) => (
+          {Array.from({ length: 12 }, (_, i) => (
             <button
-              key={a}
+              key={i}
               className="avatar"
               style={{ border: i === avatarIdx ? '2px solid var(--accent)' : '2px solid transparent' }}
               onClick={() => setAvatarIdx(i)}
             >
-              <AgentFace idx={i} size={34} />
+              <Face idx={i} size={34} />
             </button>
           ))}
         </div>
