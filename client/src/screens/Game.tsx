@@ -116,7 +116,6 @@ export default function Game() {
         </div>
 
         <div className="hudbtns">
-          <WordCard />
           {showTimer && (
             <div className="timerwrap" title={`${left}s`}>
               <svg viewBox="0 0 34 34" width="34" height="34">
@@ -176,6 +175,7 @@ export default function Game() {
 
       {/* one bar carries mic, throwables, Start Vote and the clue input */}
       <div className="action-bar">
+        <WordCard />
         <MicControl />
         {canThrow && (
           <div className="rack">

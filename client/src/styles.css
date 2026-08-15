@@ -1183,12 +1183,12 @@ input::placeholder { color: var(--muted); }
   font-family: var(--disp); font-weight: 800; font-size: 11px; font-variant-numeric: tabular-nums;
   color: var(--paper);
 }
-/* the word card lives in the HUD strip now, so it stops being a full-width block */
-.game-hud .wordcard {
-  flex: 0 0 auto; height: 38px; padding: 0 14px; font-size: 13px; border-radius: 10px;
+/* your secret word sits with your own controls, not in the room's HUD */
+.action-bar .wordcard {
+  flex: 0 0 auto; height: 46px; padding: 0 14px; font-size: 13px; border-radius: 14px;
   display: flex; align-items: center; justify-content: center; white-space: nowrap;
-  border: 1px solid rgba(255, 255, 255, 0.1); backdrop-filter: blur(6px);
-  font-family: var(--disp); font-weight: 700;
+  border: 1.5px solid var(--line); font-family: var(--disp); font-weight: 700;
+  max-width: 190px; overflow: hidden; text-overflow: ellipsis;
 }
 
 /* phase cards are overlays centred on the room, not a column below it */
@@ -1252,9 +1252,21 @@ input::placeholder { color: var(--muted); }
   .mic-pill { padding: 0 4px 0 6px; gap: 5px; }
   .mic-lock { width: 44px; height: 44px; }
   .cluewrap { flex: 1 1 100%; order: -1; max-width: none; }
-  .hudbtn { width: 34px; height: 34px; }
+  /* compact visuals, full-size touch: an invisible 44px hit area, centred */
+  .hudbtn { width: 34px; height: 34px; position: relative; }
+  .hudbtn::after { content: ''; position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); }
   .phasename { font-size: 11.5px; letter-spacing: 0.1em; padding: 3px 10px; }
-  .roomtag { padding: 5px 8px; font-size: 11px; }
+  .roomtag { padding: 5px 8px; font-size: 11px; gap: 5px; }
+  .roomtag span { max-width: 52px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* the phase chip drops under the strip so it never collides with the buttons */
+  .phasechip { top: 40px; }
+  .action-bar .wordcard { height: 44px; font-size: 12px; max-width: 130px; }
+  /* the mockup's phone room: wider window, no shelf clutter, table sits higher */
+  .scene-window { width: 30%; left: 4%; top: 13%; }
+  .scene-shelf, .scene-poster, .scene-clock { display: none; }
+  .scene-table { top: 58%; height: 27%; }
+  .scoreboard { top: 12%; }
+  .scene-star { opacity: 0.4; }
 }
 
 /* keyframes that lived in the retired dialogue block */
