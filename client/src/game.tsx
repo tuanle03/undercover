@@ -31,6 +31,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const [throws, setThrows] = useState<ThrowFx[]>([])
   const throwKey = useRef(0)
   const typingTimers = useRef(new Map<string, number>())
+  /* after leave(), stray room:state events must not re-save the old session */
+  const leftRef = useRef(false)
 
   const lastChatByPlayer = useMemo(() => {
     const map: Record<string, ChatMessage> = {}
@@ -44,6 +46,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     s.on('connect', () => setConnected(true))
     s.on('disconnect', () => setConnected(false))
     s.on('room:state', (st: ClientRoomState) => {
+      if (leftRef.current) return
       setState(st)
       saveSession(st.you.id, st.code)
     })
@@ -89,14 +92,24 @@ export function GameProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  const send = <T,>(event: string, payload: unknown = {}) =>
-    emitAck<T>(event, payload).catch((e: Error) => {
+  const send = <T,>(event: string, payload: unknown = {}) => {
+    if (event === 'room:join' || event === 'room:create') leftRef.current = false
+    return emitAck<T>(event, payload).catch((e: Error) => {
       setError(e.message)
       throw e
     })
+  }
 
   const leave = () => {
-    void emitAck('room:leave').catch(() => {})
+    leftRef.current = true
+    const s = getSocket()
+    /* reconnect with a clean handshake so the server can't resume us into the old room */
+    void emitAck('room:leave')
+      .catch(() => {})
+      .finally(() => {
+        s.disconnect()
+        s.connect()
+      })
     clearSession()
     setState(null)
     setChat([])

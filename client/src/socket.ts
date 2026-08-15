@@ -9,7 +9,14 @@ export function getSocket(): Socket {
     socket = io({
       auth: (cb) => {
         try {
-          cb(JSON.parse(localStorage.getItem(KEY) ?? '{}'))
+          const sess = JSON.parse(localStorage.getItem(KEY) ?? '{}') as { roomCode?: string }
+          /* an explicit /r/CODE link wins over the cached session — never resume a different room */
+          const urlCode = location.pathname.match(/^\/r\/([a-z]{4})$/i)?.[1]?.toUpperCase()
+          if (urlCode && sess.roomCode && sess.roomCode !== urlCode) {
+            localStorage.removeItem(KEY)
+            return cb({})
+          }
+          cb(sess)
         } catch {
           cb({})
         }
