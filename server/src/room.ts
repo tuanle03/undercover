@@ -369,7 +369,7 @@ export class Room {
     if (!p?.isHost) return 'ONLY_HOST'
     if (this.phase !== 'lobby') return 'GAME_STARTED'
     const players = [...this.players.values()]
-    if (players.some((x) => !x.ready)) return 'NOT_ALL_READY'
+    if (players.some((x) => !x.isHost && !x.ready)) return 'NOT_ALL_READY'
     const err = validateStart(players.length, this.settings)
     if (err) return err
 
@@ -396,7 +396,6 @@ export class Room {
       player.micOn = false
     }
     this.round = 1
-    for (const player of this.players.values()) player.score = 0
     this.winner = undefined
     this.revealAll = undefined
     this.lastResult = undefined
