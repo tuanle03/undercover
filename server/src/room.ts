@@ -44,6 +44,7 @@ export class Room {
   descriptions: Record<string, string> = {}
   clueLog: ClueEntry[] = []
   threads = new Map<string, string>() // suspicion: from -> to, round-scoped
+  rerollsLeft = 0
   revealAll?: ClientRoomState['revealAll']
   usedPairs = new Set<string>()
   protected wordPair?: [string, string]
@@ -149,6 +150,7 @@ export class Room {
       turnIndex: this.phase === 'describing' ? this.turnIndex : undefined,
       descriptions:
         this.phase === 'lobby' || this.phase === 'game_over' ? undefined : this.descriptions,
+      rerollsLeft: this.phase === 'reveal' ? this.rerollsLeft : undefined,
       clues: this.phase === 'lobby' ? undefined : this.clueLog,
       threads:
         this.phase === 'describing' || this.phase === 'discussion'
@@ -369,6 +371,32 @@ export class Room {
     this.lastResult = undefined
     this.clueLog = []
     this.threads.clear()
+    this.rerollsLeft = 2
+    this.setPhase('reveal', this.settings.revealSecs, () => this.enterDescribing())
+    return null
+  }
+
+  /**
+   * Host redraw: bad pair landed ("both words identical vibes", inside joke,
+   * someone already knows it). Reveal phase only, twice per game; roles stay,
+   * only the words change, and the reveal timer restarts.
+   */
+  rerollWord(byId: string): string | null {
+    const p = this.players.get(byId)
+    if (!p?.isHost) return 'ONLY_HOST'
+    if (this.phase !== 'reveal') return 'NOT_REVEAL'
+    if (this.rerollsLeft <= 0) return 'NO_REROLLS'
+    this.rerollsLeft--
+    const { pair } = pickPair(this.usedPairs, this.settings.wordPack)
+    const [civWord, ucWord] = Math.random() < 0.5 ? pair : [pair[1], pair[0]]
+    this.wordPair = [civWord, ucWord]
+    for (const player of this.players.values()) {
+      if (player.role) {
+        player.word =
+          player.role === 'civilian' ? civWord : player.role === 'undercover' ? ucWord : undefined
+      }
+    }
+    this.systemChat('word_rerolled', { name: p.nickname })
     this.setPhase('reveal', this.settings.revealSecs, () => this.enterDescribing())
     return null
   }

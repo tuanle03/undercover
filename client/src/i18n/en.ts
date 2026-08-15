@@ -8,6 +8,7 @@ export const en: Record<MsgKey, string> = {
   you_suffix: ' (you)',
   back: '← Back',
   leave_room: 'Leave room',
+  leave_confirm: 'Tap again to leave 👋',
 
   your_name: 'Your name',
   pick_agent: 'Pick your agent',
@@ -68,6 +69,8 @@ export const en: Record<MsgKey, string> = {
   eliminated_card: 'You were eliminated 👻',
   mrwhite_card: 'You are Mr. White 🤫',
   mrwhite_reveal_sub: 'No word — pretend you have one! 😏',
+  reroll_word: '🔁 Draw new words',
+  rerolls_left: '{n} left',
 
   chat_header: 'Chat',
   chat_ph: 'Say something about your word…',
@@ -120,6 +123,7 @@ export const en: Record<MsgKey, string> = {
   voice_trouble_badge: 'Voice connection failed',
 
   sys_player_left: '{name} left the game ({role})',
+  sys_word_rerolled: '🔁 The host drew a new word pair',
 
   err_NAME_LENGTH: 'Name must be 1-20 characters',
   err_GAME_IN_PROGRESS: 'Game in progress — try again after this round',
@@ -145,6 +149,8 @@ export const en: Record<MsgKey, string> = {
   err_ALREADY_DESCRIBED: 'You already described',
   err_DESC_LENGTH: 'Description must be 1-120 characters',
   err_NOT_DISCUSSION: 'Not in the discussion phase',
+  err_NOT_REVEAL: 'Words can only be redrawn during reveal',
+  err_NO_REROLLS: 'No redraws left',
   err_NOT_VOTING: 'Not in the voting phase',
   err_INVALID_TARGET: 'Invalid target',
   err_NO_SELF_VOTE: 'You cannot vote for yourself',

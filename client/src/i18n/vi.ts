@@ -7,6 +7,7 @@ export const vi = {
   you_suffix: ' (bạn)',
   back: '← Quay lại',
   leave_room: 'Rời phòng',
+  leave_confirm: 'Chạm lần nữa để rời 👋',
 
   // ---- home
   your_name: 'Tên của bạn',
@@ -71,6 +72,8 @@ export const vi = {
   eliminated_card: 'Bạn đã bị loại 👻',
   mrwhite_card: 'Bạn là Mr. White 🤫',
   mrwhite_reveal_sub: 'Không có từ — hãy giả vờ như có! 😏',
+  reroll_word: '🔁 Đổi bộ từ khác',
+  rerolls_left: 'còn {n} lượt',
 
   // ---- dialogue / chat
   chat_header: 'Hội thoại',
@@ -134,6 +137,7 @@ export const vi = {
 
   // ---- system chat messages (from server sys codes)
   sys_player_left: '{name} đã rời game ({role})',
+  sys_word_rerolled: '🔁 Host đã đổi bộ từ mới',
 
   // ---- server error codes
   err_NAME_LENGTH: 'Tên phải từ 1-20 ký tự',
@@ -160,6 +164,8 @@ export const vi = {
   err_ALREADY_DESCRIBED: 'Bạn đã mô tả rồi',
   err_DESC_LENGTH: 'Mô tả 1-120 ký tự',
   err_NOT_DISCUSSION: 'Không ở giai đoạn thảo luận',
+  err_NOT_REVEAL: 'Chỉ đổi từ lúc đang xem từ',
+  err_NO_REROLLS: 'Hết lượt đổi từ rồi',
   err_NOT_VOTING: 'Không trong giai đoạn vote',
   err_INVALID_TARGET: 'Mục tiêu không hợp lệ',
   err_NO_SELF_VOTE: 'Không tự vote được',

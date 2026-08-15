@@ -27,7 +27,7 @@ export const PHASE_LABEL_KEY: Record<Phase, string> = {
 }
 
 export default function Game() {
-  const { state } = useGame()
+  const { state, leave } = useGame()
   const { micOn, toggleMic, supported } = useVoice()
   const { t } = useT()
   const prevPhase = usePrevious(state?.phase)
@@ -66,6 +66,12 @@ export default function Game() {
   }, [state?.phase, state?.winner]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const [spectatorBeat, setSpectatorBeat] = useState(false)
+  const [confirmLeave, setConfirmLeave] = useState(false)
+  useEffect(() => {
+    if (!confirmLeave) return
+    const timer = setTimeout(() => setConfirmLeave(false), 3000)
+    return () => clearTimeout(timer)
+  }, [confirmLeave])
   useEffect(() => {
     if (prevAlive === true && state?.you.alive === false) {
       setSpectatorBeat(true)
@@ -115,7 +121,18 @@ export default function Game() {
           <button className="btn" style={{ padding: 8 }} onClick={() => { toggleSfx(); setSfxMuted(isSfxMuted()) }}>
             {sfxMuted ? '🔕' : '🔔'}
           </button>
+          <button
+            className="btn"
+            style={{ padding: 8, borderColor: confirmLeave ? 'var(--signal)' : undefined }}
+            title={t('leave_room')}
+            onClick={() => (confirmLeave ? leave() : setConfirmLeave(true))}
+          >
+            🚪
+          </button>
         </div>
+        {confirmLeave && (
+          <p className="muted" style={{ textAlign: 'right', fontSize: 12 }}>{t('leave_confirm')}</p>
+        )}
       </header>
 
       <OfficeScene />
@@ -144,19 +161,27 @@ export default function Game() {
 }
 
 function Reveal() {
-  const { state } = useGame()
+  const { state, send } = useGame()
   const { t } = useT()
   const you = state!.you
   const isMrWhite = you.role === 'mrwhite'
+  const rerolls = state!.rerollsLeft ?? 0
   return (
     <div className="reveal-card">
-      <div className="folder">
-        <span className={`tape ${isMrWhite ? 'wild' : ''}`}>TOP SECRET</span>
-        <div className="doc">
-          <p className="doc-label">{t('your_word')}</p>
-          <p className="doc-word">{isMrWhite ? t('mrwhite_card') : you.word}</p>
-          {isMrWhite && <p className="doc-sub">{t('mrwhite_reveal_sub')}</p>}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'center' }}>
+        <div className="folder">
+          <span className={`tape ${isMrWhite ? 'wild' : ''}`}>TOP SECRET</span>
+          <div className="doc">
+            <p className="doc-label">{t('your_word')}</p>
+            <p className="doc-word">{isMrWhite ? t('mrwhite_card') : you.word}</p>
+            {isMrWhite && <p className="doc-sub">{t('mrwhite_reveal_sub')}</p>}
+          </div>
         </div>
+        {you.isHost && rerolls > 0 && (
+          <button className="btn" style={{ padding: '8px 14px', fontSize: 13 }} onClick={() => void send('game:rerollWord')}>
+            {t('reroll_word')} ({t('rerolls_left', { n: rerolls })})
+          </button>
+        )}
       </div>
     </div>
   )

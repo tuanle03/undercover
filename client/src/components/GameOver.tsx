@@ -11,7 +11,7 @@ const WIN_COLOR = {
 } as const
 
 export default function GameOver() {
-  const { state, send } = useGame()
+  const { state, send, leave } = useGame()
   const { t } = useT()
   const winner = state?.winner
 
@@ -44,6 +44,9 @@ export default function GameOver() {
       ) : (
         <p className="muted" style={{ textAlign: 'center' }}>{t('wait_host_replay')}</p>
       )}
+      <button className="btn" style={{ background: 'transparent', color: 'var(--muted)' }} onClick={leave}>
+        {t('leave_room')}
+      </button>
     </div>
   )
 }

@@ -104,6 +104,8 @@ export type ClientRoomState = {
   descriptions?: Record<string, string>
   you: { id: string; role?: Role; word?: string; alive: boolean; isHost: boolean }
   players: PublicPlayer[]
+  /** host word-redraws remaining, present during reveal only */
+  rerollsLeft?: number
   /** full-game clue log, grouped by round on the evidence board */
   clues?: ClueEntry[]
   /** suspicion threads: voterless social signals, from -> to, visible to all */
