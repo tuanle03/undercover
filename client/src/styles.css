@@ -1036,42 +1036,120 @@ input::placeholder { color: var(--muted); }
 .react-palette { display: flex; gap: 6px; padding: 0 16px 8px; flex-wrap: wrap; }
 
 /* ---------- layout tiers ---------- */
-/* the table room needs width and a real height — the rest of the app stays a phone-width column */
-.screen.game { max-width: 1400px; gap: 10px; }
-/* the phase cards keep their original column width inside the wider game shell */
-.screen.game .phase-area { max-width: 480px; width: 100%; margin: 0 auto; }
-.screen.game > header { max-width: 480px; width: 100%; margin: 0 auto; }
-.game-stage { display: flex; flex: 1; min-height: min(58dvh, 520px); gap: 0; }
-.game-stage .scene { min-height: min(58dvh, 520px); }
-.game-stage .scene { flex: 1; min-width: 0; }
-.game-stage .convo { width: 0; }
-
-@media (min-width: 1000px) {
-  .game-stage .convo {
-    width: clamp(268px, 23vw, 340px); flex: 0 0 auto;
-    border-radius: 0 var(--radius) var(--radius) 0;
-  }
+/* The game screen is one full-viewport stage, exactly as the approved mockup:
+   the room fills it, and the HUD, action bar, conversation and phase cards are
+   layers ON TOP of the room rather than rows stacked above and below it. */
+.screen.game {
+  position: fixed; inset: 0; max-width: none; width: 100%; height: 100dvh;
+  margin: 0; padding: 0; gap: 0; overflow: hidden; background: var(--ink);
 }
+
+/* the room: full bleed, inset from the right by the conversation rail on wide screens */
+.screen.game .scene {
+  position: absolute; inset: 0; right: var(--rail, 0px);
+  min-height: 0; border-radius: 0;
+  transition: right 0.55s cubic-bezier(0.3, 1, 0.4, 1);
+}
+
+/* HUD floats over the room */
+.game-hud {
+  position: absolute; top: 0; left: 0; right: var(--rail, 0px); z-index: 50;
+  display: flex; align-items: flex-start; justify-content: space-between;
+  padding: calc(10px + env(safe-area-inset-top)) 14px 0; pointer-events: none;
+}
+.game-hud > * { pointer-events: auto; }
+.roomtag {
+  display: flex; align-items: center; gap: 8px; border-radius: 10px; padding: 6px 12px;
+  background: linear-gradient(180deg, #4a382c, #31251c);
+  font-family: var(--disp); font-weight: 700; font-size: 13px; color: #f0e2c4;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5); letter-spacing: 0.06em; white-space: nowrap;
+}
+.roomtag i { width: 8px; height: 8px; border-radius: 50%; background: var(--safe); box-shadow: 0 0 6px var(--safe); }
+.phasechip {
+  position: absolute; left: 50%; transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+}
+.phasename {
+  font-family: var(--disp); font-weight: 800; font-size: 15px; letter-spacing: 0.14em;
+  text-transform: uppercase; color: var(--paper); text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7);
+  background: rgba(11, 14, 26, 0.55); border: 1px solid rgba(255, 255, 255, 0.09);
+  padding: 4px 16px; border-radius: 999px; backdrop-filter: blur(6px); transition: color 0.5s;
+  white-space: nowrap;
+}
+.p-voting .phasename { color: #c9cfff; }
+.p-result .phasename { color: var(--signal); }
+.p-mrwhite_guess .phasename { color: var(--wild); }
+.p-game_over .phasename { color: var(--safe); }
+.hudbtns { display: flex; gap: 8px; align-items: center; }
+.hudbtn {
+  width: 38px; height: 38px; border-radius: 10px; cursor: pointer;
+  background: rgba(20, 26, 46, 0.75); border: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex; align-items: center; justify-content: center; color: var(--muted);
+  backdrop-filter: blur(6px); transition: 0.2s; font-size: 16px; padding: 0;
+}
+.hudbtn:hover { color: var(--paper); border-color: rgba(255, 180, 84, 0.4); }
+.hudbtn svg { width: 19px; height: 19px; }
+.hudbtn.text { width: auto; padding: 0 12px; font-family: var(--disp); font-weight: 700; font-size: 12.5px; }
+.hudbtn.danger { border-color: var(--signal); color: var(--signal); }
+/* countdown ring, per the mockup's HUD */
+.timerwrap { width: 34px; height: 34px; position: relative; flex: 0 0 auto; }
+.timerwrap svg { transform: rotate(-90deg); }
+.timertext {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font-family: var(--disp); font-weight: 800; font-size: 11px; font-variant-numeric: tabular-nums;
+  color: var(--paper);
+}
+/* the word card lives in the HUD strip now, so it stops being a full-width block */
+.game-hud .wordcard {
+  flex: 0 0 auto; height: 38px; padding: 0 14px; font-size: 13px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center; white-space: nowrap;
+  border: 1px solid rgba(255, 255, 255, 0.1); backdrop-filter: blur(6px);
+  font-family: var(--disp); font-weight: 700;
+}
+
+/* phase cards are overlays centred on the room, not a column below it */
+.screen.game .phase-area {
+  position: absolute; inset: 0; right: var(--rail, 0px); z-index: 45;
+  display: grid; place-items: center; padding: 16px;
+  max-width: none; margin: 0; pointer-events: none;
+}
+.screen.game .phase-area > * { pointer-events: auto; }
+
+/* the action bar carries every in-game control in one strip */
+.screen.game .action-bar {
+  position: absolute; left: 0; right: var(--rail, 0px);
+  bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 52;
+  padding: 0 12px; margin: 0;
+}
+
+/* conversation: a layer over the room's edge, not a flex sibling */
+.screen.game .convo {
+  position: absolute; top: 0; bottom: 0; right: 0; width: var(--rail, 0px);
+  z-index: 47; display: flex; flex-direction: column; border-radius: 0;
+  background: linear-gradient(90deg, rgba(8, 10, 20, 0), rgba(8, 10, 20, 0.62) 18%, rgba(8, 10, 20, 0.82));
+}
+
+/* ---- wide: conversation docks at the right edge, room re-stages beside it ---- */
+@media (min-width: 1000px) {
+  .screen.game { --rail: clamp(268px, 23vw, 340px); }
+  .screen.game .cluewrap { max-width: 380px; }
+  .screen.game .action-bar { gap: 10px; }
+}
+
+/* ---- mid + phone: conversation band under a centred room ---- */
 @media (max-width: 999px) {
-  /* the whole game fits one screen: nothing that matters may fall below the fold */
-  .screen.game {
-    height: 100dvh; max-height: 100dvh; overflow: hidden;
-    padding: 10px; padding-bottom: calc(10px + env(safe-area-inset-bottom)); gap: 8px;
-  }
-  .screen.game > header { flex: 0 0 auto; gap: 6px; }
-  .screen.game .action-bar { flex: 0 0 auto; padding-top: 4px; }
-  .screen.game .phase-area { flex: 0 0 auto; }
-  /* the stage absorbs whatever height is left, and the room absorbs it inside the stage */
-  .game-stage { flex-direction: column; flex: 1 1 auto; min-height: 0; }
-  .game-stage .scene { min-height: 0; flex: 1 1 auto; }
-  .game-stage .convo {
-    width: 100%; height: clamp(132px, 23vh, 200px); flex: 0 0 auto; min-height: 0;
-    border-radius: var(--radius); margin-top: 8px;
+  .screen.game { --rail: 0px; --convo-h: min(26vh, 220px); --bar-h: 114px; }
+  .screen.game .scene { bottom: calc(var(--convo-h) + var(--bar-h) + env(safe-area-inset-bottom)); }
+  .screen.game .phase-area { bottom: calc(var(--convo-h) + var(--bar-h)); }
+  .screen.game .convo {
+    width: min(760px, 100%); left: 50%; transform: translateX(-50%); right: auto; top: auto;
+    height: var(--convo-h); bottom: calc(var(--bar-h) + env(safe-area-inset-bottom));
+    border-left: 1px solid rgba(255, 255, 255, 0.07); border-right: 1px solid rgba(255, 255, 255, 0.07);
+    border-top: 1px solid rgba(255, 255, 255, 0.09); border-radius: 16px 16px 0 0;
     background: linear-gradient(180deg, rgba(9, 12, 22, 0.92), rgba(9, 12, 22, 0.97));
-    border: 1px solid var(--line);
   }
-  .convo-head { padding: 8px 14px 4px; }
-  .convo-list { padding: 8px 14px 12px; gap: 11px; }
+  .convo-head { padding: 8px 16px 6px; }
+  .convo-list { padding: 10px 16px 12px; gap: 11px; }
   .centry .ctext { font-size: 14.5px; }
   .centry.cluecard .ctext { font-size: 15.5px; }
   .centry .cface { width: 30px; height: 30px; }
@@ -1082,22 +1160,17 @@ input::placeholder { color: var(--muted); }
   .bubble-over { max-width: 170px; font-size: 13px; }
   .desc-card { max-width: 150px; font-size: 13px; }
   .scene-shade { width: 66px; height: 28px; }
-  .action-bar { gap: 7px; }
-  /* touch: 44px minimum on every control you actually tap mid-game */
+  .action-bar { gap: 7px; flex-wrap: wrap; }
   .rack-item { width: 44px; height: 44px; }
   .rack { height: 52px; }
   .start-vote { height: 48px; }
-  .screen.game > header .btn { min-width: 44px; min-height: 44px; }
-  .convo-send { min-width: 44px; min-height: 44px; }
-  /* the mic keeps its states but drops the wording, so the header stays compact */
   .mic-label { display: none; }
   .mic-pill { padding: 0 4px 0 6px; gap: 5px; }
   .mic-lock { width: 44px; height: 44px; }
-  /* header is a control strip, not a panel: it must not eat the room */
-  .screen.game > header > div { flex-wrap: wrap; gap: 6px; }
-  .screen.game .wordcard { flex: 1 1 100%; padding: 7px 10px; font-size: 14px; min-width: 0; }
-  .screen.game .countdown { min-width: 48px; font-size: 14px; }
-  .screen.game > header .btn { padding: 6px; font-size: 15px; }
+  .cluewrap { flex: 1 1 100%; order: -1; max-width: none; }
+  .hudbtn { width: 34px; height: 34px; }
+  .phasename { font-size: 11.5px; letter-spacing: 0.1em; padding: 3px 10px; }
+  .roomtag { padding: 5px 8px; font-size: 11px; }
 }
 
 /* keyframes that lived in the retired dialogue block */

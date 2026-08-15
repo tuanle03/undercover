@@ -7,7 +7,6 @@ import { drum, isSfxMuted, tick, toggleSfx } from '../sound'
 import { isMusicMuted, primeAudio, setMusicPhase, stopMusic, toggleMusic } from '../music'
 import WordCard from '../components/WordCard'
 import OfficeScene from '../scene/OfficeScene'
-import Countdown from '../components/Countdown'
 import MicControl from '../components/MicControl'
 import ConversationDock from '../components/ConversationDock'
 import ResultModal from '../components/ResultModal'
@@ -26,14 +25,19 @@ export const PHASE_LABEL_KEY: Record<Phase, string> = {
   game_over: 'phase_gameover',
 }
 
+/** Phases that show the countdown ring, per the mockup's HUD. */
+const TIMED: Phase[] = ['reveal', 'describing', 'discussion', 'voting']
+
 export default function Game() {
   const { state, leave, send } = useGame()
-  const { t } = useT()
+  const { t, lang, setLang } = useT()
   const prevPhase = usePrevious(state?.phase)
   const prevAlive = usePrevious(state?.you.alive)
   const [sfxMuted, setSfxMuted] = useState(isSfxMuted())
   const [musicMuted, setMusicMuted] = useState(isMusicMuted())
   const [aiming, setAiming] = useState<ThrowItem | null>(null)
+  const [confirmLeave, setConfirmLeave] = useState(false)
+  const [spectatorBeat, setSpectatorBeat] = useState(false)
 
   useEffect(() => stopMusic, [])
 
@@ -64,13 +68,12 @@ export default function Game() {
     if (state.phase === 'result') drum()
   }, [state?.phase, state?.winner]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const [spectatorBeat, setSpectatorBeat] = useState(false)
-  const [confirmLeave, setConfirmLeave] = useState(false)
   useEffect(() => {
     if (!confirmLeave) return
     const timer = setTimeout(() => setConfirmLeave(false), 3000)
     return () => clearTimeout(timer)
   }, [confirmLeave])
+
   useEffect(() => {
     if (prevAlive === true && state?.you.alive === false) {
       setSpectatorBeat(true)
@@ -93,82 +96,109 @@ export default function Game() {
 
   const canThrow = state.you.alive && (state.phase === 'discussion' || state.phase === 'describing')
   const canCallVote = state.you.isHost && state.phase === 'discussion'
+  const showTimer = TIMED.includes(state.phase) && !!state.phaseEndsAt
+  const total = 91 // circumference of the r=14.5 ring
+  const frac = state.phaseEndsAt ? Math.max(0, Math.min(1, left / 60)) : 0
 
   return (
-    <div className="screen game" onPointerDown={primeAudio}>
-      <header style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+    <div className={`screen game p-${state.phase}`} onPointerDown={primeAudio}>
+      <OfficeScene aiming={aiming} onAimed={() => setAiming(null)} />
+
+      {/* HUD — floats over the room */}
+      <div className="game-hud">
+        <div className="roomtag">
+          <i />
+          <span>{state.code}</span>
+        </div>
+
+        <div className="phasechip">
+          <span className="phasename">{t(PHASE_LABEL_KEY[state.phase] || 'phase_discussion')}</span>
+        </div>
+
+        <div className="hudbtns">
           <WordCard />
-          <Countdown />
-          <MicControl />
+          {showTimer && (
+            <div className="timerwrap" title={`${left}s`}>
+              <svg viewBox="0 0 34 34" width="34" height="34">
+                <circle cx="17" cy="17" r="14.5" fill="rgba(11,14,26,.6)" stroke="rgba(255,255,255,.12)" strokeWidth="2.5" />
+                <circle
+                  cx="17"
+                  cy="17"
+                  r="14.5"
+                  fill="none"
+                  stroke={left <= 10 ? 'var(--signal)' : 'var(--lamp)'}
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  strokeDasharray={total}
+                  strokeDashoffset={total * (1 - frac)}
+                />
+              </svg>
+              <span className="timertext">{left}</span>
+            </div>
+          )}
           <button
-            className="btn"
-            style={{ padding: 8 }}
+            className="hudbtn text"
+            title="Language"
+            onClick={() => setLang(lang === 'vi' ? 'en' : 'vi')}
+          >
+            {lang === 'vi' ? 'EN' : 'VI'}
+          </button>
+          <button
+            className="hudbtn"
+            title={t('mic_toggle_hint')}
             onClick={() => {
               primeAudio()
               toggleMusic()
               setMusicMuted(isMusicMuted())
-            }}
-          >
-            {musicMuted ? '🔇' : '🎵'}
-          </button>
-          <button
-            className="btn"
-            style={{ padding: 8 }}
-            onClick={() => {
               toggleSfx()
               setSfxMuted(isSfxMuted())
             }}
           >
-            {sfxMuted ? '🔕' : '🔔'}
+            {musicMuted && sfxMuted ? '🔇' : '🔊'}
           </button>
           <button
-            className="btn"
-            style={{ padding: 8, borderColor: confirmLeave ? 'var(--signal)' : undefined }}
-            title={t('leave_room')}
+            className={`hudbtn ${confirmLeave ? 'danger' : ''}`}
+            title={confirmLeave ? t('leave_confirm') : t('leave_room')}
             onClick={() => (confirmLeave ? leave() : setConfirmLeave(true))}
           >
             🚪
           </button>
         </div>
-        {confirmLeave && <p className="muted" style={{ textAlign: 'right', fontSize: 12 }}>{t('leave_confirm')}</p>}
-      </header>
-
-      <div className="game-stage">
-        <OfficeScene aiming={aiming} onAimed={() => setAiming(null)} />
-        <ConversationDock />
       </div>
 
-      {(canThrow || canCallVote) && (
-        <div className="action-bar">
-          {canThrow && (
-            <div className="rack">
-              {THROW_ITEMS.map((item) => (
-                <button
-                  key={item}
-                  className={`rack-item ${aiming === item ? 'sel' : ''}`}
-                  title={THROW_EMOJI[item]}
-                  onClick={() => setAiming((a) => (a === item ? null : item))}
-                >
-                  {THROW_EMOJI[item]}
-                </button>
-              ))}
-            </div>
-          )}
-          {canCallVote && (
-            <button className="start-vote" onClick={() => void send('game:forceVoting')}>
-              ✓ {t('start_vote')}
-            </button>
-          )}
-        </div>
-      )}
-
+      {/* phase cards sit over the room, centred on it */}
       <main className="phase-area">
         {state.phase === 'reveal' && <Reveal />}
         {state.phase === 'result' && <ResultModal />}
         {state.phase === 'mrwhite_guess' && <MrWhiteGuess />}
         {state.phase === 'game_over' && <GameOver />}
       </main>
+
+      {/* one bar carries mic, throwables, Start Vote and the clue input */}
+      <div className="action-bar">
+        <MicControl />
+        {canThrow && (
+          <div className="rack">
+            {THROW_ITEMS.map((item) => (
+              <button
+                key={item}
+                className={`rack-item ${aiming === item ? 'sel' : ''}`}
+                title={THROW_EMOJI[item]}
+                onClick={() => setAiming((a) => (a === item ? null : item))}
+              >
+                {THROW_EMOJI[item]}
+              </button>
+            ))}
+          </div>
+        )}
+        {canCallVote && (
+          <button className="start-vote" onClick={() => void send('game:forceVoting')}>
+            ✓ {t('start_vote')}
+          </button>
+        )}
+      </div>
+
+      <ConversationDock />
 
       {spectatorBeat && <div className="phase-toast spectator-beat">{t('spectator_beat')}</div>}
     </div>
