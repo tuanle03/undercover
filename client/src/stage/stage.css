@@ -502,6 +502,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--lamp);outline-o
 #convoclose{width:30px;height:30px;border-radius:8px;color:var(--txt-dim);font-size:16px;display:none;align-items:center;justify-content:center}
 #convolist{flex:1;overflow-y:auto;padding:6px 18px 18px;display:flex;flex-direction:column;gap:14px;scrollbar-width:thin}
 #convolist::-webkit-scrollbar{width:5px}
+.crounddiv{display:flex;align-items:center;gap:10px;color:var(--txt-dim);font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;opacity:.8}
+.crounddiv::before,.crounddiv::after{content:"";flex:1;height:1px;background:currentColor;opacity:.3}
 #convolist::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:3px}
 .centry{display:flex;gap:10px;align-items:flex-start;animation:centryin .4s cubic-bezier(.3,1.3,.4,1)}
 @keyframes centryin{0%{opacity:0;transform:translateY(10px)}100%{opacity:1;transform:translateY(0)}}

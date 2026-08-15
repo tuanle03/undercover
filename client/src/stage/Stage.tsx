@@ -1056,15 +1056,19 @@ function ConvoRail() {
 
   const entries = useMemo(() => {
     if (!state) return []
-    const round = state.round
-    const clues = (state.clues ?? [])
-      .filter((c) => c.round === round)
-      .map((c) => ({
-        kind: 'clue' as const,
-        id: `clue-${c.round}-${c.playerId}`,
-        playerId: c.playerId,
-        text: c.text,
-      }))
+    /* clues persist across rounds; a divider marks each round's group */
+    const clues: Array<
+      | { kind: 'clue'; id: string; playerId: string; text: string }
+      | { kind: 'round'; id: string; n: number }
+    > = []
+    let lastRound = 0
+    for (const c of state.clues ?? []) {
+      if (c.round !== lastRound) {
+        lastRound = c.round
+        clues.push({ kind: 'round', id: `round-${c.round}`, n: c.round })
+      }
+      clues.push({ kind: 'clue', id: `clue-${c.round}-${c.playerId}`, playerId: c.playerId, text: c.text })
+    }
     const msgs = chat
       .filter((m) => m.playerId !== 'system' && m.ts >= roundStartTs.current)
       .map((m) => ({ kind: 'chat' as const, id: m.id, playerId: m.playerId, text: m.text }))
@@ -1088,7 +1092,9 @@ function ConvoRail() {
         </span>
       </div>
       <div id="convolist" ref={listRef}>
-        {entries.map((e) => (
+        {entries.map((e) => e.kind === 'round' ? (
+          <div key={e.id} className="crounddiv">{t('round_n', { n: e.n })}</div>
+        ) : (
           <div
             key={e.id}
             className={`centry ${e.kind === 'clue' ? 'cluecard' : ''} ${e.playerId === state.you.id ? 'me' : ''}`}
