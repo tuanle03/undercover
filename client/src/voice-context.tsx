@@ -5,7 +5,11 @@ import { VoiceMesh, type PeerState } from './voice'
 
 type Voice = {
   micOn: boolean
+  /** push-to-talk: instant once the mic has been granted */
+  setMic: (on: boolean) => void
   toggleMic: () => void
+  /** give the device back to the OS (hard mute) */
+  releaseMic: () => void
   speaking: Set<string>
   peerState: Record<string, PeerState>
   supported: boolean
@@ -13,7 +17,9 @@ type Voice = {
 
 const Ctx = createContext<Voice>({
   micOn: false,
+  setMic: () => {},
   toggleMic: () => {},
+  releaseMic: () => {},
   speaking: new Set(),
   peerState: {},
   supported: false,
@@ -30,6 +36,10 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
   const [peerState, setPeerState] = useState<Record<string, PeerState>>({})
   const mesh = useRef<VoiceMesh | null>(null)
   const aliveRef = useRef(true)
+  // The intent, tracked outside React state: a push-to-talk release can land before
+  // the first getUserMedia grant resolves, and `micOn` would still read false there —
+  // that stale read is what used to leave the mic hot after a quick tap.
+  const wantMic = useRef(false)
   const selfId = state?.you.id
 
   useEffect(() => {
@@ -54,6 +64,7 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
     return () => {
       m.destroy()
       mesh.current = null
+      wantMic.current = false
       setMicOn(false)
       setSpeaking(new Set())
       setPeerState({})
@@ -104,42 +115,60 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
     micLockedRef.current = micLocked
   }, [micLocked])
   useEffect(() => {
-    if ((alive === false || micLocked) && mesh.current?.micOn) {
-      mesh.current.disableMic()
+    if (alive === false || micLocked) {
+      wantMic.current = false
+      if (!mesh.current) return
+      mesh.current.releaseMic()
       setMicOn(false)
       assertMic(false)
       if (alive === false) setError('MIC_DISABLED_DEAD')
     }
   }, [alive, micLocked]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const toggleMic = () => {
+  const setMic = (on: boolean) => {
     const m = mesh.current
     if (!m) return
-    if (m.micOn) {
-      m.disableMic()
+    if (on && (state?.you.alive === false || micLockedRef.current)) {
+      if (state?.you.alive === false) setError('MIC_SPECTATOR')
+      return
+    }
+    wantMic.current = on
+    if (!on) {
+      m.setTransmit(false)
       setMicOn(false)
       assertMic(false)
       return
     }
-    if (state?.you.alive === false) {
-      setError('MIC_SPECTATOR')
-      return
-    }
-    m.enableMic().then(
+    void m.armMic().then(
       () => {
-        if (!aliveRef.current || micLockedRef.current) {
-          m.disableMic()
+        if (!wantMic.current || !aliveRef.current || micLockedRef.current) {
+          m.setTransmit(false)
           setMicOn(false)
           return
         }
+        m.setTransmit(true)
         setMicOn(true)
         assertMic(true)
       },
-      () => setError('MIC_ACCESS'),
+      () => {
+        wantMic.current = false
+        setError('MIC_ACCESS')
+      },
     )
   }
 
+  const releaseMic = () => {
+    wantMic.current = false
+    mesh.current?.releaseMic()
+    setMicOn(false)
+    assertMic(false)
+  }
+
   return (
-    <Ctx.Provider value={{ micOn, toggleMic, speaking, peerState, supported }}>{children}</Ctx.Provider>
+    <Ctx.Provider
+      value={{ micOn, setMic, toggleMic: () => setMic(!wantMic.current), releaseMic, speaking, peerState, supported }}
+    >
+      {children}
+    </Ctx.Provider>
   )
 }

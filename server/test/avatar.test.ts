@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { Room } from '../src/room'
+import { AVATAR_COUNT } from '../../shared/types'
 
 let room: Room
 
@@ -24,8 +25,8 @@ describe('unique avatars', () => {
   })
 
   it('auto-assignment wraps around the end of the roster', () => {
-    add('A', 11)
-    const b = add('B', 11)
+    add('A', AVATAR_COUNT - 1)
+    const b = add('B', AVATAR_COUNT - 1)
     expect(b.avatarIdx).toBe(0)
   })
 
@@ -41,7 +42,7 @@ describe('unique avatars', () => {
 
   it('validates range and lobby phase', () => {
     const a = add('A', 0)
-    expect(room.setAvatar(a.id, 12)).toBe('INVALID_TARGET')
+    expect(room.setAvatar(a.id, AVATAR_COUNT)).toBe('INVALID_TARGET')
     expect(room.setAvatar(a.id, -1)).toBe('INVALID_TARGET')
     expect(room.setAvatar('ghost', 2)).toBe('NOT_IN_ROOM')
     for (let i = 1; i < 4; i++) add(`P${i}`, i)

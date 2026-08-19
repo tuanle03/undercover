@@ -8,6 +8,27 @@
   --cone-rot:0deg; --cone-spread:1;
   --rail:0px;
 
+  /* ============ SAFE-AREA DESIGN SYSTEM ============
+     Four raw insets, then SEMANTIC tokens every component uses. Nothing in the
+     layout writes env() directly — components ask for "the left page edge" or
+     "the dock floor" and the token resolves it. On a flat-top phone the insets
+     are 0 and max() keeps the design's own rhythm; on a notched one only what
+     must move moves. */
+  --sa-t:env(safe-area-inset-top,0px);
+  --sa-r:env(safe-area-inset-right,0px);
+  --sa-b:env(safe-area-inset-bottom,0px);
+  --sa-l:env(safe-area-inset-left,0px);
+  --gut:12px;                                    /* the design's own breathing room */
+  --edge-l:max(var(--sa-l),var(--gut));          /* left page edge */
+  --edge-r:max(var(--sa-r),var(--gut));          /* right page edge */
+  --hud-t:max(var(--sa-t),10px);                 /* first row of chrome */
+  --dock-b:max(var(--sa-b),12px);                /* thumb dock floor / home indicator */
+  --sheet-b:max(var(--sa-b),14px);               /* bottom-sheet inner floor */
+  /* a centred cutout (Island, notch, punch-hole) owns the middle of the top
+     band; anything that would sit there drops below this line instead */
+  --cutout-h:calc(var(--sa-t) + 8px);
+  --kb:0px;                                      /* on-screen keyboard height */
+
   /* ---- ENVIRONMENT SLOTS (overridden per place; weather layers on top) ---- */
   --wall-a:#10152A; --wall-b:var(--s1); --wall-c:#182036;      /* back wall */
   --wain-a:#1A2138; --wain-b:#151B30;                          /* wainscot / floor band */
@@ -24,45 +45,6 @@
   --amb-blend:multiply;
   --grain:.05;
 }
-/* ---- PLACES ---- */
-[data-env="office"]{}
-[data-env="beach"]{
-  --spot-warm:rgba(255,206,140,.55); --spot-dim:rgba(30,14,26,.55);
-  --wall-a:#2A1F3E; --wall-b:#3E2A45; --wall-c:#54354A;
-  --wain-a:#4A3550; --wain-b:#37273E;
-  --sky-a:#FF9A62; --sky-b:#FFD9A0; --sky-glow:rgba(255,170,110,.3);
-  --frame:#6B4A32;
-  --rim-a:#8A6642; --rim-b:#6B4A32; --rim-c:#3E2A1C;
-  --felt-a:#3C7C86; --felt-b:#2A5E6B; --felt-c:#1B4350;
-  --shade-a:#E8C07A; --shade-b:#C79A57;
-  --lamp-warm:rgba(255,214,150,.17); --pool:rgba(255,214,150,.2);
-}
-[data-env="cabin"]{
-  --spot-warm:rgba(255,180,96,.6); --spot-dim:rgba(14,9,6,.6);
-  --wall-a:#2E2119; --wall-b:#3A2A1F; --wall-c:#241A13;
-  --wain-a:#3E2C20; --wain-b:#2A1E16;
-  --sky-a:#20304A; --sky-b:#4A5F7A; --sky-glow:rgba(160,190,230,.16);
-  --frame:#1E140D;
-  --rim-a:#5A4029; --rim-b:#3F2C1C; --rim-c:#241708;
-  --felt-a:#6B3B33; --felt-b:#4E2A26; --felt-c:#331B19;
-  --shade-a:#3A2418; --shade-b:#241309;
-  --lamp-warm:rgba(255,176,90,.2); --pool:rgba(255,176,90,.22);
-}
-/* ---- WEATHER (ambient wash + light response) ---- */
-[data-weather="clear"]{--amb:transparent}
-[data-weather="sunny"]{--amb:rgba(255,226,160,.14);--amb-blend:screen;--grain:.03}
-[data-weather="rain"]{--amb:rgba(70,100,150,.2);--amb-blend:multiply}
-[data-weather="storm"]{--amb:rgba(30,40,70,.4);--amb-blend:multiply;--spot-dim:rgba(4,6,16,.66)}
-[data-weather="fog"]{--spot-warm:rgba(255,210,160,.42)}
-[data-weather="snow"]{--amb:rgba(170,200,235,.16);--amb-blend:screen}
-[data-weather="fog"]{--amb:rgba(190,200,215,.1);--amb-blend:screen}
-[data-weather="overcast"]{--amb:rgba(90,100,120,.22);--amb-blend:multiply}
-*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;background:var(--ink);font-family:var(--body);color:var(--txt)}
-body:has(#stage){overflow:hidden}
-button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit;touch-action:manipulation}
-button:focus-visible,input:focus-visible{outline:2px solid var(--lamp);outline-offset:2px}
-
 /* ============ STAGE ============ */
 #stage{position:fixed;inset:0;overflow:hidden;background:var(--ink)}
 #fx{position:absolute;inset:0;z-index:44;pointer-events:none}
@@ -84,96 +66,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--lamp);outline-o
 #grain{position:absolute;inset:-50%;pointer-events:none;z-index:43;opacity:var(--grain);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='.6'/%3E%3C/svg%3E");animation:grain 1.4s steps(4) infinite}
 @keyframes grain{0%{transform:translate(0,0)}25%{transform:translate(-2%,1%)}50%{transform:translate(1%,-1%)}75%{transform:translate(-1%,2%)}100%{transform:translate(2%,-2%)}}
 
-/* ============ WALL & OPENING (env-driven) ============ */
-.wall{position:absolute;inset:0 0 32% 0;background:linear-gradient(180deg,var(--wall-a) 0%,var(--wall-b) 55%,var(--wall-c) 100%);transition:background 1s ease}
-.wainscot{position:absolute;left:0;right:0;bottom:30%;height:9%;background:linear-gradient(180deg,var(--wain-a),var(--wain-b));border-top:2px solid rgba(255,255,255,.045);transition:background 1s ease}
-.window{position:absolute;left:6%;top:9%;width:21%;aspect-ratio:.82;background:linear-gradient(200deg,var(--sky-a) 0%,var(--sky-b) 78%);border:5px solid var(--frame);border-radius:10px 10px 4px 4px;box-shadow:0 0 42px var(--sky-glow),inset 0 0 26px rgba(0,0,0,.5);overflow:hidden;transition:background 1s ease,border-color 1s ease,box-shadow 1s ease}
-.window .mullion-v,.window .mullion-h{position:absolute;background:var(--frame);transition:background 1s}
-.window .mullion-v{left:50%;top:0;bottom:0;width:4px;transform:translateX(-50%)}
-.window .mullion-h{top:50%;left:0;right:0;height:4px;transform:translateY(-50%)}
-[data-env="beach"] .window{border-radius:50% 50% 6px 6px/32% 32% 6px 6px;width:26%;aspect-ratio:.95}
-[data-env="beach"] .window .mullion-v,[data-env="beach"] .window .mullion-h{display:none}
-[data-env="cabin"] .window{border-width:8px;border-radius:4px}
-.celestial{position:absolute;right:12%;top:11%;width:26%;aspect-ratio:1;border-radius:50%;transition:background 1s,box-shadow 1s;
-  background:radial-gradient(circle at 38% 36%,#FFF6DE,#F4DFA6 62%,#E8CD8A);box-shadow:0 0 24px 8px rgba(255,240,190,.35);animation:moondrift 60s linear infinite alternate}
-[data-env="beach"] .celestial{right:auto;left:30%;top:36%;width:34%;background:radial-gradient(circle at 50% 50%,#FFF6D8,#FFC46B 55%,#FF9C4A);box-shadow:0 0 40px 16px rgba(255,170,90,.5);animation:sundip 40s ease-in-out infinite alternate}
-@keyframes sundip{to{transform:translateY(9%)}}
-[data-env="cabin"] .celestial{width:18%;right:16%;top:9%;background:radial-gradient(circle at 40% 38%,#F4F8FF,#CBD9F0 60%,#A8BCDA);box-shadow:0 0 20px 6px rgba(190,215,255,.3)}
-@keyframes moondrift{to{transform:translate(-16%,10%)}}
-/* horizon: city skyline / sea / mountain ridge */
-.horizon{position:absolute;left:0;right:0;bottom:0;height:38%;transition:background 1s;
-  background:repeating-linear-gradient(90deg,#0A0F22 0 14%,transparent 14% 17%,#0C1226 17% 34%,transparent 34% 36%,#0A0F22 36% 55%,transparent 55% 58%,#0D1328 58% 78%,transparent 78% 80%,#0A0F22 80% 100%);
-  -webkit-mask:linear-gradient(180deg,transparent 0,#000 22%);mask:linear-gradient(180deg,transparent 0,#000 22%)}
-[data-env="beach"] .horizon{height:30%;background:linear-gradient(180deg,#E8703A 0 6%,#2E6B7E 6% 40%,#1F5468 100%);-webkit-mask:none;mask:none}
-[data-env="beach"] .horizon::after{content:"";position:absolute;inset:14% 0 0 0;background-image:repeating-linear-gradient(180deg,rgba(255,220,180,.35) 0 1px,transparent 1px 9px);animation:seashimmer 5s ease-in-out infinite alternate}
-@keyframes seashimmer{to{opacity:.45;transform:translateY(2px)}}
-[data-env="cabin"] .horizon{height:52%;background:
-  linear-gradient(160deg,transparent 46%,#2A3B57 46.5%),
-  linear-gradient(-160deg,transparent 40%,#22334D 40.5%),
-  linear-gradient(180deg,#1B2942,#16223A);-webkit-mask:none;mask:none}
-[data-env="cabin"] .horizon::after{content:"";position:absolute;left:8%;right:8%;top:24%;height:22%;background:
-  linear-gradient(160deg,transparent 46%,rgba(240,248,255,.85) 46.5%,rgba(240,248,255,.85) 60%,transparent 60.5%);opacity:.7}
-.horizonlights{position:absolute;left:10%;bottom:6%;width:80%;height:20%;background-image:radial-gradient(circle,rgba(255,214,140,.8) .8px,transparent 1.4px);background-size:14px 11px;opacity:.28;animation:flick 4s ease-in-out infinite alternate}
-[data-env="beach"] .horizonlights,[data-env="cabin"] .horizonlights{opacity:0}
-@keyframes flick{from{opacity:.18}to{opacity:.34}}
-.star{position:absolute;width:2px;height:2px;border-radius:50%;background:#DCE6FF;animation:twinkle 3s ease-in-out infinite;transition:opacity .8s}
-@keyframes twinkle{0%,100%{opacity:.2}50%{opacity:.95}}
-[data-env="beach"] .star{opacity:0}
-
 /* ============ WEATHER LAYERS ============ */
-#envtint{position:absolute;inset:0;z-index:38;pointer-events:none;background:var(--amb);mix-blend-mode:var(--amb-blend);transition:background 1.1s ease}
-#wfx{position:absolute;inset:0;z-index:39;pointer-events:none}
-#lightning{position:absolute;inset:0;z-index:39;pointer-events:none;background:#EAF0FF;opacity:0}
-#lightning.flash{animation:lightflash .7s ease-out}
-@keyframes lightflash{0%{opacity:0}6%{opacity:.5}12%{opacity:.08}20%{opacity:.38}34%{opacity:.03}100%{opacity:0}}
-#fogbank{position:absolute;inset:0;z-index:37;pointer-events:none;opacity:0;transition:opacity 1.2s;
-  background:radial-gradient(120% 60% at 30% 70%,rgba(210,220,235,.3),transparent 60%),radial-gradient(100% 50% at 75% 60%,rgba(200,215,235,.26),transparent 62%)}
-[data-weather="fog"] #fogbank{opacity:1;animation:fogdrift 24s ease-in-out infinite alternate}
-@keyframes fogdrift{to{transform:translateX(4%) scale(1.06)}}
-#sunshaft{position:absolute;left:2%;top:0;width:44%;height:78%;z-index:6;pointer-events:none;opacity:0;transition:opacity 1.4s;
-  background:linear-gradient(168deg,rgba(255,232,180,.28),rgba(255,232,180,0) 62%);
-  -webkit-mask:linear-gradient(105deg,#000 12%,transparent 55%);mask:linear-gradient(105deg,#000 12%,transparent 55%);filter:blur(6px)}
-[data-weather="sunny"] #sunshaft,[data-weather="clear"][data-env="beach"] #sunshaft{opacity:1}
-/* rain on the glass */
-.glassfx{position:absolute;inset:0;opacity:0;transition:opacity 1s;
-  background-image:repeating-linear-gradient(104deg,rgba(200,225,255,.5) 0 1px,transparent 1px 7px);
-  -webkit-mask:linear-gradient(180deg,#000,transparent);mask:linear-gradient(180deg,#000,transparent)}
-[data-weather="rain"] .glassfx,[data-weather="storm"] .glassfx{opacity:.5;animation:glassrun 1.1s linear infinite}
-@keyframes glassrun{to{background-position:-14px 34px}}
-[data-weather="storm"] #lampswing{animation-duration:2.4s}
-[data-weather="storm"] .gl,[data-weather="rain"] .gl{animation-duration:1.7s}
-
-/* garland string lights */
-.garland{position:absolute;left:-2%;right:-2%;top:2.2%;height:9%;z-index:6;pointer-events:none}
-.garland svg{width:100%;height:100%;overflow:visible;display:block}
-.gl{filter:drop-shadow(0 0 5px currentColor);animation:glpulse 2.6s ease-in-out infinite}
-@keyframes glpulse{0%,100%{opacity:.55}50%{opacity:1}}
-.p-voting .gl,.p-verdict .gl{animation-play-state:paused;opacity:.14}
-.p-mrwhite .gl{opacity:.2}
-.p-gameover .gl{animation:glparty .6s linear infinite}
-@keyframes glparty{0%{opacity:1}50%{opacity:.25}100%{opacity:1}}
-
-/* shelf + props */
-.shelf{position:absolute;right:5.5%;top:17%;width:17%;height:2.2%;background:linear-gradient(180deg,#3A2B22,#2A1F18);border-radius:3px;box-shadow:0 8px 18px rgba(0,0,0,.45)}
-.shelf .prop{position:absolute;bottom:100%}
-.plant{left:4%;width:22%;aspect-ratio:.8}
-.radio{right:6%;width:30%;aspect-ratio:1.5}
-.files{left:36%;width:26%;aspect-ratio:1.1}
-.clock{position:absolute;left:39.5%;top:10%;width:4%;aspect-ratio:1;border-radius:50%;background:#F0E6CE;border:5px solid #241C15;box-shadow:0 6px 20px rgba(0,0,0,.5)}
-.clock i{position:absolute;left:50%;top:50%;background:#241C15;transform-origin:50% 100%;border-radius:2px}
-.clock .h{width:2.5px;height:26%;margin:-26% 0 0 -1.25px;transform:rotate(310deg)}
-.clock .m{width:2px;height:36%;margin:-36% 0 0 -1px;animation:tick 3600s linear infinite}
-@keyframes tick{to{transform:rotate(360deg)}}
-.poster{position:absolute;left:30%;top:11%;width:5%;background:linear-gradient(170deg,#EADDBA,#D9C89B);border-radius:3px;transform:rotate(-3deg);box-shadow:0 8px 16px rgba(0,0,0,.4);display:flex;flex-direction:column;align-items:center;gap:7px;padding:10px 8px 12px}
-.poster b{font-family:var(--disp);font-size:clamp(6px,.85vw,11px);color:#2A2118;letter-spacing:.06em}
-.poster span{font-size:clamp(5px,.6vw,9px);color:#6B5B45;text-align:center;line-height:1.25}
-.poster .mugsil{width:44%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 50% 42%,#4B3B2C 32%,transparent 33%),radial-gradient(ellipse at 50% 88%,#4B3B2C 40%,transparent 41%);background-color:#DECBA0}
-
-/* generic wall prop (env packs) */
-.wprop{position:absolute;filter:drop-shadow(0 8px 14px rgba(0,0,0,.45));animation:propin .6s cubic-bezier(.3,1.3,.4,1)}
-@keyframes propin{0%{opacity:0;transform:translateY(-8px) scale(.94)}100%{opacity:1}}
-
-/* wall corkboard (clickable, mirrors evidence board) */
 /* ============ WALL SCOREBOARD ============
    A physical object on the wall — frame, face and lettering follow the place.
    Tap it and it comes to you, then goes back. */
@@ -218,24 +111,6 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--lamp);outline-o
 #stage.sb-open .sbface{opacity:1}
 .sbgap{text-align:center;color:var(--sb-ink-dim,rgba(226,214,190,.5));font-size:clamp(6px,.6vw,10px);letter-spacing:.2em;padding:2% 0}
 
-/* ============ HANGING LAMP ============ */
-#lamp{position:absolute;left:50%;top:0;z-index:8;transform:translateX(-50%);pointer-events:none}
-#lampswing{transform-origin:50% 0;animation:lampsway 7s ease-in-out infinite alternate}
-@keyframes lampsway{from{transform:rotate(-1.2deg)}to{transform:rotate(1.2deg)}}
-.cord{width:3px;height:16.5vh;background:linear-gradient(180deg,#000,#241C15);margin:0 auto}
-.shade{width:120px;height:52px;background:linear-gradient(180deg,var(--shade-a) 0%,var(--shade-b) 60%);border-radius:50% 50% 8% 8%/85% 85% 12% 12%;position:relative;margin:0 auto;box-shadow:inset 0 -14px 22px rgba(255,190,90,.55);transition:background 1s}
-[data-env="beach"] .shade{border-radius:46% 46% 30% 30%/60% 60% 40% 40%;box-shadow:inset 0 -16px 26px rgba(255,210,140,.6),0 0 30px rgba(255,200,130,.25)}
-[data-env="cabin"] .shade{border-radius:14% 14% 6% 6%/40% 40% 10% 10%;box-shadow:inset 0 -12px 20px rgba(255,170,80,.5)}
-.bulb{position:absolute;left:50%;bottom:-7px;width:26px;height:26px;border-radius:50%;transform:translateX(-50%);background:radial-gradient(circle,#FFF3D6 20%,var(--lamp) 55%,rgba(255,180,84,0) 72%);filter:blur(1px);animation:bulbflick 5s ease-in-out infinite}
-@keyframes bulbflick{0%,92%,100%{opacity:1}94%{opacity:.7}96%{opacity:.95}}
-#cone{position:absolute;left:50%;top:calc(16.5vh + 44px);width:0;height:0;transform:translateX(-50%) rotate(var(--cone-rot));transform-origin:50% 0;transition:transform 1s cubic-bezier(.5,0,.3,1)}
-#cone::before{content:"";position:absolute;left:-32vmin;top:0;border-left:32vmin solid transparent;border-right:32vmin solid transparent;border-top:0;border-bottom:62vh solid var(--lamp-warm);filter:blur(14px);transform:scaleX(var(--cone-spread));transform-origin:50% 0;transition:transform 1s ease,border-bottom-color 1.2s ease}
-.p-voting #cone::before{border-bottom-color:rgba(200,190,255,.05)}
-.p-verdict #cone::before{border-bottom-color:rgba(255,110,110,.10)}
-.p-mrwhite #cone::before{border-bottom-color:rgba(190,150,255,.12)}
-.lamp-pool{position:absolute;left:50%;top:63.5%;width:56vmin;height:20vmin;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(closest-side,var(--pool),transparent 70%);pointer-events:none;transition:opacity 1.2s}
-.p-voting .lamp-pool{opacity:.4}
-
 /* ============ STAGE SPOTLIGHT ============
    Light comes from above the scene, not from the room lamp. Three layers:
    dim (everything else recedes) + shaft (visible beam) + pool (warm floor light). */
@@ -260,26 +135,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--lamp);outline-o
 /* the one who has the floor */
 .seat.turnlit{filter:brightness(1.22) saturate(1.06) drop-shadow(0 0 26px var(--spot-warm,rgba(255,196,110,.5)));z-index:34}
 
-/* ============ TABLE ============ */
-#table{position:absolute;left:50%;top:66%;width:92%;max-width:1120px;height:31%;transform:translate(-50%,-50%);z-index:10}
-.table-rim{position:absolute;inset:0;border-radius:50%;background:linear-gradient(180deg,var(--rim-a) 0%,var(--rim-b) 45%,var(--rim-c) 100%);box-shadow:0 26px 60px rgba(0,0,0,.65),0 6px 0 #1C140E;transition:background 1s}
-.table-felt{position:absolute;inset:3.2% 2.6% 8% 2.6%;border-radius:50%;background:radial-gradient(85% 90% at 50% 32%,var(--felt-a) 0%,var(--felt-b) 44%,var(--felt-c) 100%);box-shadow:inset 0 8px 26px rgba(0,0,0,.55),inset 0 -4px 14px rgba(255,255,255,.03);transition:background 1s}
-.felt-glow{position:absolute;left:50%;top:26%;width:52%;height:48%;transform:translateX(-50%);border-radius:50%;background:radial-gradient(closest-side,var(--pool),transparent 72%);transition:opacity 1.2s}
-.p-voting .felt-glow{opacity:.35}
-/* center tray */
-#tray{position:absolute;left:50%;top:44%;width:17%;height:30%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(ellipse at 50% 40%,#1A2140,#121732);box-shadow:inset 0 4px 12px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.05);display:flex;align-items:center;justify-content:center}
-#tray .tray-label{font-family:var(--disp);font-size:clamp(8px,1vw,12px);letter-spacing:.14em;color:rgba(255,255,255,.15);text-transform:uppercase}
-.scatter{position:absolute;background:var(--paper2);border-radius:2px;box-shadow:0 2px 5px rgba(0,0,0,.35);opacity:.5}
-#splats{position:absolute;inset:0;pointer-events:none;z-index:3}
-
 /* ============ SEATS / AGENTS ============ */
-#seats{position:absolute;inset:0;z-index:12;pointer-events:none}
 #seats .seat{pointer-events:auto}
-.seat{position:absolute;width:110px;transform:translate(-50%,-80%);transition:opacity .5s,filter .8s}
-.seat.self{z-index:24}
-.seat .agent{width:100%;margin-inline:auto;animation:breath 3.4s ease-in-out infinite;transform-origin:50% 92%}
-@keyframes breath{0%,100%{transform:scaleY(1) translateY(0)}50%{transform:scaleY(1.022) translateY(-1.5px)}}
-.seat .head-g{transition:transform .55s cubic-bezier(.4,0,.2,1);transform-origin:50% 78%}
 .seat.talking .agent{animation:talkbob .5s ease-in-out infinite}
 @keyframes talkbob{0%,100%{transform:translateY(0) rotate(0)}30%{transform:translateY(-3px) rotate(-1.2deg)}70%{transform:translateY(-1px) rotate(1deg)}}
 .seat.hit .agent{animation:hitshake .55s cubic-bezier(.3,1.6,.5,1)}
@@ -287,12 +144,6 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--lamp);outline-o
 .seat.ghost{opacity:.32;filter:grayscale(.9) brightness(.55)}
 .seat.spotlit{filter:brightness(1.6) drop-shadow(0 0 26px rgba(230,210,255,.55));z-index:45}
 .seat.accused-glow{filter:drop-shadow(0 0 18px rgba(255,77,94,.65))}
-.seat .eyes{animation:blink 5.2s infinite;transform-origin:center;transform-box:fill-box}
-@keyframes blink{0%,94%,100%{transform:scaleY(1)}96.5%{transform:scaleY(.08)}}
-.seat .nameplate{position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);background:linear-gradient(180deg,#4A382C,#31251C);border:1.5px solid rgba(0,0,0,.5);border-radius:6px;padding:2px 10px 3px;font-family:var(--disp);font-weight:700;font-size:12px;white-space:nowrap;box-shadow:0 3px 8px rgba(0,0,0,.5);color:#F0E2C4;letter-spacing:.03em}
-.seat .nameplate .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;vertical-align:1px}
-/* your own chair: a warmer plate and a small brass tack under it — not a selection highlight */
-.seat.self .nameplate{background:linear-gradient(180deg,#6A4E28,#42301A);border-color:rgba(255,196,110,.45);color:#FFEDCB}
 .p-lobby .seat.ready .nameplate::after{content:"✓";margin-left:5px;color:#3DDC97;font-weight:800;text-shadow:0 0 6px rgba(61,220,151,.6)}
 .p-lobby .seat:not(.ready) .nameplate{opacity:.7}
 .seat.self .nameplate::after{content:"";position:absolute;left:50%;bottom:-7px;width:5px;height:5px;border-radius:50%;
@@ -326,14 +177,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--lamp);outline-o
 /* floating reaction */
 .floatrx{position:absolute;z-index:29;font-size:22px;pointer-events:none;animation:rxfloat 1.5s ease-out forwards}
 @keyframes rxfloat{0%{opacity:0;transform:translateY(4px) scale(.5)}18%{opacity:1;transform:translateY(-8px) scale(1.2)}100%{opacity:0;transform:translateY(-52px) scale(1) rotate(14deg)}}
-.yolk{position:absolute;left:52%;top:22%;width:14px;z-index:3;animation:yolkdrip 2.6s ease-in forwards;transform-origin:50% 0}
-@keyframes yolkdrip{0%{opacity:0;transform:translateY(-6px) scaleY(.5)}15%{opacity:1;transform:translateY(0) scaleY(1)}100%{opacity:0;transform:translateY(26px) scaleY(1.5)}}
 
-/* tomato */
-.tomato{position:absolute;z-index:35;width:26px;height:26px;pointer-events:none}
-.tomato svg{width:100%;height:100%}
-.splat{position:absolute;z-index:4;width:46px;height:34px;opacity:.9;animation:splatin .35s cubic-bezier(.2,1.8,.4,1)}
-@keyframes splatin{0%{transform:scale(.2)}100%{transform:scale(1)}}
 
 /* vote token */
 .token{position:absolute;z-index:26;width:18px;height:18px;border-radius:50%;box-shadow:0 2px 5px rgba(0,0,0,.55),inset 0 2px 3px rgba(255,255,255,.3);transition:left 1s cubic-bezier(.5,0,.3,1),top 1s cubic-bezier(.5,0,.3,1)}
@@ -467,23 +311,14 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--lamp);outline-o
 #turnchip b{font-family:var(--disp);font-weight:700;font-size:12.5px;color:var(--paper)}
 #turnchip span{font-size:11px;color:var(--txt-dim);font-weight:700}
 
-/* ============ THROW TARGETING ============ */
-#stage.aiming{cursor:crosshair}
-#stage.aiming .seat:not(.ghost){cursor:crosshair}
+/* ============ VOTE TARGETING ============
+   Aim mode is gone (the radial replaced it). During voting the ring marks who
+   your ballot can go to. */
 .seat .targetring{position:absolute;left:50%;top:52%;width:120%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%) scale(.9);
   border:2.5px dashed rgba(255,255,255,.45);opacity:0;pointer-events:none;transition:.25s}
-#stage.aiming .seat:not(.ghost) .targetring{opacity:.65;animation:tspin 9s linear infinite}
-#stage.aiming .seat:not(.ghost):hover .targetring{opacity:1;border-color:var(--signal);border-style:solid;transform:translate(-50%,-50%) scale(1);box-shadow:0 0 24px rgba(255,77,94,.45),inset 0 0 18px rgba(255,77,94,.2)}
+.p-voting .seat:not(.ghost):not(.self) .targetring{opacity:.5;animation:tspin 9s linear infinite}
+.p-voting .seat:not(.ghost):not(.self):hover .targetring{opacity:1;border-color:var(--signal);border-style:solid;transform:translate(-50%,-50%) scale(1);box-shadow:0 0 24px rgba(255,77,94,.45),inset 0 0 18px rgba(255,77,94,.2)}
 @keyframes tspin{to{transform:translate(-50%,-50%) scale(.9) rotate(360deg)}}
-#stage.aiming .seat:not(.ghost):hover .agent{filter:brightness(1.2)}
-#stage.aiming .seat:not(.ghost):hover .nameplate{background:linear-gradient(180deg,#8A2C36,#5E1C24);border-color:var(--signal);color:#FFE3E6}
-.crosshair{position:absolute;z-index:47;width:26px;height:26px;pointer-events:none;transform:translate(-50%,-50%);opacity:.9}
-.crosshair::before,.crosshair::after{content:"";position:absolute;background:var(--signal);box-shadow:0 0 6px rgba(255,77,94,.7)}
-.crosshair::before{left:50%;top:0;bottom:0;width:1.5px;transform:translateX(-50%)}
-.crosshair::after{top:50%;left:0;right:0;height:1.5px;transform:translateY(-50%)}
-.eggshell{position:absolute;z-index:4;width:42px;height:30px;animation:splatin .35s cubic-bezier(.2,1.8,.4,1)}
-.bonkstar{position:absolute;z-index:33;pointer-events:none;font-family:var(--disp);font-weight:800;font-size:15px;color:#FFD98A;text-shadow:0 2px 4px rgba(0,0,0,.5);animation:bonkspin 1.1s ease-out forwards}
-@keyframes bonkspin{0%{opacity:0;transform:scale(.4) rotate(0)}20%{opacity:1;transform:scale(1.15) rotate(40deg)}100%{opacity:0;transform:scale(1) translateY(-30px) rotate(280deg)}}
 
 /* ============ CONVERSATION PANEL ============ */
 /* the conversation is a layer over the room's edge, not a second application:
@@ -523,11 +358,11 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--lamp);outline-o
   padding:8px 12px;border-radius:12px;backdrop-filter:blur(6px)}
 #convotoggle .badge{background:var(--lamp);color:#33220C;font-size:10px;min-width:16px;height:16px;border-radius:8px;display:flex;align-items:center;justify-content:center;padding:0 4px}
 
-/* ============ ACTION BAR (mic + throwables + clue input) ============ */
+/* ============ ACTION BAR (mic + chat + clue input) ============ */
 #actionbar{position:absolute;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom));z-index:52;
   display:flex;gap:9px;align-items:center;justify-content:center;padding:0 12px;
   transform:translateY(150%);transition:transform .55s cubic-bezier(.3,1.2,.4,1);pointer-events:none}
-.p-reveal #actionbar,.p-discussion #actionbar,.p-voting #actionbar{transform:translateY(0)}
+.p-lobby #actionbar,.p-reveal #actionbar,.p-discussion #actionbar,.p-voting #actionbar{transform:translateY(0)}
 #actionbar>*{pointer-events:auto}
 /* mic */
 #micpill{display:flex;align-items:center;gap:9px;height:46px;padding:0 6px 0 6px;border-radius:14px;
@@ -574,6 +409,11 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--lamp);outline-o
 #sendbtn svg{width:18px;height:18px;fill:#0A2A1C}
 #sendbtn:disabled{filter:grayscale(.7) brightness(.6)}
 
+/* skipping is a real move, so it looks like one — but quieter than a vote */
+#skipvote{font-family:var(--disp);font-weight:800;font-size:13px;padding:12px 16px;border-radius:14px;
+  color:var(--txt-dim);background:rgba(14,18,30,.72);border:1.5px solid rgba(255,255,255,.14);white-space:nowrap}
+#skipvote:hover{color:var(--paper);border-color:rgba(255,180,84,.45)}
+
 /* ============ VOTING STATUS (targets hidden) ============ */
 .seat .votechip{position:absolute;left:50%;bottom:-32px;transform:translateX(-50%) scale(0);display:flex;align-items:center;gap:5px;
   height:24px;padding:0 10px;border-radius:12px;background:linear-gradient(180deg,#2B3765,#1A2140);border:1.5px solid rgba(255,255,255,.14);
@@ -609,11 +449,11 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--lamp);outline-o
  70%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1.04)}}
 #convohead .roundtag{font-family:var(--disp);font-weight:700;font-size:11px;color:var(--lamp);letter-spacing:.1em}
 
-/* ============ TABLE ANNOUNCEMENTS ============
+/* ============ CENTRE ANNOUNCEMENTS ============
    Everything the game needs to tell you appears on the felt, in the middle of
    the table, where players are already looking. */
-#tablenote{position:absolute;left:var(--table-cx,50%);top:var(--table-cy,66%);z-index:45;
-  transform:translate(-50%,-50%);pointer-events:none;text-align:center;max-width:min(72%,520px);
+#tablenote{position:absolute;left:var(--centre-x,50%);top:calc(var(--surface-top,50%) - 14px);z-index:45;
+  transform:translate(-50%,-100%);pointer-events:none;text-align:center;max-width:min(72%,520px);
   opacity:0;transition:opacity .32s ease,transform .32s cubic-bezier(.3,1.2,.4,1)}
 #tablenote.on{opacity:1}
 #tablenote .tnkick{font-family:var(--body);font-weight:800;font-size:10px;letter-spacing:.22em;text-transform:uppercase;
@@ -728,53 +568,72 @@ html[data-vw="wide"]{--rail:clamp(268px,23vw,340px)}
 html[data-vw="wide"] #cluewrap{max-width:380px}
 html[data-vw="wide"] #actionbar{gap:10px}
 
-/* ---------- mid + phone: conversation band under a centred room ---------- */
-html[data-vw="mid"],html[data-vw="phone"]{--rail:0px;--convo-h:min(26vh,220px);--bar-h:114px}
-html[data-vw="mid"] #room,html[data-vw="phone"] #room,
-html[data-vw="mid"] #vignette,html[data-vw="phone"] #vignette,
-html[data-vw="mid"] #grain,html[data-vw="phone"] #grain{bottom:calc(var(--convo-h) + var(--bar-h) + env(safe-area-inset-bottom))}
-html[data-vw="mid"] #convo,html[data-vw="phone"] #convo{
-  width:min(760px,100%);left:50%;transform:translateX(-50%);right:auto;top:auto;height:var(--convo-h);
-  bottom:calc(var(--bar-h) + env(safe-area-inset-bottom));
-  border-left:1px solid rgba(255,255,255,.07);border-right:1px solid rgba(255,255,255,.07);
-  border-top:1px solid rgba(255,255,255,.09);border-radius:16px 16px 0 0;
-  background:linear-gradient(180deg,rgba(9,12,22,.92),rgba(9,12,22,.97))}
-html[data-vw="mid"] #convo::before,html[data-vw="phone"] #convo::before{display:none}
-html[data-vw="mid"] #convohead,html[data-vw="phone"] #convohead{padding:8px 16px 6px}
-html[data-vw="mid"] #convolist,html[data-vw="phone"] #convolist{padding:10px 16px 12px;gap:11px}
+/* ---------- mid + phone: the world keeps the screen, chat is a sheet ----------
+   Not a shrunken desktop. The conversation no longer carves a permanent band
+   out of the world; it rides up as a bottom sheet over it, and every control
+   lives in one thumb-reachable dock row. */
+html[data-vw="mid"],html[data-vw="phone"],html[data-vw="land"]{--rail:0px;--bar-h:0px;--convo-h:0px}
+/* the sheet: hidden until the chat pill raises it, riding the keyboard */
+html:not([data-vw="wide"]) #convo{
+  left:0;right:0;top:auto;bottom:var(--kb,0px);width:auto;height:min(60vh,470px);
+  max-height:calc(100% - var(--kb,0px) - var(--sa-t) - 10px);z-index:64;
+  background:linear-gradient(180deg,rgba(17,22,42,.98),rgba(11,14,26,.99));
+  border:1px solid rgba(255,255,255,.1);border-bottom:none;border-radius:22px 22px 0 0;
+  box-shadow:0 -18px 50px rgba(0,0,0,.55);
+  transform:translateY(106%);transition:transform .4s cubic-bezier(.3,1.05,.4,1)}
+html:not([data-vw="wide"]) #convo.open{transform:translateY(0)}
+html:not([data-vw="wide"]) #convo::before{display:none}
+html:not([data-vw="wide"]) #convolist{padding:10px max(16px,var(--sa-l)) var(--sheet-b) max(16px,var(--sa-r))}
+html:not([data-vw="wide"]) #convohead{padding:4px max(18px,var(--sa-r)) 6px max(18px,var(--sa-l))}
+/* the grab handle doubles as the close affordance */
+#convograb{display:none;width:100%;padding:10px 0 0;justify-content:center;flex:0 0 auto;cursor:pointer}
+#convograb i{width:38px;height:4px;border-radius:2px;background:rgba(255,255,255,.22)}
+html:not([data-vw="wide"]) #convograb{display:flex}
+#convoscrim{position:fixed;inset:0;z-index:63;background:rgba(4,6,14,.5);opacity:0;pointer-events:none;transition:opacity .3s}
+html:not([data-vw="wide"]) #convo.open ~ #convoscrim,
+html:not([data-vw="wide"]) #convoscrim.on{opacity:1;pointer-events:auto}
+/* the chat pill lives in the dock and carries the unread count */
+#chatpill{display:none;position:relative;align-items:center;justify-content:center;min-width:52px;height:46px;
+  border-radius:14px;background:linear-gradient(180deg,rgba(32,40,66,.95),rgba(20,26,46,.95));
+  border:1.5px solid rgba(255,255,255,.14);color:var(--txt-dim);box-shadow:0 6px 18px rgba(0,0,0,.4)}
+#chatpill svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#chatpill .badge{position:absolute;right:-5px;top:-5px;min-width:17px;height:17px;border-radius:9px;background:var(--lamp);
+  color:#33220C;font-family:var(--disp);font-weight:800;font-size:10px;display:none;align-items:center;justify-content:center;padding:0 4px}
+#chatpill .badge.on{display:flex}
+html:not([data-vw="wide"]) #chatpill{display:flex}
+html:not([data-vw="wide"]) #convo #cluewrap{margin:0 max(16px,var(--sa-l)) var(--sheet-b) max(16px,var(--sa-r));flex:0 0 auto}
+/* the dock is ONE row: mic, chat, and whatever the phase makes primary */
+html:not([data-vw="wide"]) #actionbar{flex-wrap:nowrap;gap:8px}
+html:not([data-vw="wide"]) #actionbar #cluewrap{flex:1 1 auto;min-width:0}
+/* the dock itself sits on the safe floor and never on the home indicator */
+html:not([data-vw="wide"]) #actionbar{bottom:var(--dock-b);padding-left:var(--edge-l);padding-right:var(--edge-r)}
 /* ---------- phone compaction ---------- */
 html[data-vw="phone"] .centry .ctext{font-size:14.5px}
 html[data-vw="phone"] .cluetext{font-size:16.5px}
 html[data-vw="phone"] .centry .cface{width:30px;height:30px}
-html[data-vw="phone"] #worldpanel{right:8px;top:52px;width:min(250px,84vw)}
+html[data-vw="phone"] #worldpanel{right:var(--edge-r);top:calc(var(--hud-t) + 46px);width:min(250px,84vw)}
 html[data-vw="phone"] #actionbar{gap:7px;flex-wrap:wrap;justify-content:center}
 html[data-vw="phone"] #micpill .miclabel{display:none}
 html[data-vw="phone"] #micpill{padding-right:4px}
-html[data-vw="phone"] #cluewrap{flex:1 0 100%;order:-1;max-width:none}
-html[data-vw="phone"] #rack{gap:8px;padding:0 8px;height:44px}
-html[data-vw="phone"] .rackitem{width:40px;height:40px}
 html[data-vw="phone"] #miclock{width:34px;height:34px}
 html[data-vw="phone"] .roomtag{padding:5px 8px;font-size:11px;gap:5px}
 html[data-vw="phone"] .roomtag span{max-width:52px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 html[data-vw="phone"] #phasename{font-size:11.5px;letter-spacing:.1em;padding:3px 10px}
-html[data-vw="phone"] #phasechip{top:34px}
+/* the top centre belongs to the camera cutout: the phase chip drops below it */
+html[data-vw="phone"] #phasechip{top:calc(var(--hud-t) + 44px)}
 html[data-vw="phone"] #turnchip{padding:2px 9px 2px 3px}
 html[data-vw="phone"] #turnchip .tface{width:20px;height:20px}
 html[data-vw="phone"] #turnchip b{font-size:11px}
 html[data-vw="phone"] .hudbtn{width:34px;height:34px}
 /* compact visuals, full-size touch: invisible 44px hit area, centred on the control */
-html[data-vw="phone"] .hudbtn,html[data-vw="phone"] #miclock,html[data-vw="phone"] .rackitem{position:relative}
-html[data-vw="phone"] .hudbtn::after,html[data-vw="phone"] #miclock::after,html[data-vw="phone"] .rackitem::after{
+html[data-vw="phone"] .hudbtn,html[data-vw="phone"] #miclock{position:relative}
+html[data-vw="phone"] .hudbtn::after,html[data-vw="phone"] #miclock::after{
   content:"";position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%)}
 html[data-vw="phone"] #timerwrap{width:30px;height:30px}
-html[data-vw="phone"] #table{top:58%;height:27%}
-html[data-vw="phone"] html[data-vw="phone"] .seat{width:78px}
 html[data-vw="phone"] .seat .nameplate{font-size:10.5px;padding:1px 7px 2px}
-html[data-vw="phone"] .window{width:30%;left:4%}
-html[data-vw="phone"] #scoreboard{width:25%;right:3%;top:17%}
+html[data-vw="phone"] #scoreboard{width:30%;min-width:88px;right:var(--edge-r);top:max(12%,calc(var(--sa-t) + 46px))}
 html[data-vw="phone"] .sbtitle{font-size:7px;letter-spacing:.14em}
 html[data-vw="phone"] .sbrow{font-size:8.5px}
-html[data-vw="phone"] .shelf,html[data-vw="phone"] .poster{display:none}
 html[data-vw="phone"] .bubble{max-width:180px;font-size:13.5px}
 html[data-vw="phone"] #tallyrace{gap:14px;height:120px}
 html[data-vw="phone"] .trface{width:42px}
@@ -790,10 +649,17 @@ html[data-vw="wide"][data-convo="band"] #verdictwrap{bottom:calc(var(--convo-h) 
 /* mid + phone: the room is dense — the lobby stack docks in the (empty) action-bar
    strip below the conversation, a dedicated UI zone clear of every character */
 html[data-vw="mid"] #lobbyui,html[data-vw="phone"] #lobbyui{
-  bottom:calc(12px + env(safe-area-inset-bottom));width:min(92%,560px);gap:8px}
+  left:var(--edge-l);right:var(--edge-r);bottom:calc(var(--dock-b) + 62px);width:auto;transform:none;gap:8px}
 html[data-vw="mid"] #lobbycount,html[data-vw="phone"] #lobbycount{text-align:center}
 html[data-vw="mid"] #dossier,html[data-vw="phone"] #dossier,
 html[data-vw="mid"] #whiteui,html[data-vw="phone"] #whiteui{top:calc(50% - (var(--convo-h) + var(--bar-h))/2)}
+
+/* ---------- phone: cards become bottom sheets, clear of the cutout ---------- */
+html[data-vw="phone"] #dossier,html[data-vw="phone"] #whiteui,html[data-vw="phone"] #gameoverui{
+  left:0;right:0;top:auto;bottom:0;width:auto;max-width:none;
+  max-height:calc(100% - var(--sa-t) - 10px);padding-bottom:var(--sheet-b)}
+html[data-vw="phone"] #dossier,html[data-vw="phone"] #whiteui,html[data-vw="phone"] #gameoverui{transform:translateY(106%)}
+html[data-vw="phone"] .p-reveal #dossier,html[data-vw="phone"] .p-mrwhite #whiteui,html[data-vw="phone"] .p-gameover #gameoverui{transform:translateY(0)}
 
 /* forced device frame: renders the game at a real phone surface size on any window */
 html.deviceframe,html.deviceframe body{background:#05060C}
@@ -804,3 +670,398 @@ html.deviceframe #stage{left:50%;top:50%;width:var(--dev-w,390px);height:var(--d
   *,*::before,*::after{animation-duration:.001s !important;transition-duration:.15s !important}
   #grain{display:none}
 }
+
+
+/* ============ THE DIORAMA ============
+   Ported from the approved prototype (docs/design/proto-v7-seating.html).
+   The room and its table are gone: the scene is a stack of layers around a
+   circle of players, and one lighting model — the custom properties below —
+   is what weather actually changes. world.ts writes them; every layer,
+   shadow and grade here reads them. */
+#stage{
+  /* ============ ONE LIGHTING MODEL ============
+     Weather doesn't add a particle layer — it rewrites these, and every layer,
+     shadow, rim-light and colour grade in the scene reads from them. */
+  --key:#FFF3D0;        /* key light colour            */
+  --key-x:50%;          /* where the light comes from  */
+  --key-y:8%;
+  --key-i:.30;          /* key strength                */
+  --fill:#8FB6D8;       /* sky bounce / ambient fill   */
+  --fill-i:.16;
+  --sh-dx:0px;          /* cast-shadow direction       */
+  --sh-dy:10px;
+  --sh-blur:10px;
+  --sh-a:.30;           /* cast-shadow opacity         */
+  --sh-len:1;           /* long shadows at low sun     */
+  --fog:#B9CBD8;        /* atmospheric perspective     */
+  --fog-i:0;
+  --grade:transparent;  /* global colour grade         */
+  --grade-blend:overlay;
+  --sat:1; --con:1;
+  --wind:.3;
+}
+#room{filter:saturate(var(--sat)) contrast(var(--con));transition:filter 1.2s ease}
+
+/* ============ DEPTH STACK ============
+   sky › far › mid › terrain › set-dressing › surface › characters › foreground
+   Distant layers wash toward the fog colour: real atmospheric perspective. */
+.layer{position:absolute;inset:0;pointer-events:none;transition:opacity .9s ease}
+#l-sky{z-index:1}
+#l-far{z-index:2}
+#l-mid{z-index:3}
+#l-ground{z-index:4}
+#l-set{z-index:5}
+#l-surface{z-index:6}
+#l-cast{z-index:7}      /* ground shadows, under the characters */
+#seats{position:absolute;inset:0;z-index:8;pointer-events:none}
+#seats .seat{pointer-events:auto}
+#l-air{z-index:9}       /* particles, creatures, smoke */
+#l-fore{z-index:12;pointer-events:none}
+#l-light{z-index:10;pointer-events:none}
+
+/* sky */
+#sky{position:absolute;inset:0;transition:background 1.2s ease}
+#sun{position:absolute;border-radius:50%;transition:1.2s ease;pointer-events:none}
+#stars{position:absolute;inset:0 0 40% 0;opacity:0;transition:opacity 1.4s}
+.star{position:absolute;width:2px;height:2px;border-radius:50%;background:#EAF0FF;animation:tw 3s ease-in-out infinite}
+@keyframes tw{0%,100%{opacity:.25}50%{opacity:1}}
+.cloud{position:absolute;pointer-events:none;opacity:.9;will-change:transform}
+.cloud svg{display:block}
+
+/* far/mid silhouettes get fogged by distance */
+#l-far>*{filter:blur(calc(var(--fog-i) * 3px))}
+#fogfar{position:absolute;inset:0;background:var(--fog);opacity:calc(var(--fog-i) * .85);transition:opacity 1.2s,background 1.2s}
+#fogmid{position:absolute;inset:0;background:var(--fog);opacity:calc(var(--fog-i) * .5);transition:opacity 1.2s,background 1.2s}
+
+/* ground plane */
+#ground{position:absolute;left:0;right:0;bottom:0;transition:background 1.2s ease,top 1s ease}
+#groundtex{position:absolute;inset:0;opacity:.5;transition:opacity 1s}
+#wet{position:absolute;inset:0;opacity:0;transition:opacity 1.2s;
+  background:linear-gradient(180deg,transparent,rgba(180,215,240,.16));mix-blend-mode:screen}
+#snowlay{position:absolute;left:0;right:0;bottom:0;opacity:0;transition:opacity 6s linear;
+  background:linear-gradient(180deg,rgba(255,255,255,.85),rgba(228,240,250,.65));
+  -webkit-mask:radial-gradient(120% 80% at 50% 100%,#000 40%,transparent 72%);
+          mask:radial-gradient(120% 80% at 50% 100%,#000 40%,transparent 72%)}
+
+/* ============ THE SOCIAL SURFACE (replaces the table) ============
+   Flat on the ground, no rim, no height — it can never hide a character.  */
+#surface{position:absolute;transform:translate(-50%,-50%);transition:none}
+#surfaceart{position:absolute;inset:0}
+/* the ballot tray, splats and table props ride on the social surface */
+#tray{position:absolute;left:50%;top:44%;width:34%;height:34%;transform:translate(-50%,-50%);border-radius:50%;
+  background:radial-gradient(ellipse at 50% 40%,rgba(26,33,64,.5),rgba(18,23,50,.55));
+  box-shadow:inset 0 3px 10px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:3;opacity:0;transition:opacity .6s}
+.p-voting #tray,.p-verdict #tray{opacity:1}
+#props,#splats{position:absolute;inset:0;pointer-events:none;z-index:4}
+.surf{position:absolute;inset:0;border-radius:50%;overflow:hidden;
+  box-shadow:0 6px 18px rgba(0,0,0,.28)}
+.surf-fringe{position:absolute;inset:-3%;border-radius:50%;
+  background:repeating-conic-gradient(from 0deg,rgba(0,0,0,.16) 0 1.6deg,transparent 1.6deg 3.6deg);
+  -webkit-mask:radial-gradient(closest-side,transparent 92%,#000 93%);
+          mask:radial-gradient(closest-side,transparent 92%,#000 93%)}
+.surf-shadow{position:absolute;inset:2% -1% -6% -1%;border-radius:50%;background:rgba(0,0,0,.3);
+  filter:blur(12px);z-index:-1}
+#centre{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);z-index:2}
+
+/* ============ CHARACTERS ============ */
+.seat{position:absolute;transform:translate(-50%,-84%)}
+.sway{transform-origin:50% 100%;animation:windsway 4s ease-in-out infinite}
+@keyframes windsway{0%,100%{transform:rotate(calc(-0.7deg * var(--wind)))}50%{transform:rotate(calc(0.9deg * var(--wind)))}}
+.seat .agent{width:100%;animation:breath 3.4s ease-in-out infinite;transform-origin:50% 94%;
+  filter:drop-shadow(calc(var(--sh-dx) * -.18) calc(var(--sh-dy) * -.12) 0 color-mix(in srgb,var(--key) 55%,transparent))}
+@keyframes breath{0%,100%{transform:scaleY(1) translateY(0)}50%{transform:scaleY(1.022) translateY(-1.5px)}}
+.seat .head-g{transition:transform .5s cubic-bezier(.4,0,.2,1);transform-origin:50% 78%;transform-box:view-box}
+.seat .eyes{animation:blink 5.2s infinite;transform-origin:center;transform-box:fill-box}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}96.5%{transform:scaleY(.08)}}
+.arm{transform-box:view-box;transition:transform .3s cubic-bezier(.4,0,.2,1)}
+.arm-l{transform-origin:22px 83px}.arm-r{transform-origin:78px 83px}
+/* seating belongs to the place: cushion, log, stone, towel, chair */
+.seatprop{position:absolute;left:50%;bottom:-2%;transform:translateX(-50%);z-index:-1;pointer-events:none}
+/* the cast shadow follows the key light */
+.cast{position:absolute;border-radius:50%;background:#000;pointer-events:none;
+  transform:translate(-50%,-50%);transition:opacity .8s}
+.seat .nameplate{position:absolute;left:50%;bottom:-14%;transform:translateX(-50%);
+  font-family:var(--disp);font-weight:700;white-space:nowrap;color:#FFF3DC;
+  background:rgba(14,18,30,.62);border:1px solid rgba(255,255,255,.14);border-radius:999px;
+  padding:2px 10px 3px;backdrop-filter:blur(3px);text-shadow:0 1px 3px rgba(0,0,0,.8)}
+.seat .nameplate .dot{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:5px;vertical-align:1px}
+.seat.self .nameplate{background:rgba(74,56,28,.8);border-color:rgba(255,196,110,.5);color:#FFEDCB}
+.seat.picked .agent{filter:brightness(1.16) drop-shadow(0 0 18px rgba(255,196,110,.5))}
+.seat.shiver .agent{animation:shiver .16s ease-in-out 8}
+@keyframes shiver{0%,100%{transform:translateX(0)}50%{transform:translateX(1.6px)}}
+.seat.squint .head-g{animation:squint 1.6s ease-in-out}
+@keyframes squint{0%,100%{transform:rotate(0)}30%,70%{transform:rotate(-5deg) translateY(2px)}}
+.seat.rx-duck .agent{animation:duckA .55s cubic-bezier(.3,1.4,.4,1)}
+@keyframes duckA{0%,100%{transform:translateY(0)}32%{transform:translateY(14px) scaleY(.9)}}
+.seat.rx-wobble .head-g{animation:wob .8s ease-out}
+@keyframes wob{0%{transform:rotate(0)}18%{transform:rotate(15deg)}36%{transform:rotate(-12deg)}54%{transform:rotate(8deg)}100%{transform:rotate(0)}}
+.seat.rx-shocked .agent{animation:shk .55s cubic-bezier(.3,1.5,.4,1)}
+@keyframes shk{0%,100%{transform:scale(1) translateY(0)}28%{transform:scale(1.1) translateY(-7px)}}
+.seat.rx-laugh .agent{animation:lgh .44s ease-in-out 3}
+@keyframes lgh{0%,100%{transform:translateY(0) rotate(0)}30%{transform:translateY(-7px) rotate(-2.5deg)}70%{transform:translateY(-2px) rotate(2deg)}}
+.seat.rx-freeze .agent{animation:none!important;filter:saturate(.55)}
+.seat.rx-angry .head-g{animation:ang 1.2s ease-in-out}
+@keyframes ang{0%,100%{transform:scale(1)}20%,80%{transform:scale(1.06) translateY(-2px)}}
+.seat.rx-wipe .arm-r{animation:wipeA 1.5s ease-in-out}
+@keyframes wipeA{0%{transform:rotate(0)}18%{transform:rotate(-138deg)}38%{transform:rotate(-150deg)}58%{transform:rotate(-126deg)}100%{transform:rotate(0)}}
+.seat.rx-look .head-g{animation:lookA 1.6s ease-in-out}
+@keyframes lookA{0%{transform:rotate(0)}18%{transform:rotate(var(--lookdir,16deg))}78%{transform:rotate(var(--lookdir,16deg))}100%{transform:rotate(0)}}
+.seat.act-throw-r .arm-r{animation:thR .52s cubic-bezier(.3,.1,.2,1)}
+@keyframes thR{0%{transform:rotate(0)}30%{transform:rotate(155deg)}44%{transform:rotate(150deg)}62%{transform:rotate(-58deg)}100%{transform:rotate(0)}}
+.seat.act-throw-l .arm-l{animation:thL .52s cubic-bezier(.3,.1,.2,1)}
+@keyframes thL{0%{transform:rotate(0)}30%{transform:rotate(-155deg)}44%{transform:rotate(-150deg)}62%{transform:rotate(58deg)}100%{transform:rotate(0)}}
+.seat.act-throw-r .agent,.seat.act-throw-l .agent{animation:thB .52s cubic-bezier(.3,.1,.2,1)}
+@keyframes thB{0%{transform:rotate(0)}30%{transform:rotate(-6deg) translateX(-3px)}62%{transform:rotate(7deg) translateX(4px)}100%{transform:rotate(0)}}
+
+
+/* ============ POSE / PRESENCE ============
+   Arms rest where the pose puts them; animations override, then return. */
+.arm-l{transform:rotate(var(--arm-l,0deg))}
+.arm-r{transform:rotate(var(--arm-r,0deg))}
+.seat .tilt-g{transform:rotate(var(--tilt,0deg));transform-box:view-box;transform-origin:50% 92%;transition:transform .6s ease}
+/* gaze: the head turns and the eyes lead it */
+.seat .head-g{transform:rotate(var(--gz-head,0deg));transition:transform .55s cubic-bezier(.4,0,.2,1)}
+.seat .eyes{transform:translateX(var(--gz-eye,0px));transition:transform .4s cubic-bezier(.4,0,.2,1);
+  animation:blink 5.2s infinite;transform-box:fill-box;transform-origin:center}
+@keyframes blink{0%,94%,100%{transform:translateX(var(--gz-eye,0px)) scaleY(1)}96.5%{transform:translateX(var(--gz-eye,0px)) scaleY(.08)}}
+/* you: nearest the camera, lit a touch warmer, and never dimmed */
+.seat.self{z-index:60!important}
+.seat.self .agent{filter:drop-shadow(calc(var(--sh-dx) * -.18) calc(var(--sh-dy) * -.12) 0 color-mix(in srgb,var(--key) 62%,transparent))
+  brightness(1.06)}
+.seat.self .nameplate{font-weight:800}
+/* idle behaviours — small, staggered, never all at once */
+.seat.id-shift .body-g{animation:idShift 3.4s ease-in-out}
+@keyframes idShift{0%,100%{transform:rotate(0deg)}50%{transform:rotate(2.2deg) translateX(2px)}}
+.seat.id-stretch .arm-r{animation:idStretch 2.6s ease-in-out}
+@keyframes idStretch{0%,100%{transform:rotate(var(--arm-r,0deg))}35%,55%{transform:rotate(-152deg)}}
+.seat.id-bounce .agent{animation:idBounce 1.6s ease-in-out 2}
+@keyframes idBounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+.seat.id-doze .head-g{animation:idDoze 4s ease-in-out}
+@keyframes idDoze{0%,100%{transform:rotate(var(--gz-head,0deg))}40%,70%{transform:rotate(calc(var(--gz-head,0deg) + 12deg)) translateY(7px)}}
+.seat.id-sky .head-g{animation:idSky 3s ease-in-out}
+@keyframes idSky{0%,100%{transform:rotate(var(--gz-head,0deg))}40%,65%{transform:rotate(calc(var(--gz-head,0deg) - 4deg)) translateY(-5px)}}
+/* self expressions */
+.seat.ex-wave .arm-r{animation:exWave 1.2s ease-in-out}
+@keyframes exWave{0%,100%{transform:rotate(var(--arm-r,0deg))}18%{transform:rotate(-142deg)}34%{transform:rotate(-116deg)}
+  50%{transform:rotate(-146deg)}66%{transform:rotate(-118deg)}82%{transform:rotate(-140deg)}}
+.seat.ex-clap .arm-l{animation:exClapL .26s ease-in-out 4}
+.seat.ex-clap .arm-r{animation:exClapR .26s ease-in-out 4}
+@keyframes exClapL{0%,100%{transform:rotate(58deg)}50%{transform:rotate(86deg)}}
+@keyframes exClapR{0%,100%{transform:rotate(-58deg)}50%{transform:rotate(-86deg)}}
+.seat.ex-facepalm .arm-r{animation:exPalm 1.7s ease-in-out}
+@keyframes exPalm{0%,100%{transform:rotate(var(--arm-r,0deg))}16%{transform:rotate(-150deg)}78%{transform:rotate(-150deg)}}
+.seat.ex-facepalm .head-g{animation:exPalmHead 1.7s ease-in-out}
+@keyframes exPalmHead{0%,100%{transform:rotate(var(--gz-head,0deg))}20%,78%{transform:rotate(6deg) translateY(4px)}}
+.seat.ex-shrug .arm-l{animation:exShrugL .95s ease-in-out}
+.seat.ex-shrug .arm-r{animation:exShrugR .95s ease-in-out}
+@keyframes exShrugL{0%,100%{transform:rotate(var(--arm-l,0deg))}30%,70%{transform:rotate(40deg) translateY(-7px)}}
+@keyframes exShrugR{0%,100%{transform:rotate(var(--arm-r,0deg))}30%,70%{transform:rotate(-40deg) translateY(-7px)}}
+.seat.ex-shrug .agent{animation:exShrugB .95s ease-in-out}
+@keyframes exShrugB{0%,100%{transform:translateY(0)}30%,70%{transform:translateY(-4px)}}
+.seat.ex-drink .arm-r{animation:exDrink 2s ease-in-out}
+@keyframes exDrink{0%,100%{transform:rotate(var(--arm-r,0deg))}25%,70%{transform:rotate(-126deg)}}
+.seat.ex-drink .head-g{animation:exDrinkHead 2s ease-in-out}
+@keyframes exDrinkHead{0%,100%{transform:rotate(var(--gz-head,0deg))}30%,65%{transform:rotate(-9deg) translateY(-3px)}}
+.seat .cup{position:absolute;left:64%;top:50%;width:16%;opacity:0;transition:opacity .2s;pointer-events:none}
+.seat.ex-drink .cup{opacity:1;animation:exCup 2s ease-in-out}
+@keyframes exCup{0%,100%{transform:translate(0,0) rotate(0)}30%,65%{transform:translate(-16%,-58%) rotate(-24deg)}}
+
+/* ============ ATMOSPHERE ============ */
+#keywash{position:absolute;inset:0;pointer-events:none;transition:opacity 1.2s,background 1.2s;
+  background:radial-gradient(120% 90% at var(--key-x) var(--key-y),
+    color-mix(in srgb,var(--key) 78%,transparent),transparent 62%);opacity:var(--key-i)}
+#fillwash{position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;transition:1.2s;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--fill) 60%,transparent),transparent 60%);opacity:var(--fill-i)}
+#gradelay{position:absolute;inset:0;pointer-events:none;background:var(--grade);
+  mix-blend-mode:var(--grade-blend);transition:background 1.2s}
+#vig{position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(125% 95% at 50% 45%,transparent 46%,rgba(4,6,16,.72))}
+#foglay{position:absolute;inset:0;pointer-events:none;opacity:calc(var(--fog-i)*.9);transition:opacity 1.2s;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--fog) 85%,transparent) 0%,color-mix(in srgb,var(--fog) 30%,transparent) 55%,transparent 78%)}
+#shafts{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity 1.4s;mix-blend-mode:screen;
+  background:repeating-linear-gradient(102deg,color-mix(in srgb,var(--key) 32%,transparent) 0 26px,transparent 26px 92px);
+  -webkit-mask:linear-gradient(180deg,#000,transparent 72%);mask:linear-gradient(180deg,#000,transparent 72%)}
+#lightning{position:absolute;inset:0;pointer-events:none;background:#EAF0FF;opacity:0}
+#lightning.flash{animation:lflash .8s ease-out}
+@keyframes lflash{0%{opacity:0}5%{opacity:.55}11%{opacity:.06}19%{opacity:.4}32%{opacity:.03}100%{opacity:0}}
+#wfx{position:absolute;inset:0;pointer-events:none}
+/* living creatures + debris */
+.critter{position:absolute;pointer-events:none;will-change:transform}
+.smoke{position:absolute;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle,rgba(220,220,220,.4),transparent 70%);animation:smokeup var(--sd,5s) linear forwards}
+@keyframes smokeup{0%{opacity:0;transform:translate(0,0) scale(.4)}20%{opacity:.5}100%{opacity:0;transform:translate(var(--sx,20px),-140px) scale(2.4)}}
+.spark{position:absolute;width:3px;height:3px;border-radius:50%;background:#FFC46E;pointer-events:none;
+  box-shadow:0 0 6px #FF9A3C;animation:sparkup var(--sd,1.4s) ease-out forwards}
+@keyframes sparkup{0%{opacity:1;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(var(--sx,14px),-90px) scale(.3)}}
+.firefly{position:absolute;width:5px;height:5px;border-radius:50%;background:#DFFF9E;pointer-events:none;
+  box-shadow:0 0 10px #C6F56A;animation:ffly var(--fd,9s) ease-in-out infinite}
+@keyframes ffly{0%,100%{opacity:0;transform:translate(0,0)}
+  20%{opacity:.95}50%{opacity:.35;transform:translate(var(--fx,40px),var(--fy,-30px))}80%{opacity:.9}}
+
+/* ============ INTERACTIVE SET DRESSING ============ */
+.prop{position:absolute;pointer-events:none;transition:filter .2s}
+.prop.tappable{pointer-events:auto;cursor:pointer}
+.prop.tappable:hover{filter:brightness(1.12) drop-shadow(0 0 10px rgba(255,196,110,.45))}
+.prop.tappable:active{transform:scale(.97)}
+.prop svg{display:block;width:100%;height:auto}
+.swaying{transform-origin:50% 100%;animation:windsway 3.6s ease-in-out infinite}
+.swayslow{animation-duration:5.5s}
+.wobble{animation:wobbleP .9s cubic-bezier(.3,1.5,.4,1)}
+@keyframes wobbleP{0%,100%{transform:rotate(0)}25%{transform:rotate(-7deg)}60%{transform:rotate(5deg)}}
+.swing{animation:swingP 2.4s cubic-bezier(.3,.9,.4,1)}
+@keyframes swingP{0%{transform:rotate(0)}15%{transform:rotate(-13deg)}40%{transform:rotate(9deg)}65%{transform:rotate(-5deg)}85%{transform:rotate(2deg)}100%{transform:rotate(0)}}
+#l-fore .prop{filter:blur(2.2px) brightness(.6)}
+#l-fore .prop.sharp{filter:none}
+
+/* ============ INTERACTIVE SET DRESSING ============ */
+.prop{position:absolute;pointer-events:none;transition:filter .2s}
+.prop.tappable{pointer-events:auto;cursor:pointer}
+.prop.tappable:hover{filter:brightness(1.12) drop-shadow(0 0 10px rgba(255,196,110,.45))}
+.prop.tappable:active{transform:scale(.97)}
+.prop svg{display:block;width:100%;height:auto}
+.swaying{transform-origin:50% 100%;animation:windsway 3.6s ease-in-out infinite}
+.swayslow{animation-duration:5.5s}
+.wobble{animation:wobbleP .9s cubic-bezier(.3,1.5,.4,1)}
+@keyframes wobbleP{0%,100%{transform:rotate(0)}25%{transform:rotate(-7deg)}60%{transform:rotate(5deg)}}
+.swing{animation:swingP 2.4s cubic-bezier(.3,.9,.4,1)}
+@keyframes swingP{0%{transform:rotate(0)}15%{transform:rotate(-13deg)}40%{transform:rotate(9deg)}65%{transform:rotate(-5deg)}85%{transform:rotate(2deg)}100%{transform:rotate(0)}}
+#l-fore .prop{filter:blur(2.2px) brightness(.6)}
+#l-fore .prop.sharp{filter:none}
+
+/* ============ THE RADIAL, RESIDUE AND EMOTES ============ */
+/* radial (approved) */
+#rdim{position:absolute;inset:0;z-index:54;opacity:0;pointer-events:none;transition:opacity .22s;
+  background:radial-gradient(circle at var(--rx,50%) var(--ry,50%),rgba(4,6,14,0) 0,rgba(4,6,14,0) var(--rhole,90px),rgba(4,6,14,.5) var(--rfade,230px))}
+#stage.radial #rdim{opacity:1;pointer-events:auto}
+#radial{position:absolute;inset:0;z-index:57;pointer-events:none}
+.rhalo{position:absolute;border-radius:50%;transform:translate(-50%,-50%) scale(.7);opacity:0;
+  border:9px solid rgba(107,82,50,.45);box-shadow:0 10px 24px rgba(0,0,0,.4),inset 0 0 0 2px rgba(255,196,110,.16);
+  transition:transform .3s cubic-bezier(.3,1.5,.45,1),opacity .22s}
+.rhalo.in{transform:translate(-50%,-50%) scale(1);opacity:1}
+.rtoken{position:absolute;width:var(--tsz,50px);height:var(--tsz,50px);border-radius:50%;color:#5A4526;
+  transform:translate(-50%,-50%) scale(.25);opacity:0;pointer-events:auto;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 38% 30%,#F8F1DE,#E4D5AE 60%,#CBB88F);
+  box-shadow:0 5px 14px rgba(0,0,0,.5),inset 0 0 0 2.5px #6B5232,inset 0 2px 4px rgba(255,255,255,.5);
+  transition:transform .26s cubic-bezier(.3,1.65,.45,1),opacity .16s,box-shadow .16s,filter .16s}
+.rtoken.in{transform:translate(-50%,-50%) scale(1);opacity:1}
+.rtoken:hover{box-shadow:0 8px 20px rgba(0,0,0,.55),inset 0 0 0 2.5px #8A6A3A,0 0 0 3px rgba(255,180,84,.35)}
+.rtoken svg{width:27px;height:27px;pointer-events:none}
+.rtoken .rlabel{position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);
+  font-family:var(--disp);font-weight:700;font-size:11px;white-space:nowrap;color:#FFEBC6;
+  background:rgba(11,14,26,.9);border:1px solid rgba(255,196,110,.3);border-radius:7px;padding:2px 8px;opacity:0;transition:.16s}
+.rtoken:hover .rlabel{opacity:1}
+.rtoken.cool{cursor:not-allowed;filter:grayscale(.75) brightness(.7)}
+.rtoken .cdsweep{position:absolute;inset:-1px;border-radius:50%;background:conic-gradient(rgba(6,8,18,.62) var(--cd,0%),transparent 0)}
+.rtoken .cdnum{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-family:var(--disp);font-weight:800;font-size:14px;color:#FFF0D2;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+.emote{position:absolute;z-index:30;background:var(--paper);color:#40331B;font-family:var(--disp);font-weight:800;font-size:13px;
+  padding:4px 9px;border-radius:10px 10px 10px 2px;box-shadow:0 4px 10px rgba(0,0,0,.4);pointer-events:none;
+  animation:emin 1.7s cubic-bezier(.3,1.4,.4,1) forwards;transform-origin:15% 100%;white-space:nowrap}
+.emote.cold{background:#BFE0FF;color:#1C3854}.emote.hot{background:#FFD9DD;color:#8A1F2B}
+@keyframes emin{0%{transform:scale(.2);opacity:0}12%{transform:scale(1.14);opacity:1}22%{transform:scale(1)}76%{opacity:1}100%{opacity:0;transform:scale(.92) translateY(-9px)}}
+.res{position:absolute;z-index:22;pointer-events:none;transform:translate(-50%,-50%);
+  animation:resin .3s cubic-bezier(.2,1.7,.4,1);transition:opacity 1.2s}
+@keyframes resin{0%{transform:translate(-50%,-50%) scale(.25)}100%{transform:translate(-50%,-50%) scale(1)}}
+.res.fade{opacity:0}
+.drip{position:absolute;z-index:23;pointer-events:none;border-radius:0 0 50% 50%/0 0 100% 100%;
+  animation:dripdown var(--dd,2.8s) cubic-bezier(.4,0,.7,1) forwards;transform-origin:50% 0}
+@keyframes dripdown{0%{transform:scaleY(0);opacity:0}12%{opacity:1}70%{opacity:1}100%{transform:scaleY(1) translateY(6px);opacity:0}}
+.pearl{position:absolute;z-index:22;border-radius:50%;background:radial-gradient(circle at 35% 32%,#6B4A32,#2A1A10);pointer-events:none}
+.proj{position:absolute;z-index:35;pointer-events:none;will-change:transform}
+#stage.shake #world{animation:shakeA .4s}
+@keyframes shakeA{0%,100%{transform:translate(0,0)}20%{transform:translate(-6px,3px)}40%{transform:translate(5px,-4px)}60%{transform:translate(-3px,2px)}}
+
+
+/* ============ LOBBY CARDS (picker · how to play) ============
+   Ported from the approved prototype. On phones these become bottom sheets
+   (see the tier rules above), so the same markup serves both. */
+#scrim{position:absolute;inset:0;z-index:60;background:rgba(4,6,14,.55);opacity:0;pointer-events:none;transition:opacity .3s;backdrop-filter:blur(2px)}
+#scrim.on{opacity:1;pointer-events:auto}
+#cardscrim{position:fixed;inset:0;z-index:60;background:rgba(4,6,14,.55);opacity:0;pointer-events:none;transition:opacity .3s}
+#cardscrim.on{opacity:1;pointer-events:auto}
+html[data-modal="on"] #actionbar{transform:translateY(150%)!important;pointer-events:none}
+.modalcard{position:absolute;left:50%;top:50%;transform:translate(-50%,-46%) scale(.96);z-index:61;width:min(92%,400px);
+  background:linear-gradient(180deg,rgba(24,30,52,.98),rgba(14,18,34,.99));border:1px solid rgba(255,255,255,.12);border-radius:20px;
+  box-shadow:0 30px 80px rgba(0,0,0,.7);opacity:0;pointer-events:none;transition:.32s cubic-bezier(.3,1.2,.4,1);
+  max-height:min(86vh,640px);display:flex;flex-direction:column}
+.modalcard.on{opacity:1;pointer-events:auto;transform:translate(-50%,-50%) scale(1)}
+.modalcard-head{display:flex;align-items:center;justify-content:space-between;padding:16px 18px 10px;flex:0 0 auto}
+.modalcard-head h3{font-family:var(--disp);font-weight:800;font-size:16px;color:var(--paper);letter-spacing:.02em}
+.modalcard-head .sub{font-size:11px;color:var(--txt-dim);font-weight:700;margin-top:2px}
+.modalcard-x{width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center;color:var(--txt-dim);border:1px solid rgba(255,255,255,.1)}
+.modalcard-x:hover{color:var(--paper);border-color:rgba(255,180,84,.4)}
+.modalcard-body{padding:2px 18px 18px;overflow-y:auto;scrollbar-width:thin}
+.modalcard-body h4{font-family:var(--disp);font-weight:800;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--txt-dim);margin:14px 0 8px}
+.modalcard-body h4:first-child{margin-top:4px}
+
+/* ---- the character picker is a casting call, not an avatar grid:
+       a big lit preview plus the full-body roster, so every silhouette
+       reads at a glance ---- */
+#avacard{width:min(94%,560px)}
+#avastage{display:flex;gap:16px;align-items:center;margin:2px 0 12px}
+#avaspot{flex:0 0 150px;height:172px;border-radius:16px;position:relative;overflow:hidden;
+  background:radial-gradient(95% 60% at 50% 16%,rgba(255,196,110,.18),transparent 62%),linear-gradient(180deg,#1B2340,#111629);
+  border:1px solid rgba(255,255,255,.09);display:flex;align-items:flex-end;justify-content:center}
+#avaspot::before{content:"";position:absolute;left:50%;bottom:10px;width:100px;height:20px;transform:translateX(-50%);
+  border-radius:50%;background:radial-gradient(closest-side,rgba(255,196,110,.28),transparent 70%)}
+/* the full-body rig is 100x166, so size the preview by the box height or the
+   ears get cropped off the top */
+#avaspot .agent{position:relative;width:84px;margin-bottom:12px;animation:breath 3.4s ease-in-out infinite;transform-origin:50% 95%}
+#avaspot .eyes{animation:blink 5.2s infinite;transform-origin:center;transform-box:fill-box}
+#avaspot .agent.swap{animation:charswap .35s cubic-bezier(.3,1.4,.4,1),breath 3.4s .35s ease-in-out infinite}
+@keyframes charswap{0%{opacity:0;transform:translateY(8px) scale(.92)}100%{opacity:1;transform:translateY(0) scale(1)}}
+#avainfo{flex:1;min-width:0}
+#avainfo h2{font-family:var(--disp);font-weight:800;font-size:20px;color:var(--paper);letter-spacing:.01em}
+#avainfo p{font-size:12.5px;color:var(--txt-dim);font-weight:700;margin:4px 0 14px;line-height:1.45}
+#avapick{font-size:13px}
+.navbtn:disabled{opacity:.45;cursor:default;transform:none}
+#pickgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.pickbtn{position:relative;border-radius:12px;padding:8px 3px 3px;transition:.16s;border:1.5px solid transparent}
+.pickbtn svg{width:100%;display:block;overflow:visible}
+.pickbtn:not(.taken):hover{transform:translateY(-3px);background:rgba(255,255,255,.05)}
+.pickbtn.sel{border-color:rgba(255,180,84,.55);background:rgba(255,180,84,.08);box-shadow:0 3px 12px rgba(255,180,84,.16)}
+
+/* ---- phone: a card is a bottom sheet that stops short of the cutout ---- */
+html[data-vw="phone"] .modalcard,html[data-vw="land"] .modalcard{
+  left:0;right:0;top:auto;bottom:0;width:auto;max-width:none;
+  max-height:calc(100% - var(--sa-t) - 10px);border-radius:22px 22px 0 0;
+  transform:translateY(106%) scale(1)}
+html[data-vw="phone"] .modalcard.on,html[data-vw="land"] .modalcard.on{transform:translateY(0) scale(1)}
+html[data-vw="phone"] .modalcard-head{padding-top:20px;padding-left:max(18px,var(--sa-l));padding-right:max(18px,var(--sa-r))}
+html[data-vw="phone"] .modalcard-head::before{content:"";position:absolute;left:50%;top:8px;width:38px;height:4px;
+  border-radius:2px;background:rgba(255,255,255,.22);transform:translateX(-50%)}
+html[data-vw="phone"] .modalcard-body{padding-bottom:var(--sheet-b);
+  padding-left:max(18px,var(--sa-l));padding-right:max(18px,var(--sa-r))}
+html[data-vw="phone"] #avastage{flex-direction:column;gap:10px;align-items:stretch}
+html[data-vw="phone"] #avaspot{flex:0 0 176px;height:176px}
+html[data-vw="phone"] #avaspot .agent{width:90px}
+html[data-vw="phone"] #avainfo{text-align:center}
+/* the roster becomes a horizontal touch carousel under the preview */
+html[data-vw="phone"] #pickgrid,html[data-vw="land"] #pickgrid{
+  display:flex;overflow-x:auto;gap:8px;padding:2px 2px 10px;scroll-snap-type:x proximity}
+html[data-vw="phone"] .pickbtn,html[data-vw="land"] .pickbtn{flex:0 0 62px;scroll-snap-align:center}
+.modalcard-head{position:relative}
+
+/* ---- how to play ---- */
+#howcard{width:min(94%,430px)}
+#howcard .stepscene{height:150px;border-radius:14px;background:radial-gradient(120% 120% at 50% 20%,#232C4E,#141A2E);
+  border:1px solid rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
+#howcard .stepscene svg{width:100%;height:100%}
+#howcard .steptag{position:absolute;left:10px;top:10px;font-family:var(--disp);font-weight:800;font-size:10px;letter-spacing:.16em;color:#33220C;background:linear-gradient(180deg,var(--lamp),#E89A3C);border-radius:6px;padding:3px 8px}
+#howcard h2{font-family:var(--disp);font-weight:800;font-size:18px;color:var(--paper);margin:14px 0 6px}
+#howcard p{font-size:13.5px;line-height:1.55;color:#C6CCE2;font-weight:600;min-height:64px}
+#howcard p b{color:#FFEAC4}
+#hownav{display:flex;align-items:center;justify-content:space-between;margin-top:12px}
+#howdots{display:flex;gap:6px}
+#howdots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.16);transition:.25s;cursor:pointer}
+#howdots i.on{background:var(--lamp);transform:scale(1.3)}
+.navbtn{font-family:var(--disp);font-weight:800;font-size:13px;padding:9px 18px;border-radius:12px;color:var(--txt-dim);border:1.5px solid rgba(255,255,255,.14)}
+.navbtn:hover{color:var(--paper);border-color:rgba(255,180,84,.4)}
+.navbtn.go{color:#33220C;background:linear-gradient(180deg,var(--lamp),#E89A3C);border:none;box-shadow:0 5px 14px rgba(255,180,84,.35),0 2px 0 #B57427}
+.rolegrid{display:flex;gap:8px;margin-top:4px}
+/* the dots use the component's own class, not the prototype's id */
+#hownav .dots{display:flex;gap:6px}
+#hownav .dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.16);transition:.25s}
+#hownav .dots i.on{background:var(--lamp);transform:scale(1.3)}
+#howcard .steptag{position:static;display:inline-block;margin-bottom:10px}

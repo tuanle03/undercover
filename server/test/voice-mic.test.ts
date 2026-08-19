@@ -81,6 +81,12 @@ describe('mic state', () => {
     expect(target.micOn).toBe(false)
   })
 
+  it('lets the waiting room talk and chat before the game starts', () => {
+    expect(room.phase).toBe('lobby')
+    expect(room.setMic(ids[0], true)).toBeNull()
+    expect(room.addChat(ids[0], 'ai vào chưa')).toBeNull()
+  })
+
   it('playAgain resets every mic to off', () => {
     room.updateSettings(ids[0], { mrWhites: 0 })
     room.start(ids[0])

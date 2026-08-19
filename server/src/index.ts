@@ -3,7 +3,7 @@ import { createServer } from 'node:http'
 import { fileURLToPath } from 'node:url'
 import { Server, type Socket } from 'socket.io'
 import { Room } from './room'
-import { REACTION_EMOJI, THROW_ITEMS } from '../../shared/types'
+import { EXPRESSIONS, REACTION_EMOJI, THROW_ITEMS } from '../../shared/types'
 
 type Ctx = { playerId?: string; room?: Room }
 type AckFn = (res: { ok: boolean; error?: string; [k: string]: unknown }) => void
@@ -194,6 +194,18 @@ export function createApp() {
       if (throttled('throw:item', 3000)) return 'RATE_LIMIT'
       for (const pl of room.players.values()) {
         if (pl.connected) send(pl.id, 'throw:event', { fromId: id, targetId: target.id, item: p.item })
+      }
+      return null
+    }))
+
+    /* self-expressions: only the intent travels, every client re-derives the rest */
+    socket.on('express:self', guard((room, id, p) => {
+      if (!room.players.has(id)) return 'NOT_IN_ROOM'
+      if (room.phase === 'lobby') return 'GAME_NOT_STARTED'
+      if (!(EXPRESSIONS as readonly string[]).includes(p.key)) return 'INVALID_ITEM'
+      if (throttled('express:self', 1200)) return 'RATE_LIMIT'
+      for (const pl of room.players.values()) {
+        if (pl.connected) send(pl.id, 'express:event', { playerId: id, key: p.key })
       }
       return null
     }))
