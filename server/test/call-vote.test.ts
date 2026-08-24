@@ -31,22 +31,60 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers())
 
 describe('game:callVote', () => {
-  it('host can end discussion early and move straight to voting', () => {
-    reachDiscussion()
+  it('starts voting once strictly more than half of the living players call it', () => {
+    reachDiscussion() // 5 alive → needs 3 calls
     expect(room.phase).toBe('discussion')
-    expect(room.callVote(ids[0])).toBeNull()
+    expect(room.callVote(ids[1])).toBeNull()
+    expect(room.phase).toBe('discussion')
+    expect(room.callVote(ids[2])).toBeNull()
+    expect(room.phase).toBe('discussion')
+    expect(room.callVote(ids[3])).toBeNull()
     expect(room.phase).toBe('voting')
   })
 
-  it('rejects non-host callers without changing the phase', () => {
+  it('any player may call — the host has no special power and counts once', () => {
     reachDiscussion()
-    expect(room.callVote(ids[1])).toBe('ONLY_HOST')
+    expect(room.callVote(ids[0])).toBeNull() // host = one call like anyone
+    expect(room.callVote(ids[0])).toBeNull() // duplicate is a no-op
+    expect(room.callVote(ids[0])).toBeNull()
     expect(room.phase).toBe('discussion')
+    expect(room.voteCalls.size).toBe(1)
   })
 
-  it('rejects the host outside discussion without changing the phase', () => {
+  it('exposes the callers in the discussion snapshot and clears them for voting', () => {
+    reachDiscussion()
+    room.callVote(ids[1])
+    expect(room.snapshotFor(ids[0]).voteCalls).toEqual([ids[1]])
+    room.callVote(ids[2])
+    room.callVote(ids[3])
+    expect(room.phase).toBe('voting')
+    expect(room.snapshotFor(ids[0]).voteCalls).toBeUndefined()
+    expect(room.voteCalls.size).toBe(0)
+  })
+
+  it('rejects spectators and out-of-phase calls', () => {
     room.start(ids[0])
     expect(room.callVote(ids[0])).toBe('NOT_DISCUSSION')
     expect(room.phase).toBe('reveal')
+    vi.advanceTimersByTime(room.settings.revealSecs * 1000)
+    while (room.phase === 'describing') {
+      room.submitDescription(room.turnOrder[room.turnIndex], 'x')
+    }
+    room.forfeit(ids[4])
+    expect(room.callVote(ids[4])).toBe('ELIMINATED')
+  })
+
+  it('a death during discussion can tip existing calls into a majority', () => {
+    /* one impostor among six, so the deaths below never trip the win check */
+    setup(6)
+    room.updateSettings(ids[0], { undercovers: 1, mrWhites: 0 })
+    reachDiscussion()
+    const civs = ids.filter((id) => room.players.get(id)!.role === 'civilian')
+    room.callVote(civs[0])
+    room.callVote(civs[1])
+    room.callVote(civs[2])
+    expect(room.phase).toBe('discussion') // 6 alive → 3*2 > 6 is false
+    room.forfeit(civs[3]) // 5 alive → 3*2 > 5 → voting opens
+    expect(room.phase).toBe('voting')
   })
 })

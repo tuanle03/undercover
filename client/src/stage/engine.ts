@@ -20,7 +20,8 @@ import {
   type Slot,
 } from './world'
 import { Interactions } from './interactions'
-import type { Expression, Place, ThrowItem, WeatherTheme } from '../../../shared/types'
+import { MIN_PLAYERS, MAX_PLAYERS, THROW_ITEMS, EXPRESSIONS } from '../../../shared/types'
+import type { Expression, Phase, Place, ThrowItem, WeatherTheme } from '../../../shared/types'
 import {
   beep,
   chime,
@@ -35,7 +36,6 @@ import {
   swish,
   thud,
   tick,
-  ticktock,
   womp,
 } from './sound'
 
@@ -47,6 +47,7 @@ export type StagePlayer = {
   alive: boolean
   connected: boolean
   ready: boolean
+  isHost: boolean
   score: number
 }
 
@@ -57,6 +58,8 @@ type EngineOpts = {
   onThrow?: (targetId: string, item: ThrowItem) => void
   /** you picked one of your own expressions */
   onExpress?: (key: Expression) => void
+  /** tapped a ghost chair — share the invite link */
+  onInvite?: () => void
   onScoreboardToggle?: (open: boolean) => void
 }
 
@@ -64,6 +67,35 @@ type P = StagePlayer & { color: string; _x: number; _y: number; _sc: number; _w:
 
 const clampN = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 const RM = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+/** calm mode (proto-v4): a real accessibility escape hatch — idle + ambient life off */
+const CALM = () => document.documentElement.classList.contains('calm')
+
+/* ============ THE PHASE REGISTER (proto-v4 / interaction-system.md) ============
+   The interaction language changes with the emotional state of the game: full
+   chaos in the lobby and at game over, soft throws only during clues, no comedy
+   during the vote, one polite beat at the verdict, silence for Mr. White. */
+const ALL_THROWS = [...THROW_ITEMS]
+const ALL_SELF = [...EXPRESSIONS]
+const PHASE_THROWS: Record<Phase, ThrowItem[]> = {
+  lobby: ALL_THROWS,
+  reveal: [],
+  describing: ['tomato', 'egg', 'milktea', 'icecream'],
+  discussion: ALL_THROWS,
+  voting: [],
+  result: [],
+  mrwhite_guess: [],
+  game_over: ALL_THROWS,
+}
+const PHASE_SELF: Record<Phase, Expression[]> = {
+  lobby: ALL_SELF,
+  reveal: [],
+  describing: ['wave', 'laugh', 'facepalm', 'shrug', 'drink'],
+  discussion: ALL_SELF,
+  voting: ['wave', 'facepalm', 'shrug'],
+  result: ['wave', 'clap', 'facepalm'],
+  mrwhite_guess: [],
+  game_over: ALL_SELF,
+}
 
 /* the ambience bed each weather state runs under */
 const AMBIENCE: Partial<Record<WeatherTheme, string>> = {
@@ -129,9 +161,14 @@ export class StageEngine {
   private opts: EngineOpts
   private players: P[] = []
   private phase = 'lobby'
+  /** the server phase, ungrouped — the phase register needs describing ≠ discussion */
+  private realPhase: Phase = 'lobby'
   private turnOf: P | null = null
   private sbOpen = false
   private curEnv: Place = 'meadow'
+  /** the place the scene is dissolving towards, which may outrun curEnv */
+  private wantEnv: Place = 'meadow'
+  private envFade = false
   private curWx: WeatherTheme = 'sunny'
   private dio: Diorama
   private ix: Interactions
@@ -169,6 +206,12 @@ export class StageEngine {
       this.restage()
     })
     this.ro.observe(stage)
+    /* the composition band stops above the docked chrome, so when the dock
+       changes height (tier switch, lobby ↔ game) the circle must re-solve */
+    for (const sel of ['#actionbar', '#lobbyui']) {
+      const el = stage.querySelector(sel)
+      if (el) this.ro.observe(el)
+    }
     this.room.addEventListener('transitionend', (e) => {
       if ((e as TransitionEvent).propertyName === 'right') this.restage()
     })
@@ -184,6 +227,7 @@ export class StageEngine {
       seatEl: (id) => this.seatEl(this.byId(id)),
       persona: (id) => traitsOf(this.byId(id)?.avatarIdx ?? 0),
       centreX: () => this.comp?.cx ?? this.RW() / 2,
+      allowed: () => ({ throws: PHASE_THROWS[this.realPhase], self: PHASE_SELF[this.realPhase] }),
       onThrow: (target, item) => this.opts.onThrow?.(target, item),
       onExpress: (key) => this.opts.onExpress?.(key),
       label: (k) => this.t(k),
@@ -199,7 +243,7 @@ export class StageEngine {
     this.setWeather('sunny')
     this.idleLife()
     this.silenceInt = window.setInterval(() => {
-      if ((this.phase !== 'discussion' && this.phase !== 'describing') || document.hidden || RM()) return
+      if ((this.phase !== 'discussion' && this.phase !== 'describing') || document.hidden || RM() || CALM()) return
       if (Date.now() - this.lastLively > 7800) {
         this.lastLively = Date.now() - 3800
         this.silenceVignette()
@@ -298,14 +342,10 @@ export class StageEngine {
     setTimeout(() => this.restage(), 620)
   }
 
+  /* the felt note and radial read the solved centre from these tokens */
   private syncCentre(c: Comp) {
     this.stage.style.setProperty('--centre-x', Math.round(c.cx) + 'px')
     this.stage.style.setProperty('--centre-y', Math.round(c.cy) + 'px')
-    /* announcements sit ABOVE the social surface — the lobby stack owns the
-       space between the surface and your own seat */
-    const su = this.stage.querySelector('#surface') as HTMLElement | null
-    const st = this.stage.getBoundingClientRect()
-    if (su) this.stage.style.setProperty('--surface-top', Math.round(su.getBoundingClientRect().top - st.top) + 'px')
   }
   /* safe-area insets as numbers: a hidden probe padded with the CSS tokens */
   private insets(): Insets {
@@ -313,9 +353,11 @@ export class StageEngine {
     if (!probe) {
       probe = document.createElement('div')
       probe.id = 'sa-probe'
+      /* read the semantic tokens (not env() directly) so a simulator can inject
+         insets by overriding --sa-* — exactly the prototype's contract */
       probe.style.cssText =
         'position:absolute;visibility:hidden;pointer-events:none;top:0;left:0;width:0;height:0;' +
-        'padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)'
+        'padding:var(--sa-t,0px) var(--sa-r,0px) var(--sa-b,0px) var(--sa-l,0px)'
       this.stage.appendChild(probe)
     }
     const cs = getComputedStyle(probe)
@@ -328,8 +370,13 @@ export class StageEngine {
   }
 
   /* ================= seats ================= */
+  /** the host doesn't press ready — they ARE ready by definition (proto-v3) */
+  private effectiveReady(p: StagePlayer) {
+    return p.isHost ? true : !!p.ready
+  }
   setPlayers(list: StagePlayer[], { arrive = false } = {}) {
     const prevIds = new Set(this.players.map((p) => p.id))
+    const prevReady = new Map(this.players.map((p) => [p.id, this.effectiveReady(p)]))
     this.players = list.map((p) => {
       const old = this.players.find((q) => q.id === p.id)
       return {
@@ -343,33 +390,70 @@ export class StageEngine {
         color: agentColor(p.avatarIdx),
       }
     })
-    // remove seats of players who left
-    this.stage.querySelectorAll('.seat').forEach((el) => {
+    // whoever left walks out of frame before the seat disappears (proto-v3)
+    this.stage.querySelectorAll('.seat').forEach((node) => {
+      const el = node as HTMLElement
       const id = el.id.slice(5)
-      if (!this.players.some((p) => p.id === id)) el.remove()
+      if (this.players.some((p) => p.id === id)) return
+      if (RM() || el.classList.contains('leaving')) {
+        if (RM()) el.remove()
+        return
+      }
+      const x = parseFloat(el.style.left) || 0
+      el.style.setProperty('--exit', (x < this.RW() / 2 ? -1 : 1) * this.RW() * 0.24 + 'px')
+      el.classList.add('leaving', 'walkoff')
+      el.style.pointerEvents = 'none'
+      swish()
+      setTimeout(() => el.remove(), 1600)
     })
     this.layoutSeats()
-    // ghosts + connection + arrival animation
+    // ghosts + connection + ready state + arrival animation
     this.players.forEach((p) => {
       const el = this.seatEl(p)
       if (!el) return
       el.classList.toggle('ghost', !p.alive)
-      el.classList.toggle('ready', !!p.ready)
+      el.classList.toggle('host', p.isHost)
+      const lobby = this.realPhase === 'lobby'
+      el.classList.toggle('isready', lobby && this.effectiveReady(p))
+      el.classList.toggle('unready', lobby && !this.effectiveReady(p))
       const np = el.querySelector('.nameplate') as HTMLElement
       if (np) np.style.opacity = p.connected ? '' : '.45'
       if (arrive && !prevIds.has(p.id) && !p.self) {
-        el.querySelector('.agent')?.animate(
-          [
-            { transform: 'translateY(-40px) scale(.6)', opacity: 0 },
-            { transform: 'translateY(4px) scale(1.05)', opacity: 1 },
-            { transform: 'translateY(0) scale(1)' },
-          ],
-          { duration: 520, easing: 'cubic-bezier(.3,1.4,.4,1)' },
-        )
+        /* walk in from the nearer edge, kick up dust, the table glances over */
+        el.style.setProperty('--from', (p._x < this.RW() / 2 ? -70 : 70) + 'px')
+        el.classList.add('arrive')
+        setTimeout(() => el.classList.remove('arrive'), 1100)
+        this.dustAt(el)
+        knockS()
+        this.roomLooks(p._x)
+      } else if (lobby && prevIds.has(p.id) && !prevReady.get(p.id) && this.effectiveReady(p)) {
+        this.seatCheer(p)
         pop()
       }
     })
     this.renderScoreboard()
+  }
+
+  private dustAt(el: HTMLElement) {
+    if (RM()) return
+    for (let i = 0; i < 5; i++) {
+      const d = document.createElement('span')
+      d.className = 'dust'
+      d.style.left = 30 + Math.random() * 40 + '%'
+      d.style.bottom = '6px'
+      d.style.setProperty('--dx', Math.random() * 28 - 14 + 'px')
+      d.style.animationDelay = Math.random() * 0.15 + 's'
+      el.appendChild(d)
+      setTimeout(() => d.remove(), 800)
+    }
+  }
+  private seatCheer(p: P) {
+    const el = this.seatEl(p)
+    if (!el) return
+    el.classList.remove('cheer')
+    void el.offsetWidth
+    el.classList.add('cheer')
+    setTimeout(() => el.classList.remove('cheer'), 600)
   }
 
   refreshFace(p: StagePlayer) {
@@ -390,13 +474,17 @@ export class StageEngine {
     const phone = handheld()
     const n = this.players.length
     if (!n) return
+    /* lobby: open ghost chairs share the far arc, so the table always looks set
+       for a party — at least one open invite chair until the room is full */
+    const ghosts =
+      this.realPhase === 'lobby' && n < MAX_PLAYERS ? Math.max(MIN_PLAYERS - n, 1) : 0
     /* the circle of players is the anchor; the scene is built around it */
-    const c = compose(W, H, n, phone, this.insets(), this.bottomReserve())
+    const c = compose(W, H, n + ghosts, phone, this.insets(), this.bottomReserve())
     this.comp = c
     const guests = this.players.filter((q) => !q.self)
     const me = this.you()
     /* seatSlots puts you first, at the near edge; guests follow across the far arc */
-    const slots = seatSlots(c, n)
+    const slots = seatSlots(c, n + ghosts)
     const order: P[] = me ? [me, ...guests] : guests
     const pose = this.dio.poseKey()
     const seatsEl = this.q('#seats')
@@ -411,7 +499,7 @@ export class StageEngine {
         el.innerHTML = `<div class="seatprop"></div><div class="voicering"></div><div class="targetring"></div>
     <div class="sway"><div class="agent">${agentSVG(p.avatarIdx, { pose })}</div></div>
     <span class="zz">z</span>
-    <div class="nameplate"><span class="dot" style="background:${p.color};box-shadow:0 0 5px ${p.color}"></span><span class="nm"></span></div>
+    <div class="nameplate"><span class="readyseal"><svg viewBox="0 0 24 24"><path d="M4 12.5 10 18 20 6"/></svg></span><span class="hostpin">★</span><span class="dot" style="background:${p.color};box-shadow:0 0 5px ${p.color}"></span><span class="nm"></span></div>
     <div class="votechip"><span class="thinkdots"><i></i><i></i><i></i></span></div>`
         ;(el.querySelector('.nm') as HTMLElement).textContent = p.self ? this.t('you') : p.name
         seatsEl.appendChild(el)
@@ -444,19 +532,31 @@ export class StageEngine {
       p._w = w
       p._near = s.near
     })
+    /* ghost chairs: an open seat waiting for a friend; the last one carries the
+       invite tag and every one of them copies the invite link (proto-v3) */
+    this.stage.querySelectorAll('.ghostseat').forEach((g) => g.remove())
+    slots.slice(n).forEach((s, i, arr) => {
+      const g = document.createElement('button')
+      g.className = 'ghostseat' + (i === arr.length - 1 ? ' invite' : '')
+      g.innerHTML = `<div class="gbody">?</div><span class="gtag"></span>`
+      ;(g.querySelector('.gtag') as HTMLElement).textContent =
+        i === arr.length - 1 ? this.t('ghost_invite') : this.t('ghost_wait')
+      const gw = c.seatW * s.sc * 0.86
+      g.style.left = clampN(s.x, gw * 0.55, W - gw * 0.55) + 'px'
+      g.style.top = s.y + 'px'
+      g.style.width = gw + 'px'
+      g.style.zIndex = String(9 + Math.round(s.near * 10))
+      g.addEventListener('click', (e) => {
+        e.stopPropagation()
+        this.opts.onInvite?.()
+      })
+      this.q('#seats').appendChild(g)
+    })
     /* paint the world around the circle we just solved */
     this.dio.layout(c, W, H)
-    this.dio.castShadows(slots, c)
+    this.dio.castShadows(slots.slice(0, n), c)
     this.initCups()
     this.syncCentre(c)
-    /* lobby safe zone: the lobby stack may never cover your own character —
-       publish the y just above your seat (hat included) as its floor */
-    const meEl = this.seatEl(this.you())
-    if (meEl) {
-      const st = this.stage.getBoundingClientRect()
-      const r = meEl.getBoundingClientRect()
-      this.stage.style.setProperty('--lobby-floor', Math.max(120, Math.round(r.top - st.top - 14)) + 'px')
-    }
   }
 
   /* How much of the bottom the docked chrome actually occupies right now. The
@@ -484,10 +584,26 @@ export class StageEngine {
   /* ================= environment ================= */
   setEnv(id: Place) {
     if (!ENV[id]) return
-    this.curEnv = id
-    this.dio.setPlace(id)
-    this.layoutSeats()
-    this.dio.applyWx() /* indoor places take a softer key light */
+    this.wantEnv = id
+    const paint = () => {
+      this.curEnv = this.wantEnv
+      this.dio.setPlace(this.curEnv)
+      this.layoutSeats()
+      this.dio.applyWx() /* indoor places take a softer key light */
+    }
+    /* the light dials already cross-fade on their own (--key, #sky, #ground).
+       The scenery does not — far/mid/set/fore are innerHTML swaps — so dissolve
+       those layers through the change. The cast never blinks. */
+    if (this.envFade) return /* a swap is already in flight; it will land on wantEnv */
+    if (id === this.curEnv) return paint() /* same place: a repaint, not a move */
+    this.envFade = true
+    this.room.classList.add('envswap')
+    window.setTimeout(() => {
+      this.envFade = false
+      if (this.destroyed) return
+      paint()
+      this.room.classList.remove('envswap')
+    }, 340)
   }
   setWeather(id: WeatherTheme) {
     if (!WX[id]) id = 'sunny'
@@ -498,7 +614,9 @@ export class StageEngine {
     this.scheduleThunder()
   }
   refreshLang() {
-    this.setEnv(this.curEnv)
+    /* wantEnv, not curEnv: mid-dissolve curEnv is still the place we are leaving,
+       and repainting it would cancel the move */
+    this.setEnv(this.wantEnv)
     this.players.forEach((p) => {
       const nm = this.seatEl(p)?.querySelector('.nm') as HTMLElement | null
       if (nm) nm.textContent = p.self ? this.t('you') : p.name
@@ -611,11 +729,15 @@ export class StageEngine {
     }, 7000 + Math.random() * 9000)
   }
 
-  /* ================= lamp aiming ================= */
-  aimLamp(px: number | null) {
-    const W = innerWidth
-    const deg = px == null ? 0 : Math.max(-16, Math.min(16, ((px - W / 2) / (W / 2)) * 22))
-    this.stage.style.setProperty('--cone-rot', deg + 'deg')
+  /* ================= calm mode (proto-v4 accessibility) ================= */
+  private calm = false
+  setCalm(on: boolean) {
+    this.calm = on
+    document.documentElement.classList.toggle('calm', on)
+    this.dio.setLive(!on)
+  }
+  isCalm() {
+    return this.calm
   }
 
   /* ================= stage spotlight ================= */
@@ -847,9 +969,6 @@ export class StageEngine {
     cand.forEach((o, i) => setTimeout(() => this.leanBack(o, 800), i * 60))
     cand.slice(0, 2).forEach((o, i) => setTimeout(() => this.emote(o, '!'), 120 + i * 200))
   }
-  private clockX() {
-    return this.RW() * 0.42
-  }
   private boardX() {
     return this.RW() * 0.72
   }
@@ -1014,7 +1133,10 @@ export class StageEngine {
   }
 
   /* ================= table announcements ================= */
-  tableNote(text: string, { kick = '', ms = 2600, kind = '', big = false } = {}) {
+  tableNote(
+    text: string,
+    { kick = '', ms = 2600, kind = '', big = false, dots }: { kick?: string; ms?: number; kind?: string; big?: boolean; dots?: boolean[] } = {},
+  ) {
     const n = this.q('#tablenote')
     clearTimeout(this.noteT)
     n.className = ''
@@ -1024,6 +1146,9 @@ export class StageEngine {
     kickEl.textContent = kick
     kickEl.style.display = kick ? '' : 'none'
     ;(n.querySelector('.tnbody') as HTMLElement).textContent = text
+    /* ready progress: little lamps under the note, one per expected ready (proto-v3) */
+    const dotsEl = n.querySelector('#readydots') as HTMLElement | null
+    if (dotsEl) dotsEl.innerHTML = (dots ?? []).map((d) => `<i class="${d ? 'on' : ''}"></i>`).join('')
     void n.offsetWidth
     n.classList.add('on', 'pop')
     if (ms > 0) this.noteT = window.setTimeout(() => n.classList.remove('on'), ms)
@@ -1031,6 +1156,17 @@ export class StageEngine {
   clearNote() {
     clearTimeout(this.noteT)
     this.q('#tablenote').classList.remove('on')
+  }
+  /* small confirmation toast under the HUD (proto-v3 "invite link copied") */
+  private toastT: number | undefined
+  toast(msg: string) {
+    const el = this.stage.querySelector('#toast') as HTMLElement | null
+    if (!el) return
+    el.textContent = msg
+    el.classList.add('on')
+    pop()
+    clearTimeout(this.toastT)
+    this.toastT = window.setTimeout(() => el.classList.remove('on'), 1800)
   }
   flashHint(txt: string, ms = 2600) {
     this.tableNote(txt, { ms })
@@ -1051,7 +1187,7 @@ export class StageEngine {
     clearTimeout(this.idleTimer)
     this.idleTimer = window.setTimeout(() => {
       if (this.destroyed) return
-      if (!document.hidden && !RM()) {
+      if (!document.hidden && !RM() && !CALM()) {
         const alive = this.aliveOthers()
         if (alive.length && Date.now() >= this.talkingUntil) {
           const o = alive[Math.floor(Math.random() * alive.length)]
@@ -1060,7 +1196,7 @@ export class StageEngine {
             const tgt = alive[Math.floor(Math.random() * alive.length)]
             if (tgt !== o) this.lookAt(o, tgt._x, 1400)
           } else if (act === 'board') this.lookAt(o, this.boardX(), 1700)
-          else if (act === 'clock') this.lookAt(o, this.clockX(), 1500)
+          else if (act === 'clock') this.lookAt(o, this.comp?.cx ?? this.RW() / 2, 1500)
           else if (act === 'doze') {
             const z = this.seatEl(o)?.querySelector('.zz')
             if (z) {
@@ -1097,8 +1233,7 @@ export class StageEngine {
       }, 950)
     } else if (v === 1) {
       const a = o[0]
-      this.lookAt(a, this.clockX(), 1600)
-      ticktock()
+      this.lookAt(a, this.boardX(), 1600)
       setTimeout(() => {
         const n = o.find((x) => x !== a)
         if (n) this.lookAt(n, a._x, 900)
@@ -1251,9 +1386,21 @@ export class StageEngine {
     labels: { stampFor: (role?: string) => string; tieTitle: string; tieSub: string },
   ) {
     this.verdictSkip = false
+    /* the verdict wrap becomes visible the instant the phase flips, so the
+       PREVIOUS round's tally, polaroid and stamp must be wiped before the
+       ballots start flipping — otherwise the old result shows through */
+    const race = this.q('#tallyrace')
+    race.innerHTML = ''
+    race.style.opacity = ''
+    const file = this.q('#verdictfile')
+    file.classList.remove('in')
+    ;(file.querySelector('.vface') as HTMLElement).innerHTML = ''
+    ;(file.querySelector('.vname') as HTMLElement).textContent = ''
+    const stamp = this.q('#stamp')
+    stamp.classList.remove('slam')
+    stamp.textContent = ''
     this.flashHint(this.t('tally_note'), 1800)
-    const playerVotes = result.votes.filter((v) => v.target !== 'skip' || true)
-    this.revealBallots(playerVotes, () => this.runTally(result, labels))
+    this.revealBallots(result.votes, () => this.runTally(result, labels))
   }
   private runTally(
     result: { votes: { voterId: string; target: string }[]; eliminatedId: string | null; revealedRole?: string },
@@ -1421,7 +1568,6 @@ export class StageEngine {
     this.aliveOthers()
       .filter((o) => o.id !== white.id)
       .forEach((o) => this.seatEl(o)?.classList.add('dimmed'))
-    this.aimLamp(white._x)
   }
   mrWhiteHeartbeat() {
     heartbeat()
@@ -1443,6 +1589,14 @@ export class StageEngine {
       seat?.classList.remove('headdown')
       this.walkOff(whiteId)
     })
+  }
+
+  /* ================= start celebration (proto-v3: the bell rings) ================= */
+  startCelebration() {
+    this.tableNote(this.t('start_flash'), { big: true, kind: 'good', ms: 2100 })
+    chime()
+    this.alivePlayers().forEach((p, i) => this.after(i * 90, () => this.seatCheer(p)))
+    this.confetti()
   }
 
   /* ================= game over ================= */
@@ -1487,10 +1641,11 @@ export class StageEngine {
   }
 
   /* ================= phase machine ================= */
-  setPhase(p: string) {
+  setPhase(p: string, real?: Phase) {
     this.phaseSeq++
     this.clearDemo()
     this.phase = p
+    if (real) this.realPhase = real
     /* blackout/spotlight are owned by the Mr. White beat — never let them leak forward */
     this.stage.className = 'p-' + p
     this.ix.close()
@@ -1500,10 +1655,10 @@ export class StageEngine {
     else if (p === 'reveal') this.enterReveal()
     else if (p === 'discussion' || p === 'describing') this.enterDiscussion(p)
     else if (p === 'voting') this.enterVoting()
-    else if (p === 'gameover') this.aimLamp(null)
+    /* the phase decides whether ghost chairs exist — re-solve the circle */
+    this.layoutSeats()
   }
   private enterLobby() {
-    this.aimLamp(null)
     this.q('#splats').innerHTML = ''
     this.propsEl().innerHTML = ''
     this.notes.length = 0
@@ -1522,7 +1677,6 @@ export class StageEngine {
   }
   private enterReveal() {
     this.clearNote()
-    this.aimLamp(this.RW() / 2)
     this.after(350, swish) /* folder slides across the felt */
     this.after(950, () => beep(140, 0.09, 'sine', 0.1)) /* ...and lands */
   }
@@ -1533,7 +1687,6 @@ export class StageEngine {
     this.resetVoteChips()
   }
   private enterVoting() {
-    this.aimLamp(null)
     this.setTurn(null)
     this.beginVoting()
   }

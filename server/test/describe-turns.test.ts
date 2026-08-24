@@ -168,3 +168,31 @@ describe('describing phase', () => {
     expect(snap.descriptions).toEqual({})
   })
 })
+
+describe('whiteNeverFirst', () => {
+  /** Fresh 5-player room with one Mr. White; returns the role of the lead speaker. */
+  function leadRole(whiteNeverFirst: boolean): string | undefined {
+    const r = new Room('ZZZZ', () => {})
+    const pids: string[] = []
+    for (let i = 0; i < 5; i++) {
+      const res = r.addPlayer(`W${i}`, i)
+      if ('error' in res) throw new Error(res.error)
+      pids.push(res.id)
+      r.setReady(res.id, true)
+    }
+    r.updateSettings(pids[0], { undercovers: 1, mrWhites: 1, whiteNeverFirst })
+    r.start(pids[0])
+    vi.advanceTimersByTime(r.settings.revealSecs * 1000)
+    const role = r.players.get(r.turnOrder[0])?.role
+    vi.clearAllTimers()
+    return role
+  }
+
+  it('keeps Mr. White off the lead seat when on', () => {
+    for (let i = 0; i < 40; i++) expect(leadRole(true)).not.toBe('mrwhite')
+  })
+
+  it('lets Mr. White lead when off', () => {
+    expect(Array.from({ length: 40 }, () => leadRole(false))).toContain('mrwhite')
+  })
+})

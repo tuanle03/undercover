@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { DEFAULT_SETTINGS } from '../../shared/types'
 import {
-  clampSettings, validateStart, assignRoles, tallyVotes, checkWin, normalizeGuess,
+  clampSettings, validateStart, assignRoles, tallyVotes, checkWin, deadlockWinner, normalizeGuess,
 } from '../src/rules'
 
 describe('clampSettings', () => {
@@ -109,13 +109,66 @@ describe('checkWin', () => {
     expect(checkWin([p(true, 'civilian'), p(true, 'civilian'), p(false, 'undercover'), p(false, 'mrwhite')]))
       .toBe('civilian')
   })
-  it('bad team wins at <=2 alive with a bad player alive', () => {
-    expect(checkWin([p(true, 'civilian'), p(true, 'undercover'), p(false, 'civilian'), p(false, 'civilian')]))
+  it('bad team wins once it outnumbers the civilians', () => {
+    expect(checkWin([p(true, 'undercover'), p(true, 'mrwhite'), p(true, 'civilian'), p(false, 'civilian')]))
       .toBe('undercover')
+  })
+  it('an even split keeps playing — the vote decides it', () => {
+    expect(checkWin([p(true, 'civilian'), p(true, 'civilian'), p(true, 'undercover'), p(true, 'mrwhite')]))
+      .toBeNull()
+    expect(checkWin([p(true, 'civilian'), p(true, 'undercover'), p(false, 'civilian')])).toBeNull()
   })
   it('game continues otherwise', () => {
     expect(checkWin([p(true, 'civilian'), p(true, 'civilian'), p(true, 'undercover'), p(false, 'civilian')]))
       .toBeNull()
+  })
+})
+
+describe('deadlockWinner', () => {
+  /* c1..c3 civilians, b1..b3 impostors, all alive */
+  const table = (civs: number, bads: number) => [
+    ...Array.from({ length: civs }, (_, i) => ({ id: `c${i + 1}`, alive: true, role: 'civilian' as const })),
+    ...Array.from({ length: bads }, (_, i) => ({ id: `b${i + 1}`, alive: true, role: 'undercover' as const })),
+  ]
+  const cast = (pairs: [string, string][]) => pairs.map(([voterId, target]) => ({ voterId, target }))
+
+  it('3 v 3, the whole table piled onto two civilians -> impostors', () => {
+    expect(
+      deadlockWinner(
+        table(3, 3),
+        /* c1 and c2 tie at 3 apiece */
+        cast([['b1', 'c1'], ['b2', 'c1'], ['c2', 'c1'], ['b3', 'c2'], ['c1', 'c2'], ['c3', 'c2']]),
+      ),
+    ).toBe('undercover') // 6 aimed at civilians, 0 at impostors
+  })
+
+  it('3 v 3, the ballots landed on two impostors -> civilians', () => {
+    expect(
+      deadlockWinner(
+        table(3, 3),
+        cast([['c1', 'b1'], ['c2', 'b1'], ['c3', 'b2'], ['b1', 'b2'], ['b2', 'c1'], ['b3', 'c1']]),
+      ),
+    ).toBe('civilian') // 4 aimed at impostors, 2 at civilians
+  })
+
+  it('2 v 2, an even aim goes to the impostors', () => {
+    expect(
+      deadlockWinner(table(2, 2), cast([['c1', 'b1'], ['c2', 'b1'], ['b1', 'c1'], ['b2', 'c1']])),
+    ).toBe('undercover') // 2 vs 2
+  })
+
+  it('all skip hands it to the impostors — the table did nothing', () => {
+    expect(
+      deadlockWinner(table(2, 2), cast([['c1', 'skip'], ['c2', 'skip'], ['b1', 'skip'], ['b2', 'skip']])),
+    ).toBe('undercover')
+  })
+
+  it('stays null while the civilians still outnumber them', () => {
+    expect(deadlockWinner(table(3, 1), cast([['c1', 'b1'], ['b1', 'c1']]))).toBeNull()
+  })
+
+  it('stays null with no impostor left', () => {
+    expect(deadlockWinner(table(2, 0), cast([['c1', 'c2'], ['c2', 'c1']]))).toBeNull()
   })
 })
 

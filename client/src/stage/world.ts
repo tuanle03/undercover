@@ -472,6 +472,12 @@ export class Diorama {
     this.root.dataset.weather = id
     this.applyWx()
   }
+  /** calm mode / tab hidden: stop and restart the ambient life systems */
+  setLive(on: boolean) {
+    this.live = on
+    if (on) this.startLife()
+    else this.clearLife()
+  }
   poseKey(): PoseKey {
     return (SEAT_POSE[ENV[this.place].seat] || 'crossed') as PoseKey
   }

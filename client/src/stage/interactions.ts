@@ -36,6 +36,8 @@ export type IxHost = {
   /** attention/laughter weights, 0..1 — drives who reacts and how */
   persona: (id: string) => { a: number; l: number }
   centreX: () => number
+  /** the phase register: which actions the current phase allows (proto-v4) */
+  allowed: () => { throws: ThrowItem[]; self: Expression[] }
   /** fired when YOU pick an action: the caller sends it to the server */
   onThrow: (targetId: string, item: ThrowItem) => void
   onExpress: (key: Expression) => void
@@ -324,7 +326,7 @@ export class Interactions {
   }
   private idleTick() {
     const cast = this.h.players()
-    if (RM() || !cast.length || document.hidden) return
+    if (RM() || !cast.length || document.hidden || document.documentElement.classList.contains('calm')) return
     const now = performance.now()
     if (now < this.idleBusy) return
     const p = pick(cast)
@@ -512,6 +514,8 @@ if(kind==='tomato'){
     this.close(true)
     const p = this.h.byId(id)
     if (!p) return
+    const allow = this.h.allowed()
+    if (p.self ? !allow.self.length : !allow.throws.length) return
     this.radial = { open: true, id, timer: 0 }
     this.h.seatEl(id)?.classList.add('picked')
     this.h.stage.classList.add('radial')
@@ -538,7 +542,15 @@ if(kind==='tomato'){
     if (!p) return
     const phone = handheld()
     const isSelf = p.self
-    const items: string[] = isSelf ? [...SELF_ORDER] : [...ORDER]
+    /* invalid actions (wrong phase) are never rendered at all (proto-v4) */
+    const allow = this.h.allowed()
+    const items: string[] = isSelf
+      ? SELF_ORDER.filter((k) => allow.self.includes(k))
+      : ORDER.filter((k) => allow.throws.includes(k))
+    if (!items.length) {
+      this.close(true)
+      return
+    }
     const anchor = { x: p._x, y: p._y - p._w * (isSelf ? 0.62 : 0.66) }
     const box = this.safeBox()
     const plan = planRadial(items.length, anchor, box, phone)

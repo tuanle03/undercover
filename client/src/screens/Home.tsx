@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useGame } from '../game'
-import { AVATAR_COUNT } from '../../../shared/types'
-import { Face } from '../stage/Face'
+import { emitAck } from '../socket'
+import { agentSVG, CHARACTERS } from '../stage/rig'
 import { useT, type Lang } from '../i18n'
 
 const savedName = () => localStorage.getItem('undercover-nick') ?? ''
@@ -15,6 +15,30 @@ export default function Home() {
   const [code, setCode] = useState(codeFromUrl)
   const [joining, setJoining] = useState(!!codeFromUrl())
   const [busy, setBusy] = useState(false)
+  /* who is already cast in the room you are about to walk into */
+  const [taken, setTaken] = useState<number[]>([])
+
+  useEffect(() => {
+    if (!joining || code.length !== 4) return setTaken([])
+    let live = true
+    const timer = setTimeout(() => {
+      void emitAck<{ taken: number[] }>('room:peek', { code })
+        .then((r) => live && setTaken(r.taken))
+        /* an unknown code is not an error worth shouting about while typing */
+        .catch(() => live && setTaken([]))
+    }, 250)
+    return () => {
+      live = false
+      clearTimeout(timer)
+    }
+  }, [joining, code])
+
+  /* never sit down in a chair you can see is occupied */
+  useEffect(() => {
+    if (!taken.includes(avatarIdx)) return
+    const free = CHARACTERS.findIndex((_, i) => !taken.includes(i))
+    if (free >= 0) setAvatarIdx(free)
+  }, [taken, avatarIdx])
 
   const go = async (action: () => Promise<unknown>) => {
     if (!nickname.trim()) return setError('ENTER_NAME')
@@ -59,17 +83,32 @@ export default function Home() {
           value={nickname}
           onChange={(e) => setNickname(e.target.value)}
         />
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 8 }}>
-          {Array.from({ length: AVATAR_COUNT }, (_, i) => (
-            <button
-              key={i}
-              className="avatar"
-              style={{ border: i === avatarIdx ? '2px solid var(--accent)' : '2px solid transparent' }}
-              onClick={() => setAvatarIdx(i)}
-            >
-              <Face idx={i} size={34} />
-            </button>
-          ))}
+        {/* the same casting call as the in-room picker: you choose a character,
+            full body and all, not an avatar. Taken ones stay on the roster. */}
+        <div id="avastage">
+          <div id="avaspot">
+            <div className="agent" key={avatarIdx} dangerouslySetInnerHTML={{ __html: agentSVG(avatarIdx) }} />
+          </div>
+          <div id="avainfo">
+            <h2>{t('char_' + CHARACTERS[avatarIdx].k)}</h2>
+            <p>{t('tag_' + CHARACTERS[avatarIdx].k)}</p>
+          </div>
+        </div>
+        <div id="pickgrid">
+          {CHARACTERS.map((c, i) => {
+            const held = taken.includes(i)
+            return (
+              <button
+                key={c.k}
+                className={`pickbtn ${i === avatarIdx ? 'sel' : ''} ${held ? 'taken' : ''}`}
+                disabled={held}
+                title={held ? t('ava_taken') : t('char_' + c.k)}
+                aria-label={`${t('char_' + c.k)}${held ? ` — ${t('ava_taken')}` : ''}`}
+                onClick={() => setAvatarIdx(i)}
+                dangerouslySetInnerHTML={{ __html: agentSVG(i) }}
+              />
+            )
+          })}
         </div>
         {joining ? (
           <>
