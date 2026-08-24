@@ -35,6 +35,13 @@ describe('users', () => {
     expect(ok.avatarIdx).toBe(3)
     expect(getUser(db, u.id)!.displayName).toBe('Bảo Béo')
   })
+
+  it('falls back rather than persisting a name below the two-character floor', () => {
+    const db = fresh()
+    expect(upsertGoogleUser(db, { sub: 'g-3', name: 'A' }).displayName).toBe('Player')
+    expect(createDevUser(db, ' B ').displayName).toBe('Player')
+    expect(createDevUser(db, 'Bo').displayName).toBe('Bo')
+  })
 })
 
 describe('sessions', () => {

@@ -35,6 +35,12 @@ const toUser = (r: UserRow): User => ({
   lastDailyAt: r.last_daily_at,
 })
 
+/** Creation never rejects a name — a too-short one falls back, the way an empty one does. */
+const normalizeName = (name: string): string => {
+  const trimmed = name.trim().slice(0, 20)
+  return trimmed.length >= 2 ? trimmed : 'Player'
+}
+
 export function getUser(db: DatabaseSync, id: string): User | null {
   const row = db.prepare('SELECT * FROM users WHERE id = ?').get(id) as UserRow | undefined
   return row ? toUser(row) : null
@@ -64,12 +70,12 @@ export function upsertGoogleUser(
     db.prepare('UPDATE users SET last_seen_at = ? WHERE id = ?').run(now, row.id)
     return getUser(db, row.id)!
   }
-  const name = (p.name ?? '').trim().slice(0, 20) || 'Player'
+  const name = normalizeName(p.name ?? '')
   return insertUser(db, { googleSub: p.sub, email: p.email ?? null, displayName: name, now })
 }
 
 export function createDevUser(db: DatabaseSync, displayName: string, now = Date.now()): User {
-  const name = displayName.trim().slice(0, 20) || 'Player'
+  const name = normalizeName(displayName)
   return insertUser(db, { googleSub: null, email: null, displayName: name, now })
 }
 
