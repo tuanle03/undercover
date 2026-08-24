@@ -138,6 +138,15 @@ export function createApp() {
       ack({ ok: true, code: room.code, playerId: r.id })
     })
 
+    /* the home screen's roster needs to know which characters are spoken for
+       before you are in the room. Nothing else about the room is disclosed. */
+    socket.on('room:peek', (payload: any, ack?: AckFn) => {
+      if (typeof ack !== 'function') return
+      const room = rooms.get(String(payload?.code ?? '').toUpperCase())
+      if (!room) return ack({ ok: false, error: 'ROOM_NOT_FOUND' })
+      ack({ ok: true, taken: [...room.players.values()].map((p) => p.avatarIdx) })
+    })
+
     socket.on('room:join', (payload: any, ack?: AckFn) => {
       if (typeof ack !== 'function') return
       if (ctx.room) return ack({ ok: false, error: 'ALREADY_IN_ROOM' })
@@ -170,6 +179,7 @@ export function createApp() {
     )
     socket.on('lobby:start', guard((room, id) => room.start(id)))
     socket.on('game:forceVoting', guard((room, id) => room.forceVoting(id)))
+    socket.on('game:callVote', throttledGuard('game:callVote', 250, (room, id) => room.callVote(id)))
       socket.on('game:rerollWord', throttledGuard('game:rerollWord', 500, (room, id) => room.rerollWord(id)))
     socket.on(
       'describe:submit',
@@ -187,7 +197,8 @@ export function createApp() {
     socket.on('throw:item', guard((room, id, p) => {
       if (!room.players.has(id)) return 'NOT_IN_ROOM'
       if (throttled('throw:item:any', 250)) return 'RATE_LIMIT'
-      if (room.phase === 'lobby') return 'GAME_NOT_STARTED'
+      /* the lobby is a living room, not a waiting room: comedy is allowed there
+         too. Only the intent travels, so nothing hidden can leak. */
       const target = room.players.get(String(p.targetId ?? ''))
       if (!target || target.id === id) return 'INVALID_TARGET'
       if (!(THROW_ITEMS as readonly string[]).includes(p.item)) return 'INVALID_ITEM'
@@ -201,7 +212,6 @@ export function createApp() {
     /* self-expressions: only the intent travels, every client re-derives the rest */
     socket.on('express:self', guard((room, id, p) => {
       if (!room.players.has(id)) return 'NOT_IN_ROOM'
-      if (room.phase === 'lobby') return 'GAME_NOT_STARTED'
       if (!(EXPRESSIONS as readonly string[]).includes(p.key)) return 'INVALID_ITEM'
       if (throttled('express:self', 1200)) return 'RATE_LIMIT'
       for (const pl of room.players.values()) {

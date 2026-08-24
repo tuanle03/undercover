@@ -53,6 +53,8 @@ export type RoomSettings = {
   weather: 'random' | WeatherTheme
   place: 'random' | Place
   wordPack: WordPack
+  /** Mr. White speaking first has nothing to go on — slide them off the lead. */
+  whiteNeverFirst: boolean
 }
 
 export const DEFAULT_SETTINGS: RoomSettings = {
@@ -67,9 +69,13 @@ export const DEFAULT_SETTINGS: RoomSettings = {
   weather: 'random',
   place: 'random',
   wordPack: 'vi',
+  whiteNeverFirst: true,
 }
 
-export const SETTINGS_LIMITS: Record<Exclude<keyof RoomSettings, 'weather' | 'place' | 'wordPack'>, [number, number]> = {
+export const SETTINGS_LIMITS: Record<
+  Exclude<keyof RoomSettings, 'weather' | 'place' | 'wordPack' | 'whiteNeverFirst'>,
+  [number, number]
+> = {
   undercovers: [1, 3],
   mrWhites: [0, 2],
   discussionSecs: [30, 600],
@@ -130,6 +136,8 @@ export type ClientRoomState = {
   clues?: ClueEntry[]
   /** suspicion threads: voterless social signals, from -> to, visible to all */
   threads?: Record<string, string>
+  /** who has asked to open the vote — majority of the living starts it (discussion only) */
+  voteCalls?: string[]
   lastResult?: LastResult
   winner?: Winner
   revealAll?: { playerId: string; role: Role; word?: string }[]
