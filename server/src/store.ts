@@ -1,6 +1,6 @@
 import { randomBytes, randomUUID } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
-import { AVATAR_COUNT } from '../../shared/types'
+import { AVATAR_COUNT, type Role, type RoomSettings, type Winner } from '../../shared/types'
 
 export const SESSION_MS = 30 * 24 * 60 * 60 * 1000
 const SLIDE_AFTER_MS = 5 * 24 * 60 * 60 * 1000
@@ -149,4 +149,154 @@ export function claimDailyBonus(db: DatabaseSync, userId: string, now = Date.now
   if (user.lastDailyAt !== null && dayKey(user.lastDailyAt) === dayKey(now)) return false
   db.prepare('UPDATE users SET last_daily_at = ? WHERE id = ?').run(now, userId)
   return true
+}
+
+export type MatchSummary = {
+  players: {
+    userId: string; nickname: string; avatarIdx: number
+    role: Role; word?: string; survived: boolean
+  }[]
+  rounds: {
+    round: number
+    clues: { userId: string; text: string }[]
+    votes: { voterId: string; target: string }[]
+    counts: Record<string, number>
+    eliminatedId: string | null
+    revealedRole?: Role
+  }[]
+  mrWhiteGuess?: { userId: string; word: string; correct: boolean }
+}
+
+export type MatchRecord = {
+  id: string
+  roomCode: string
+  startedAt: number
+  endedAt: number
+  winner: Winner
+  rounds: number
+  settings: RoomSettings
+  summary: MatchSummary
+  players: {
+    userId: string; nickname: string; avatarIdx: number
+    role: Role; word?: string; survived: boolean; won: boolean; coins: number
+  }[]
+}
+
+/** Writes a finished match and pays out its coins in one transaction. */
+export function recordMatch(db: DatabaseSync, rec: MatchRecord): void {
+  db.exec('BEGIN')
+  try {
+    db.prepare(
+      `INSERT INTO matches (id, room_code, started_at, ended_at, winner, rounds, settings_json, summary_json)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).run(rec.id, rec.roomCode, rec.startedAt, rec.endedAt, rec.winner, rec.rounds,
+      JSON.stringify(rec.settings), JSON.stringify(rec.summary))
+    const ins = db.prepare(
+      `INSERT INTO match_players (match_id, user_id, nickname, avatar_idx, role, word, survived, won, coins)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+    for (const p of rec.players) {
+      ins.run(rec.id, p.userId, p.nickname, p.avatarIdx, p.role, p.word ?? null,
+        p.survived ? 1 : 0, p.won ? 1 : 0, p.coins)
+      addCoins(db, p.userId, p.coins)
+    }
+    db.exec('COMMIT')
+  } catch (e) {
+    db.exec('ROLLBACK')
+    throw e
+  }
+}
+
+export type MatchListRow = {
+  id: string; roomCode: string; endedAt: number; winner: Winner; rounds: number
+  role: Role; word: string | null; survived: boolean; won: boolean; coins: number
+}
+
+export function getUserMatches(
+  db: DatabaseSync,
+  userId: string,
+  opts: { before?: number; limit?: number } = {},
+): MatchListRow[] {
+  const limit = Math.min(50, Math.max(1, opts.limit ?? 20))
+  const before = opts.before ?? Number.MAX_SAFE_INTEGER
+  const rows = db.prepare(
+    `SELECT m.id, m.room_code, m.ended_at, m.winner, m.rounds,
+            mp.role, mp.word, mp.survived, mp.won, mp.coins
+       FROM match_players mp JOIN matches m ON m.id = mp.match_id
+      WHERE mp.user_id = ? AND m.ended_at < ?
+      ORDER BY m.ended_at DESC LIMIT ?`,
+  ).all(userId, before, limit) as any[]
+  return rows.map((r) => ({
+    id: r.id, roomCode: r.room_code, endedAt: r.ended_at, winner: r.winner, rounds: r.rounds,
+    role: r.role, word: r.word, survived: !!r.survived, won: !!r.won, coins: r.coins,
+  }))
+}
+
+/** Replay summaries are private to the people who were in the match. */
+export function getMatchSummary(db: DatabaseSync, matchId: string, viewerId: string): MatchSummary | null {
+  const seat = db.prepare('SELECT 1 FROM match_players WHERE match_id = ? AND user_id = ?')
+    .get(matchId, viewerId)
+  if (!seat) return null
+  const row = db.prepare('SELECT summary_json FROM matches WHERE id = ?')
+    .get(matchId) as { summary_json: string } | undefined
+  return row ? (JSON.parse(row.summary_json) as MatchSummary) : null
+}
+
+export type RoleStat = { role: Role; played: number; won: number }
+export type Stats = {
+  played: number; won: number; coins: number
+  byRole: RoleStat[]; streak: number; bestStreak: number
+}
+
+export function getUserStats(db: DatabaseSync, userId: string): Stats {
+  const byRoleRows = db.prepare(
+    `SELECT role, COUNT(*) played, SUM(won) won FROM match_players
+      WHERE user_id = ? GROUP BY role`,
+  ).all(userId) as { role: Role; played: number; won: number }[]
+  const byRole: RoleStat[] = (['civilian', 'undercover', 'mrwhite'] as Role[]).map((role) => {
+    const hit = byRoleRows.find((r) => r.role === role)
+    return { role, played: hit?.played ?? 0, won: hit?.won ?? 0 }
+  })
+  const results = db.prepare(
+    `SELECT mp.won FROM match_players mp JOIN matches m ON m.id = mp.match_id
+      WHERE mp.user_id = ? ORDER BY m.ended_at DESC`,
+  ).all(userId) as { won: number }[]
+  let streak = 0
+  for (const r of results) {
+    if (!r.won) break
+    streak++
+  }
+  let best = 0
+  let run = 0
+  for (const r of [...results].reverse()) {
+    run = r.won ? run + 1 : 0
+    if (run > best) best = run
+  }
+  return {
+    played: byRole.reduce((n, r) => n + r.played, 0),
+    won: byRole.reduce((n, r) => n + r.won, 0),
+    coins: getUser(db, userId)?.coins ?? 0,
+    byRole,
+    streak,
+    bestStreak: best,
+  }
+}
+
+export type LeaderRow = {
+  userId: string; displayName: string; avatarIdx: number
+  coins: number; wins: number; played: number
+}
+
+export function getLeaderboard(db: DatabaseSync, sort: 'coins' | 'wins', limit = 50): LeaderRow[] {
+  const order = sort === 'wins' ? 'wins DESC, u.coins DESC' : 'u.coins DESC, wins DESC'
+  const rows = db.prepare(
+    `SELECT u.id, u.display_name, u.avatar_idx, u.coins,
+            COALESCE(SUM(mp.won), 0) wins, COUNT(mp.match_id) played
+       FROM users u LEFT JOIN match_players mp ON mp.user_id = u.id
+      GROUP BY u.id ORDER BY ${order} LIMIT ?`,
+  ).all(Math.min(50, Math.max(1, limit))) as any[]
+  return rows.map((r) => ({
+    userId: r.id, displayName: r.display_name, avatarIdx: r.avatar_idx,
+    coins: r.coins, wins: r.wins, played: r.played,
+  }))
 }

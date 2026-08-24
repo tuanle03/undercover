@@ -1,0 +1,103 @@
+import { describe, it, expect } from 'vitest'
+import { openDb } from '../src/db'
+import {
+  createDevUser, getLeaderboard, getMatchSummary, getUser, getUserMatches, getUserStats,
+  recordMatch, type MatchRecord,
+} from '../src/store'
+import { DEFAULT_SETTINGS } from '../../shared/types'
+
+const mk = (db: any, n: number) => Array.from({ length: n }, (_, i) => createDevUser(db, `P${i}`))
+
+function match(id: string, ids: string[], endedAt: number, winnerIdx: number[]): MatchRecord {
+  return {
+    id,
+    roomCode: 'ABCD',
+    startedAt: endedAt - 60_000,
+    endedAt,
+    winner: 'civilian',
+    rounds: 2,
+    settings: DEFAULT_SETTINGS,
+    summary: {
+      players: ids.map((u, i) => ({
+        userId: u, nickname: `P${i}`, avatarIdx: i, role: i === 0 ? 'undercover' : 'civilian',
+        word: 'phở', survived: i !== 0,
+      })),
+      rounds: [
+        {
+          round: 1,
+          clues: [{ userId: ids[1], text: 'nóng' }],
+          votes: [{ voterId: ids[1], target: ids[0] }],
+          counts: { [ids[0]]: 1 },
+          eliminatedId: ids[0],
+          revealedRole: 'undercover',
+        },
+      ],
+    },
+    players: ids.map((u, i) => ({
+      userId: u, nickname: `P${i}`, avatarIdx: i, role: i === 0 ? 'undercover' : 'civilian',
+      word: 'phở', survived: i !== 0, won: winnerIdx.includes(i), coins: winnerIdx.includes(i) ? 30 : 10,
+    })),
+  }
+}
+
+describe('recordMatch', () => {
+  it('writes the match, its players, and pays the listed coins', () => {
+    const db = openDb(':memory:')
+    const users = mk(db, 4)
+    const ids = users.map((u) => u.id)
+    recordMatch(db, match('m1', ids, 1_000, [1, 2, 3]))
+    expect(db.prepare('SELECT COUNT(*) n FROM matches').get()).toEqual({ n: 1 })
+    expect(db.prepare('SELECT COUNT(*) n FROM match_players').get()).toEqual({ n: 4 })
+    expect(getUser(db, ids[0])!.coins).toBe(10)
+    expect(getUser(db, ids[1])!.coins).toBe(30)
+  })
+
+  it('lists the matches newest first and pages with `before`', () => {
+    const db = openDb(':memory:')
+    const ids = mk(db, 4).map((u) => u.id)
+    recordMatch(db, match('m1', ids, 1_000, [1]))
+    recordMatch(db, match('m2', ids, 2_000, [1]))
+    const rows = getUserMatches(db, ids[0])
+    expect(rows.map((r) => r.id)).toEqual(['m2', 'm1'])
+    expect(rows[0].role).toBe('undercover')
+    expect(rows[0].won).toBe(false)
+    expect(getUserMatches(db, ids[0], { before: 2_000 }).map((r) => r.id)).toEqual(['m1'])
+  })
+
+  it('shows the summary to a participant and hides it from everyone else', () => {
+    const db = openDb(':memory:')
+    const ids = mk(db, 4).map((u) => u.id)
+    const outsider = createDevUser(db, 'Nosy')
+    recordMatch(db, match('m1', ids, 1_000, [1]))
+    expect(getMatchSummary(db, 'm1', ids[0])!.rounds[0].eliminatedId).toBe(ids[0])
+    expect(getMatchSummary(db, 'm1', outsider.id)).toBeNull()
+    expect(getMatchSummary(db, 'nope', ids[0])).toBeNull()
+  })
+})
+
+describe('stats and leaderboard', () => {
+  it('aggregates per-role play and win counts', () => {
+    const db = openDb(':memory:')
+    const ids = mk(db, 4).map((u) => u.id)
+    recordMatch(db, match('m1', ids, 1_000, [1, 2, 3]))
+    recordMatch(db, match('m2', ids, 2_000, [1, 2, 3]))
+    const s = getUserStats(db, ids[1])
+    expect(s.played).toBe(2)
+    expect(s.won).toBe(2)
+    expect(s.byRole.find((r) => r.role === 'civilian')).toEqual({ role: 'civilian', played: 2, won: 2 })
+    expect(s.streak).toBe(2)
+    expect(s.bestStreak).toBe(2)
+    expect(getUserStats(db, ids[0]).streak).toBe(0)
+  })
+
+  it('ranks by coins or by wins', () => {
+    const db = openDb(':memory:')
+    const ids = mk(db, 4).map((u) => u.id)
+    recordMatch(db, match('m1', ids, 1_000, [1]))
+    const byCoins = getLeaderboard(db, 'coins')
+    expect(byCoins[0].userId).toBe(ids[1])
+    expect(byCoins[0].coins).toBe(30)
+    expect(getLeaderboard(db, 'wins')[0].wins).toBe(1)
+    expect(byCoins).toHaveLength(4)
+  })
+})
