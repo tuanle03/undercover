@@ -2,6 +2,10 @@ import type { DatabaseSync } from 'node:sqlite'
 import { mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 
+// node:sqlite is loaded through require: Vite strips the `node:` prefix
+// and fails to resolve a static import under vitest.
+const sqlite = require('node:sqlite') as typeof import('node:sqlite')
+
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS users (
   id            TEXT PRIMARY KEY,
@@ -47,17 +51,10 @@ CREATE TABLE IF NOT EXISTS match_players (
 CREATE INDEX IF NOT EXISTS match_players_user ON match_players(user_id);
 `
 
-let DatabaseSyncCls: any
-
 /** Opens (creating if needed) the game database and applies the schema. */
 export function openDb(path = process.env.DB_PATH ?? './data/undercover.db'): DatabaseSync {
-  if (!DatabaseSyncCls) {
-    const { DatabaseSync: cls } = require('node:sqlite')
-    DatabaseSyncCls = cls
-  }
-
   if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true })
-  const db = new DatabaseSyncCls(path) as DatabaseSync
+  const db = new sqlite.DatabaseSync(path)
   db.exec('PRAGMA journal_mode = WAL')
   db.exec('PRAGMA foreign_keys = ON')
   db.exec(SCHEMA)
