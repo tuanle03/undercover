@@ -1,7 +1,14 @@
+// Load .env at the repo root before any code reads process.env.
+// This enables the documented `cp .env.example .env` flow.
+// Absent in production, where the host supplies environment variables.
+import { existsSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+const envFile = fileURLToPath(new URL('../../.env', import.meta.url))
+if (existsSync(envFile)) process.loadEnvFile(envFile)
+
 import express from 'express'
 import { createServer } from 'node:http'
 import { randomUUID } from 'node:crypto'
-import { fileURLToPath } from 'node:url'
 import { Server, type Socket } from 'socket.io'
 import { Room } from './room'
 import type { MatchEndRecord } from './room'

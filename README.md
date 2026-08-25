@@ -75,7 +75,7 @@ Design spec: `docs/superpowers/specs/2026-08-14-turn-based-describe-v2c-design.m
 ## Accounts, history and coins (v3a)
 
 Players sign in with Google. Their profile, match history and coin balance
-live in a SQLite file (`DB_PATH`, default `data/undercover.db`) written with
+live in a SQLite file (`DB_PATH`, default `./data/undercover.db`) written with
 Node's built-in `node:sqlite` — there is no database server to run.
 
 ```bash
