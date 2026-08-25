@@ -23,11 +23,12 @@ const oauth = (): OAuth2Client => (client ??= new OAuth2Client(process.env.GOOGL
 export async function verifyGoogleIdToken(
   idToken: string,
 ): Promise<{ sub: string; email?: string; name?: string }> {
+  // No client id means no audience check inside the library, which would accept a
+  // token minted for any other Google application. Refuse rather than degrade.
+  const clientId = process.env.GOOGLE_CLIENT_ID
+  if (!clientId) throw new Error('BAD_TOKEN')
   try {
-    const ticket = await oauth().verifyIdToken({
-      idToken,
-      audience: process.env.GOOGLE_CLIENT_ID!,
-    })
+    const ticket = await oauth().verifyIdToken({ idToken, audience: clientId })
     const p = ticket.getPayload()
     if (!p?.sub) throw new Error('BAD_TOKEN')
     return { sub: p.sub, email: p.email, name: p.name }

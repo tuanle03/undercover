@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import { openDb } from '../src/db'
 import { resolveSession } from '../src/store'
-import { assertAuthConfig, authMode, bearer, loginDev } from '../src/auth'
+import { assertAuthConfig, authMode, bearer, loginDev, verifyGoogleIdToken } from '../src/auth'
 
 // authMode() and assertAuthConfig() read process.env on every call, so the
 // mode can be flipped in-place — no module reloading needed.
@@ -41,6 +41,15 @@ describe('loginDev', () => {
     const { token, user } = loginDev(db, 'Tuấn')
     expect(user.displayName).toBe('Tuấn')
     expect(resolveSession(db, token)!.id).toBe(user.id)
+  })
+})
+
+describe('verifyGoogleIdToken', () => {
+  it('refuses to verify at all when no client id is configured', async () => {
+    delete process.env.GOOGLE_CLIENT_ID
+    // Without a client id the library would skip the audience check entirely,
+    // so this must fail closed rather than verify against no audience.
+    await expect(verifyGoogleIdToken('any.token.here')).rejects.toThrow('BAD_TOKEN')
   })
 })
 
