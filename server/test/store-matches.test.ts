@@ -73,6 +73,18 @@ describe('recordMatch', () => {
     expect(getMatchSummary(db, 'm1', outsider.id)).toBeNull()
     expect(getMatchSummary(db, 'nope', ids[0])).toBeNull()
   })
+
+  it('rolls the whole match back when one player row fails to insert', () => {
+    const db = openDb(':memory:')
+    const ids = mk(db, 4).map((u) => u.id)
+    const broken = match('m1', ids, 1_000, [1])
+    broken.players[2].userId = 'ghost-user'
+    expect(() => recordMatch(db, broken)).toThrow()
+    expect(db.prepare('SELECT COUNT(*) n FROM matches').get()).toEqual({ n: 0 })
+    expect(db.prepare('SELECT COUNT(*) n FROM match_players').get()).toEqual({ n: 0 })
+    expect(getUser(db, ids[0])!.coins).toBe(0)
+    expect(getUser(db, ids[1])!.coins).toBe(0)
+  })
 })
 
 describe('stats and leaderboard', () => {
@@ -99,5 +111,19 @@ describe('stats and leaderboard', () => {
     expect(byCoins[0].coins).toBe(30)
     expect(getLeaderboard(db, 'wins')[0].wins).toBe(1)
     expect(byCoins).toHaveLength(4)
+  })
+
+  it('separates the current streak from the best streak', () => {
+    const db = openDb(':memory:')
+    const ids = mk(db, 4).map((u) => u.id)
+    recordMatch(db, match('m1', ids, 1_000, [1]))
+    recordMatch(db, match('m2', ids, 2_000, [1]))
+    recordMatch(db, match('m3', ids, 3_000, [2]))
+    recordMatch(db, match('m4', ids, 4_000, [1]))
+    const s = getUserStats(db, ids[1])
+    expect(s.played).toBe(4)
+    expect(s.won).toBe(3)
+    expect(s.streak).toBe(1)
+    expect(s.bestStreak).toBe(2)
   })
 })
