@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type {
-  ChatMessage, ClientRoomState, ClueEntry, LastResult, Phase, Place, Role, RoomSettings, WeatherTheme, Winner,
+  ChatMessage, ClientRoomState, ClueEntry, LastResult, Phase, Place, Role, RoomSettings, VoteRecord, WeatherTheme,
+  Winner,
 } from '../../shared/types'
 import { AVATAR_COUNT, DEFAULT_SETTINGS, MAX_PLAYERS, PLACES, WEATHER_THEMES } from '../../shared/types'
 import {
@@ -24,11 +25,40 @@ export type ServerPlayer = {
   word?: string
   vote: string | null
   micOn: boolean
+  userId?: string
 }
 
 export const LOBBY_GRACE_MS = 30_000
 export const GAME_GRACE_MS = 120_000
 export const CHAT_CAP = 200
+
+export type RoundRecord = {
+  round: number
+  clues: { playerId: string; text: string }[]
+  votes: VoteRecord[]
+  counts: Record<string, number>
+  eliminatedId: string | null
+  revealedRole?: Role
+}
+
+export type MatchEndRecord = {
+  code: string
+  startedAt: number
+  endedAt: number
+  winner: Winner
+  rounds: number
+  /** seats present when the match started — the anti-farm gate reads this */
+  startedSeats: number
+  settings: RoomSettings
+  players: {
+    playerId: string; userId: string | null; nickname: string; avatarIdx: number
+    role: Role; word?: string; survived: boolean
+  }[]
+  history: RoundRecord[]
+  mrWhiteGuess?: { playerId: string; word: string; correct: boolean }
+}
+
+export type MatchEndFn = (rec: MatchEndRecord) => void
 
 export class Room {
   phase: Phase = 'lobby'
@@ -53,15 +83,20 @@ export class Room {
   protected timer?: NodeJS.Timeout
   protected graceTimers = new Map<string, NodeJS.Timeout>()
   private joinCounter = 0
+  startedAt = 0
+  startedSeats = 0
+  roundHistory: RoundRecord[] = []
+  protected mrWhiteGuess?: { playerId: string; word: string; correct: boolean }
 
   constructor(
     public code: string,
     protected send: SendFn,
+    protected onMatchEnd?: MatchEndFn,
   ) {}
 
   // ---------- lobby ----------
 
-  addPlayer(nickname: string, avatarIdx: number): ServerPlayer | { error: string } {
+  addPlayer(nickname: string, avatarIdx: number, userId?: string): ServerPlayer | { error: string } {
     const name = nickname.trim()
     if (name.length < 1 || name.length > 20) return { error: 'NAME_LENGTH' }
     if (this.phase !== 'lobby') return { error: 'GAME_IN_PROGRESS' }
@@ -89,6 +124,7 @@ export class Room {
       vote: null,
       micOn: false,
       score: 0,
+      userId,
     }
     this.players.set(player.id, player)
     this.broadcastState()
@@ -396,6 +432,10 @@ export class Room {
       player.micOn = false
     }
     this.round = 1
+    this.startedAt = Date.now()
+    this.startedSeats = players.length
+    this.roundHistory = []
+    this.mrWhiteGuess = undefined
     for (const player of this.players.values()) player.score = 0
     this.winner = undefined
     this.revealAll = undefined
@@ -555,6 +595,16 @@ export class Room {
       eliminatedId,
       revealedRole: eliminatedId ? this.players.get(eliminatedId)?.role : undefined,
     }
+    this.roundHistory.push({
+      round: this.round,
+      clues: this.clueLog
+        .filter((c) => c.round === this.round)
+        .map((c) => ({ playerId: c.playerId, text: c.text })),
+      votes,
+      counts,
+      eliminatedId,
+      revealedRole: this.lastResult.revealedRole,
+    })
     this.setPhase('result', this.settings.resultSecs, () => this.resolveResult())
   }
 
@@ -594,7 +644,9 @@ export class Room {
       return 'ONLY_MRWHITE'
     }
     if (typeof word !== 'string' || word.length > 50) return 'INVALID_WORD'
-    if (normalizeGuess(word) === normalizeGuess(this.wordPair![0])) {
+    const correct = normalizeGuess(word) === normalizeGuess(this.wordPair![0])
+    this.mrWhiteGuess = { playerId: p.id, word, correct }
+    if (correct) {
       this.gameOver('mrwhite')
     } else {
       this.afterElimination()
@@ -617,6 +669,28 @@ export class Room {
       .sort((a, b) => a.joinOrder - b.joinOrder)
       .map((p) => ({ playerId: p.id, role: p.role!, word: p.word }))
     this.setPhase('game_over', null)
+    this.onMatchEnd?.({
+      code: this.code,
+      startedAt: this.startedAt,
+      endedAt: Date.now(),
+      winner,
+      rounds: this.round,
+      startedSeats: this.startedSeats,
+      settings: { ...this.settings },
+      players: [...this.players.values()]
+        .sort((a, b) => a.joinOrder - b.joinOrder)
+        .map((p) => ({
+          playerId: p.id,
+          userId: p.userId ?? null,
+          nickname: p.nickname,
+          avatarIdx: p.avatarIdx,
+          role: p.role!,
+          word: p.word,
+          survived: p.alive,
+        })),
+      history: this.roundHistory,
+      mrWhiteGuess: this.mrWhiteGuess,
+    })
   }
 
   playAgain(byId: string): string | null {
