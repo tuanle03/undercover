@@ -17,6 +17,10 @@ export function buildMatchRecord(
   awards: Record<string, number>,
   id: string,
 ): MatchRecord {
+  // Callers gate on isRecordable(); this turns a missed gate into a loud failure
+  // instead of a match record with null ids silently written to the database.
+  if (!isRecordable(end)) throw new Error('MATCH_NOT_RECORDABLE')
+
   const uid = new Map(end.players.map((p) => [p.playerId, p.userId!]))
   /** vote targets are a player id or the literal 'skip' */
   const target = (t: string): string => uid.get(t) ?? t

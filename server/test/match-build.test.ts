@@ -63,9 +63,21 @@ describe('buildMatchRecord', () => {
   })
 
   it('counts an undercover win for Mr. White too', () => {
-    const rec = buildMatchRecord(end({ winner: 'undercover' }), {}, 'm1')
-    expect(rec.players.find((p) => p.userId === 'u1')!.won).toBe(true)
-    expect(rec.players.find((p) => p.userId === 'u2')!.won).toBe(false)
+    const e = end({ winner: 'undercover' })
+    e.players[3] = { ...e.players[3], role: 'mrwhite', word: undefined }
+    const rec = buildMatchRecord(e, {}, 'm1')
+    expect(rec.players.find((p) => p.userId === 'u1')!.won).toBe(true)   // undercover
+    expect(rec.players.find((p) => p.userId === 'u4')!.won).toBe(true)   // mrwhite, bloc win
+    expect(rec.players.find((p) => p.userId === 'u2')!.won).toBe(false)  // civilian
+  })
+
+  it('counts a Mr. White solo win for nobody else', () => {
+    const e = end({ winner: 'mrwhite' })
+    e.players[3] = { ...e.players[3], role: 'mrwhite', word: undefined }
+    const rec = buildMatchRecord(e, {}, 'm1')
+    expect(rec.players.find((p) => p.userId === 'u4')!.won).toBe(true)   // mrwhite
+    expect(rec.players.find((p) => p.userId === 'u1')!.won).toBe(false)  // undercover
+    expect(rec.players.find((p) => p.userId === 'u2')!.won).toBe(false)  // civilian
   })
 
   it('maps the Mr. White guess', () => {
@@ -73,5 +85,11 @@ describe('buildMatchRecord', () => {
       end({ mrWhiteGuess: { playerId: 'p1', word: 'phở', correct: true } }), {}, 'm1',
     )
     expect(rec.summary.mrWhiteGuess).toEqual({ userId: 'u1', word: 'phở', correct: true })
+  })
+
+  it('refuses to build a record for a match that should never have been recorded', () => {
+    const e = end()
+    e.players[0] = { ...e.players[0], userId: null }
+    expect(() => buildMatchRecord(e, {}, 'm1')).toThrow('MATCH_NOT_RECORDABLE')
   })
 })
