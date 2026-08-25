@@ -9,6 +9,13 @@ export const vi = {
   leave_room: 'Rời phòng',
   leave_confirm: 'Chạm lần nữa để rời 👋',
 
+  // ---- auth / login
+  login_pitch: 'Đăng nhập để giữ hồ sơ, lịch sử trận và xu của bạn',
+  login_failed: 'Đăng nhập thất bại, thử lại',
+  login_dev: 'Chơi thử',
+  login_dev_hint: 'Chưa cấu hình Google — dùng tài khoản tạm',
+  logout: 'Đăng xuất',
+
   // ---- home
   your_name: 'Tên của bạn',
   pick_agent: 'Chọn đặc vụ của bạn',

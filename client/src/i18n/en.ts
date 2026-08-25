@@ -10,6 +10,12 @@ export const en: Record<MsgKey, string> = {
   leave_room: 'Leave room',
   leave_confirm: 'Tap again to leave 👋',
 
+  login_pitch: 'Sign in to keep your profile, match history and coins',
+  login_failed: 'Sign-in failed, try again',
+  login_dev: 'Play offline',
+  login_dev_hint: 'Google is not configured — using a temporary account',
+  logout: 'Sign out',
+
   your_name: 'Your name',
   pick_agent: 'Pick your agent',
   create_room: 'Create room',
