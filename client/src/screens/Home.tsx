@@ -1,23 +1,24 @@
 import { useState } from 'react'
 import { useGame } from '../game'
+import { useAuth } from '../auth'
 import { Face } from '../stage/Face'
 import { useT, type Lang } from '../i18n'
+import Profile from './Profile'
 
-const savedName = () => localStorage.getItem('undercover-nick') ?? ''
 const codeFromUrl = () => location.pathname.match(/^\/r\/([a-z]{4})$/i)?.[1].toUpperCase() ?? ''
 
 export default function Home() {
-  const { send, setError } = useGame()
+  const { send } = useGame()
+  const { me } = useAuth()
   const { t, lang, setLang } = useT()
-  const [nickname, setNickname] = useState(savedName)
-  const [avatarIdx, setAvatarIdx] = useState(0)
+  const [showProfile, setShowProfile] = useState(false)
   const [code, setCode] = useState(codeFromUrl)
   const [joining, setJoining] = useState(!!codeFromUrl())
   const [busy, setBusy] = useState(false)
 
+  if (showProfile) return <Profile onClose={() => setShowProfile(false)} />
+
   const go = async (action: () => Promise<unknown>) => {
-    if (!nickname.trim()) return setError('ENTER_NAME')
-    localStorage.setItem('undercover-nick', nickname.trim())
     setBusy(true)
     try {
       await action()
@@ -30,13 +31,15 @@ export default function Home() {
 
   const create = () =>
     go(async () => {
-      const r = await send<{ code: string }>('room:create', { nickname, avatarIdx })
+      const r = await send<{ code: string }>('room:create', {
+        nickname: me!.displayName, avatarIdx: me!.avatarIdx,
+      })
       history.replaceState(null, '', `/r/${r.code}`)
     })
 
   const join = () =>
     go(async () => {
-      await send('room:join', { code, nickname, avatarIdx })
+      await send('room:join', { code, nickname: me!.displayName, avatarIdx: me!.avatarIdx })
       history.replaceState(null, '', `/r/${code.toUpperCase()}`)
     })
 
@@ -52,24 +55,11 @@ export default function Home() {
       <h1 style={{ textAlign: 'center' }}>🕵️ {t('app_title')}</h1>
       <p className="muted" style={{ textAlign: 'center', marginTop: -8 }}>{t('tagline')}</p>
       <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <input
-          placeholder={t('your_name')}
-          maxLength={20}
-          value={nickname}
-          onChange={(e) => setNickname(e.target.value)}
-        />
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 8 }}>
-          {Array.from({ length: 12 }, (_, i) => (
-            <button
-              key={i}
-              className="avatar"
-              style={{ border: i === avatarIdx ? '2px solid var(--accent)' : '2px solid transparent' }}
-              onClick={() => setAvatarIdx(i)}
-            >
-              <Face idx={i} size={34} />
-            </button>
-          ))}
-        </div>
+        <button className="profile-chip" onClick={() => setShowProfile(true)}>
+          <Face idx={me!.avatarIdx} size={32} />
+          <span>{me!.displayName}</span>
+          <span className="coins">🪙 {me!.coins}</span>
+        </button>
         {joining ? (
           <>
             <input

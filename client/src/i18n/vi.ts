@@ -16,6 +16,22 @@ export const vi = {
   login_dev_hint: 'Chưa cấu hình Google — dùng tài khoản tạm',
   logout: 'Đăng xuất',
 
+  // ---- profile / history / leaderboard
+  edit_profile: 'Sửa hồ sơ',
+  save: 'Lưu',
+  tab_stats: 'Thống kê',
+  tab_history: 'Lịch sử',
+  tab_board: 'Xếp hạng',
+  stat_played: '{n} ván',
+  stat_winrate: 'thắng {n}%',
+  stat_streak: 'Chuỗi thắng {n} (kỷ lục {best})',
+  history_empty: 'Chưa có ván nào được ghi lại',
+  replay_title: 'Phòng {code}',
+  replay_word: 'Từ của bạn: {word}',
+  replay_out: '{name} bị loại — {role}',
+  replay_nobody: 'Không ai bị loại',
+  replay_guess: '{name} đoán "{word}" {result}',
+
   // ---- home
   your_name: 'Tên của bạn',
   pick_agent: 'Chọn đặc vụ của bạn',
@@ -248,6 +264,7 @@ export const vi = {
   err_NOT_REVEAL: 'Chỉ đổi từ lúc đang xem từ',
   err_NO_REROLLS: 'Hết lượt đổi từ rồi',
   err_AVATAR_TAKEN: 'Nhân vật này đã có người chọn',
+  err_INVALID_AVATAR: 'Nhân vật không hợp lệ',
   err_NOT_VOTING: 'Không trong giai đoạn vote',
   err_INVALID_TARGET: 'Mục tiêu không hợp lệ',
   err_NO_SELF_VOTE: 'Không tự vote được',
