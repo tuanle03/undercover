@@ -60,4 +60,43 @@ describe('match end hook', () => {
     const room = new Room('EFGH', () => {})
     expect(room.players.size).toBe(0)
   })
+
+  it('keeps the final round in the history when a forfeit ends the match', () => {
+    const seen: MatchEndRecord[] = []
+    vi.useFakeTimers()
+    const room = new Room('IJKL', () => {}, (r) => seen.push(r))
+    const ids = ['A', 'B', 'C', 'D'].map((n, i) => {
+      const r = room.addPlayer(n, i)
+      if ('error' in r) throw new Error(r.error)
+      return r.id
+    })
+    room.updateSettings(ids[0], { undercovers: 1, mrWhites: 0 })
+    for (const id of ids) room.setReady(id, true)
+    expect(room.start(ids[0])).toBeNull()
+    vi.runOnlyPendingTimers() // reveal -> describing
+    while (room.phase === 'describing') {
+      room.submitDescription(room.turnOrder[room.turnIndex], 'clue')
+    }
+    // now in discussion, before any vote — forfeit the undercover so checkWin
+    // ends the match mid-round instead of going through endVoting
+    const bad = ids.find((id) => room.players.get(id)!.role === 'undercover')!
+    room.removePlayer(bad)
+    vi.useRealTimers()
+
+    expect(seen).toHaveLength(1)
+    const rec = seen[0]
+    expect(rec.winner).toBe('civilian')
+    expect(rec.history.map((r) => r.round)).toContain(rec.rounds)
+    const last = rec.history.find((r) => r.round === rec.rounds)!
+    expect(last.votes).toEqual([])
+    expect(last.eliminatedId).toBeNull()
+    expect(last.clues.length).toBeGreaterThan(0)
+  })
+
+  it('does not duplicate a round that the vote already recorded', () => {
+    const seen: MatchEndRecord[] = []
+    playToEnd((r) => seen.push(r))
+    const rounds = seen[0].history.map((r) => r.round)
+    expect(new Set(rounds).size).toBe(rounds.length)
+  })
 })

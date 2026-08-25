@@ -654,7 +654,28 @@ export class Room {
     return null
   }
 
+  /**
+   * A match can end without a vote — a forfeit or disconnect can decide it mid-round.
+   * The clues that round still happened, so the record keeps them with an empty tally
+   * rather than dropping the round.
+   */
+  protected flushRound(): void {
+    if (!this.startedAt) return
+    if (this.roundHistory.some((r) => r.round === this.round)) return
+    const clues = this.clueLog
+      .filter((c) => c.round === this.round)
+      .map((c) => ({ playerId: c.playerId, text: c.text }))
+    this.roundHistory.push({
+      round: this.round,
+      clues,
+      votes: [],
+      counts: {},
+      eliminatedId: null,
+    })
+  }
+
   protected gameOver(winner: Winner): void {
+    this.flushRound()
     this.winner = winner
     for (const player of this.players.values()) {
       if (
