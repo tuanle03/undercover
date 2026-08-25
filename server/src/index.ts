@@ -4,6 +4,9 @@ import { fileURLToPath } from 'node:url'
 import { Server, type Socket } from 'socket.io'
 import { Room } from './room'
 import { REACTION_EMOJI, THROW_ITEMS } from '../../shared/types'
+import { openDb } from './db'
+import { mountRoutes } from './routes'
+import { assertAuthConfig } from './auth'
 
 type Ctx = { playerId?: string; room?: Room }
 type AckFn = (res: { ok: boolean; error?: string; [k: string]: unknown }) => void
@@ -17,6 +20,10 @@ export function createApp() {
   const http = createServer(app)
   const io = new Server(http, { maxHttpBufferSize: 1e5 })
   app.get('/health', (_req, res) => res.json({ ok: true }))
+
+  const db = openDb()
+  app.use(express.json({ limit: '16kb' }))
+  mountRoutes(app, db)
 
   const clientDist = fileURLToPath(new URL('../../client/dist', import.meta.url))
   app.use(express.static(clientDist))
@@ -264,11 +271,12 @@ export function createApp() {
     })
   })
 
-  return { app, http, io, rooms }
+  return { app, http, io, rooms, db }
 }
 
 const isMain = process.argv[1]?.endsWith('index.ts')
 if (isMain) {
+  assertAuthConfig()
   const { http } = createApp()
   const port = Number(process.env.PORT) || 3001
   http.listen(port, () => console.log(`undercover server on :${port}`))
