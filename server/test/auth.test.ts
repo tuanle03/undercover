@@ -1,7 +1,20 @@
-import { describe, it, expect, afterEach } from 'vitest'
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
 import { openDb } from '../src/db'
 import { resolveSession } from '../src/store'
 import { assertAuthConfig, authMode, bearer, loginDev, verifyGoogleIdToken } from '../src/auth'
+
+const lib = vi.hoisted(() => ({ calls: [] as { idToken: string; audience?: string }[] }))
+
+vi.mock('google-auth-library', () => ({
+  // Records what it was asked to verify, then always rejects. It never fakes a
+  // successful verification — the point is what reaches it, not what it returns.
+  OAuth2Client: class {
+    verifyIdToken(opts: { idToken: string; audience?: string }) {
+      lib.calls.push(opts)
+      return Promise.reject(new Error('not a real token'))
+    }
+  },
+}))
 
 // authMode() and assertAuthConfig() read process.env on every call, so the
 // mode can be flipped in-place — no module reloading needed.
@@ -45,11 +58,23 @@ describe('loginDev', () => {
 })
 
 describe('verifyGoogleIdToken', () => {
-  it('refuses to verify at all when no client id is configured', async () => {
+  beforeEach(() => {
+    lib.calls.length = 0
+  })
+
+  it('never reaches the library when no client id is configured', async () => {
     delete process.env.GOOGLE_CLIENT_ID
-    // Without a client id the library would skip the audience check entirely,
-    // so this must fail closed rather than verify against no audience.
+    // Without a client id the library skips the audience check entirely, so this
+    // must fail closed BEFORE the call rather than verify against no audience.
     await expect(verifyGoogleIdToken('any.token.here')).rejects.toThrow('BAD_TOKEN')
+    expect(lib.calls).toHaveLength(0)
+  })
+
+  it('passes the configured client id as the audience', async () => {
+    process.env.GOOGLE_CLIENT_ID = 'client-123'
+    await expect(verifyGoogleIdToken('any.token.here')).rejects.toThrow('BAD_TOKEN')
+    expect(lib.calls).toHaveLength(1)
+    expect(lib.calls[0].audience).toBe('client-123')
   })
 })
 
