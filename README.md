@@ -1,7 +1,8 @@
 # Undercover 🕵️
 
 Realtime social-deduction party game (Civilian / Undercover / Mr. White).
-Node + Socket.io + React. No database — rooms live in memory.
+Node + Socket.io + React. Rooms live in memory and are lost on restart.
+Accounts, matches and coin balances persist in SQLite.
 
 ## Dev
 
@@ -70,3 +71,35 @@ A room can also be up to half bad players now (6 players → up to 3), and the
 per-turn time limit is a host setting.
 
 Design spec: `docs/superpowers/specs/2026-08-14-turn-based-describe-v2c-design.md`
+
+## Accounts, history and coins (v3a)
+
+Players sign in with Google. Their profile, match history and coin balance
+live in a SQLite file (`DB_PATH`, default `data/undercover.db`) written with
+Node's built-in `node:sqlite` — there is no database server to run.
+
+```bash
+cp .env.example .env    # then fill in GOOGLE_CLIENT_ID / VITE_GOOGLE_CLIENT_ID
+npm run dev
+```
+
+Set up the Google client once:
+
+1. Google Cloud console → APIs & Services → Credentials → Create OAuth client ID → Web application.
+2. Add the exact origin the game is served from to *Authorized JavaScript origins*
+   (`http://localhost:5173` for dev, `https://undercover.cnmeo.site` for the tunnel).
+3. Put the client id in both `GOOGLE_CLIENT_ID` and `VITE_GOOGLE_CLIENT_ID`.
+
+With `AUTH_MODE=google` the server refuses to boot without a client id — there
+is no silent fallback to an open server. For offline work run
+`AUTH_MODE=dev npm run dev`, which mints throwaway accounts from a typed name.
+
+Coins are paid at the end of a match: 10 for finishing, 20 more on the winning
+side, and role bonuses on top (see `server/src/coins.ts`, which holds every
+number in one table). A match is only recorded when it started with at least
+four signed-in players and ran to game over.
+
+The database file is not backed up by anything. Deleting `data/` resets every
+account, match and balance.
+
+Design spec: `docs/superpowers/specs/2026-08-25-accounts-progression-design.md`
