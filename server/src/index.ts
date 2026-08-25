@@ -1,14 +1,19 @@
 import express from 'express'
 import { createServer } from 'node:http'
+import { randomUUID } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { Server, type Socket } from 'socket.io'
 import { Room } from './room'
+import type { MatchEndRecord } from './room'
 import { REACTION_EMOJI, THROW_ITEMS } from '../../shared/types'
 import { openDb } from './db'
 import { mountRoutes } from './routes'
-import { assertAuthConfig } from './auth'
+import { assertAuthConfig, authMode } from './auth'
+import { awardCoins } from './coins'
+import { buildMatchRecord, isRecordable } from './match'
+import { claimDailyBonus, createDevUser, recordMatch, resolveSession, type User } from './store'
 
-type Ctx = { playerId?: string; room?: Room }
+type Ctx = { playerId?: string; room?: Room; user?: User }
 type AckFn = (res: { ok: boolean; error?: string; [k: string]: unknown }) => void
 
 const ROOM_GC_MS = 5 * 60_000
@@ -73,6 +78,21 @@ export function createApp() {
   }, 60_000)
   gc.unref()
 
+  const onMatchEnd = (end: MatchEndRecord) => {
+    if (!isRecordable(end)) return
+    const ids = end.players.map((p) => p.userId!)
+    const dailyBonusFor = ids.filter((id) => claimDailyBonus(db, id, end.endedAt))
+    const awards = awardCoins({
+      winner: end.winner,
+      players: end.players.map((p) => ({ userId: p.userId!, role: p.role, survived: p.survived })),
+      rounds: end.history.map((r) => ({
+        votes: r.votes, eliminatedId: r.eliminatedId, revealedRole: r.revealedRole,
+      })),
+      dailyBonusFor,
+    })
+    recordMatch(db, buildMatchRecord(end, awards, randomUUID()))
+  }
+
   io.on('connection', (socket: Socket) => {
     const ctx: Ctx = {}
     let lastChat = 0
@@ -101,8 +121,31 @@ export function createApp() {
       trackEmpty(room)
     }
 
+    /**
+     * Resolves the seat identity. A signed-in socket always wears its account's
+     * name and avatar, so nobody can seat themselves under someone else's name.
+     * Only dev mode has a fallback: a socket with no session gets a throwaway
+     * account named from the payload, which is what the older tests rely on.
+     */
+    const seat = (payload: any): { userId: string; nickname: string; avatarIdx: number } | null => {
+      if (ctx.user) {
+        return { userId: ctx.user.id, nickname: ctx.user.displayName, avatarIdx: ctx.user.avatarIdx }
+      }
+      if (authMode() === 'google') return null
+      ctx.user = createDevUser(db, String(payload?.nickname ?? 'Player'))
+      // the payload name still reaches addPlayer, so its NAME_LENGTH / NAME_TAKEN
+      // checks keep behaving exactly as the existing tests expect
+      return {
+        userId: ctx.user.id,
+        nickname: String(payload?.nickname ?? ''),
+        avatarIdx: Number(payload?.avatarIdx),
+      }
+    }
+
     // --- resume from handshake
-    const auth = socket.handshake.auth as { playerId?: string; roomCode?: string }
+    const auth = socket.handshake.auth as { playerId?: string; roomCode?: string; session?: string }
+    if (typeof auth?.session === 'string') ctx.user = resolveSession(db, auth.session) ?? undefined
+    if (!ctx.user && authMode() === 'google') socket.emit('auth:required', {})
     if (typeof auth?.playerId === 'string' && typeof auth?.roomCode === 'string') {
       const room = rooms.get(auth.roomCode.toUpperCase())
       if (room?.players.has(auth.playerId)) {
@@ -136,8 +179,10 @@ export function createApp() {
     socket.on('room:create', (payload: any, ack?: AckFn) => {
       if (typeof ack !== 'function') return
       if (ctx.room) return ack({ ok: false, error: 'ALREADY_IN_ROOM' })
-      const room = new Room(genCode(), send)
-      const r = room.addPlayer(String(payload?.nickname ?? ''), Number(payload?.avatarIdx))
+      const who = seat(payload)
+      if (!who) return ack({ ok: false, error: 'NOT_AUTHED' })
+      const room = new Room(genCode(), send, onMatchEnd)
+      const r = room.addPlayer(who.nickname, who.avatarIdx, who.userId)
       if ('error' in r) return ack({ ok: false, error: r.error })
       rooms.set(room.code, room)
       bind(r.id, room)
@@ -150,7 +195,12 @@ export function createApp() {
       if (ctx.room) return ack({ ok: false, error: 'ALREADY_IN_ROOM' })
       const room = rooms.get(String(payload?.code ?? '').toUpperCase())
       if (!room) return ack({ ok: false, error: 'ROOM_NOT_FOUND' })
-      const r = room.addPlayer(String(payload?.nickname ?? ''), Number(payload?.avatarIdx))
+      const who = seat(payload)
+      if (!who) return ack({ ok: false, error: 'NOT_AUTHED' })
+      for (const p of room.players.values()) {
+        if (p.userId === who.userId && p.connected) return ack({ ok: false, error: 'ALREADY_IN_ROOM' })
+      }
+      const r = room.addPlayer(who.nickname, who.avatarIdx, who.userId)
       if ('error' in r) return ack({ ok: false, error: r.error })
       bind(r.id, room)
       room.broadcastState()
