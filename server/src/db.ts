@@ -1,10 +1,12 @@
 import type { DatabaseSync } from 'node:sqlite'
 import { mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
+import { createRequire } from 'node:module'
 
-// node:sqlite is loaded through require: Vite strips the `node:` prefix
-// and fails to resolve a static import under vitest.
-const sqlite = require('node:sqlite') as typeof import('node:sqlite')
+// node:sqlite is loaded through require: the bundled Vite strips the `node:`
+// prefix and fails to resolve a static import of it under vitest. createRequire
+// is what makes that work in this ESM package — a bare require does not exist here.
+const sqlite = createRequire(import.meta.url)('node:sqlite') as typeof import('node:sqlite')
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS users (
