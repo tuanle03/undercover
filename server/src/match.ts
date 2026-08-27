@@ -12,20 +12,18 @@ const won = (winner: Winner, role: Role): boolean =>
   : winner === 'undercover' ? role === 'undercover' || role === 'mrwhite'
   : role === 'mrwhite'
 
-export function buildMatchRecord(
-  end: MatchEndRecord,
-  awards: Record<string, number>,
-  id: string,
-): MatchRecord {
-  // Callers gate on isRecordable(); this turns a missed gate into a loud failure
-  // instead of a match record with null ids silently written to the database.
-  if (!isRecordable(end)) throw new Error('MATCH_NOT_RECORDABLE')
-
+/**
+ * Translates a match's round history from room-player ids into user ids —
+ * the space every persisted record (and the coin table) is keyed in.
+ * Exported on its own so callers that need round data BEFORE awards are known
+ * (awardCoins needs vote ids in user-id space) don't hand-roll this map again.
+ */
+export function buildMatchSummary(end: MatchEndRecord): MatchSummary {
   const uid = new Map(end.players.map((p) => [p.playerId, p.userId!]))
   /** vote targets are a player id or the literal 'skip' */
   const target = (t: string): string => uid.get(t) ?? t
 
-  const summary: MatchSummary = {
+  return {
     players: end.players.map((p) => ({
       userId: p.userId!, nickname: p.nickname, avatarIdx: p.avatarIdx,
       role: p.role, word: p.word, survived: p.survived,
@@ -46,6 +44,16 @@ export function buildMatchRecord(
         }
       : undefined,
   }
+}
+
+export function buildMatchRecord(
+  end: MatchEndRecord,
+  awards: Record<string, number>,
+  id: string,
+): MatchRecord {
+  // Callers gate on isRecordable(); this turns a missed gate into a loud failure
+  // instead of a match record with null ids silently written to the database.
+  if (!isRecordable(end)) throw new Error('MATCH_NOT_RECORDABLE')
 
   return {
     id,
@@ -55,7 +63,7 @@ export function buildMatchRecord(
     winner: end.winner,
     rounds: end.rounds,
     settings: end.settings,
-    summary,
+    summary: buildMatchSummary(end),
     players: end.players.map((p) => ({
       userId: p.userId!, nickname: p.nickname, avatarIdx: p.avatarIdx,
       role: p.role, word: p.word, survived: p.survived,

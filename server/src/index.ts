@@ -17,7 +17,7 @@ import { openDb } from './db'
 import { mountRoutes } from './routes'
 import { assertAuthConfig, authMode } from './auth'
 import { awardCoins } from './coins'
-import { buildMatchRecord, isRecordable } from './match'
+import { buildMatchRecord, buildMatchSummary, isRecordable } from './match'
 import { claimDailyBonus, createDevUser, recordMatch, resolveSession, type User } from './store'
 
 type Ctx = { playerId?: string; room?: Room; user?: User }
@@ -86,18 +86,29 @@ export function createApp() {
   gc.unref()
 
   const onMatchEnd = (end: MatchEndRecord) => {
-    if (!isRecordable(end)) return
-    const ids = end.players.map((p) => p.userId!)
-    const dailyBonusFor = ids.filter((id) => claimDailyBonus(db, id, end.endedAt))
-    const awards = awardCoins({
-      winner: end.winner,
-      players: end.players.map((p) => ({ userId: p.userId!, role: p.role, survived: p.survived })),
-      rounds: end.history.map((r) => ({
-        votes: r.votes, eliminatedId: r.eliminatedId, revealedRole: r.revealedRole,
-      })),
-      dailyBonusFor,
-    })
-    recordMatch(db, buildMatchRecord(end, awards, randomUUID()))
+    // This runs synchronously inside a phase timer (Room.gameOver). A SQLite
+    // error here (full disk, locked file, constraint) must not take the whole
+    // process — and every other room in it — down with it.
+    try {
+      if (!isRecordable(end)) return
+      // history[].votes carry room-player ids; awardCoins compares voterId
+      // against userId, so it needs the same user-id-space votes the summary
+      // is built from — reuse that mapping instead of hand-rolling it again.
+      const summary = buildMatchSummary(end)
+      const ids = end.players.map((p) => p.userId!)
+      const dailyBonusFor = ids.filter((id) => claimDailyBonus(db, id, end.endedAt))
+      const awards = awardCoins({
+        winner: end.winner,
+        players: end.players.map((p) => ({ userId: p.userId!, role: p.role, survived: p.survived })),
+        rounds: summary.rounds.map((r) => ({
+          votes: r.votes, eliminatedId: r.eliminatedId, revealedRole: r.revealedRole,
+        })),
+        dailyBonusFor,
+      })
+      recordMatch(db, buildMatchRecord(end, awards, randomUUID()))
+    } catch (err) {
+      console.error(`onMatchEnd failed for room ${end.code}:`, err)
+    }
   }
 
   io.on('connection', (socket: Socket) => {
@@ -131,7 +142,7 @@ export function createApp() {
     /**
      * Resolves the seat identity. A signed-in socket always wears its account's
      * name and avatar, so nobody can seat themselves under someone else's name.
-     * Only dev mode has a fallback: a socket with no session gets a throwaway
+     * Only guest mode has a fallback: a socket with no session gets a throwaway
      * account named from the payload, which is what the older tests rely on.
      */
     const seat = (payload: any): { userId: string; nickname: string; avatarIdx: number } | null => {
@@ -155,7 +166,17 @@ export function createApp() {
     if (!ctx.user && authMode() === 'google') socket.emit('auth:required', {})
     if (typeof auth?.playerId === 'string' && typeof auth?.roomCode === 'string') {
       const room = rooms.get(auth.roomCode.toUpperCase())
-      if (room?.players.has(auth.playerId)) {
+      const seat = room?.players.get(auth.playerId)
+      // Every player's id is public (broadcast in room:state), so resuming must
+      // also prove ownership of the seat. A connection carrying a session has to
+      // match the seat's own account — this is what stops one signed-in player
+      // from resuming into another's seat, in either mode. A connection with no
+      // session at all can only be trusted in guest mode: that is the same
+      // playerId-is-the-credential model every seat used before accounts
+      // existed, unchanged here — google mode has no such fallback, so an
+      // unauthenticated connection there is always refused.
+      const owns = !!seat && (ctx.user ? ctx.user.id === seat.userId : authMode() === 'guest')
+      if (room && seat && owns) {
         bind(auth.playerId, room)
         room.reconnect(auth.playerId)
         socket.emit('chat:history', room.chat.slice(-50))

@@ -1,11 +1,12 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { api, authToken, setAuthToken, type Me } from './api'
+import { clearSession, getSocket } from './socket'
 
 type Auth = {
   me: Me | null
   loading: boolean
   loginGoogle: (idToken: string) => Promise<void>
-  loginDev: (name: string) => Promise<void>
+  loginGuest: (name: string) => Promise<void>
   logout: () => void
   refresh: () => Promise<void>
 }
@@ -38,6 +39,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const finish = (r: { token: string; user: Me }) => {
     setAuthToken(r.token)
+    // The socket connected (if at all) before this token existed, so its
+    // handshake resolved no session. socket.io re-invokes the auth callback
+    // on every connection attempt, so forcing one here is what makes the
+    // in-flight socket — and any request it carries right after — carry the
+    // signed-in account instead of staying (or seating a ghost) unauthed.
+    const s = getSocket()
+    s.disconnect()
+    s.connect()
     setMe(r.user)
     setLoading(false)
   }
@@ -45,18 +54,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const loginGoogle = async (idToken: string) =>
     finish(await api('/auth/google', { method: 'POST', body: JSON.stringify({ idToken }) }))
 
-  const loginDev = async (displayName: string) =>
-    finish(await api('/auth/dev', { method: 'POST', body: JSON.stringify({ displayName }) }))
+  const loginGuest = async (displayName: string) =>
+    finish(await api('/auth/guest', { method: 'POST', body: JSON.stringify({ displayName }) }))
 
   const logout = () => {
     void api('/auth/logout', { method: 'POST' }).catch(() => {})
     setAuthToken(null)
+    clearSession() // drop any resumable seat too, so the next sign-in can't be bound into it
     setMe(null)
     location.reload() // drop the socket so it reconnects without a session
   }
 
   return (
-    <Ctx.Provider value={{ me, loading, loginGoogle, loginDev, logout, refresh }}>
+    <Ctx.Provider value={{ me, loading, loginGoogle, loginGuest, logout, refresh }}>
       {children}
     </Ctx.Provider>
   )

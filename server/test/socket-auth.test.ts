@@ -3,6 +3,7 @@ import { io as connect, type Socket } from 'socket.io-client'
 import type { AddressInfo } from 'node:net'
 import { createApp } from '../src/index'
 import { getUserMatches, getUserStats } from '../src/store'
+import { COIN_TABLE } from '../src/coins'
 import type { ClientRoomState } from '../../shared/types'
 
 const { http, db } = createApp()
@@ -110,10 +111,86 @@ describe('recording a finished match', () => {
     await until(() => getUserMatches(db, users[goodIdx].user.id).length === 1)
     const rows = getUserMatches(db, users[goodIdx].user.id)
     expect(rows[0].won).toBe(true)
-    expect(rows[0].coins).toBeGreaterThanOrEqual(30)
+    // Exact, not a loose lower bound: one round, one correct vote against the
+    // eliminated undercover, plus this account's first-ever daily bonus.
+    // A loose >=30 would pass even with the Important 3 bug (voterId/target
+    // never mapped into userId space, so the vote bonus silently paid 0).
+    const expectedCoins =
+      COIN_TABLE.finish + COIN_TABLE.win + COIN_TABLE.civilianCorrectVote + COIN_TABLE.daily
+    expect(rows[0].coins).toBe(expectedCoins)
     const stats = getUserStats(db, users[goodIdx].user.id)
     expect(stats.played).toBe(1)
     expect(stats.coins).toBe(rows[0].coins)
     for (const s of socks) s.close()
   }, 30_000)
+})
+
+describe('reconnect identity (Critical 1 / Critical 2 regressions)', () => {
+  it('binds to the signed-in account after a login that happens after the socket already connected, not a ghost', async () => {
+    // This is the ordering the real client produces: getSocket() connects at
+    // page load, long before anyone has signed in. socket.io re-invokes the
+    // auth callback on every connection attempt, so — exactly like auth.tsx's
+    // finish() — disconnecting and reconnecting after login is what carries
+    // the session into a fresh handshake instead of leaving this socket
+    // (and the seat it takes) permanently unauthenticated.
+    let session: string | undefined
+    const s = connect(base, { auth: (cb: (v: object) => void) => cb(session ? { session } : {}) })
+    await new Promise<void>((r) => s.once('connect', r))
+
+    const { token } = await login('Người Thật')
+    session = token
+    s.disconnect()
+    s.connect()
+    await new Promise<void>((r) => s.once('connect', r))
+
+    const state = new Promise<ClientRoomState>((r) => s.once('room:state', r))
+    const ack = await ask(s, 'room:create', { nickname: 'Tên Giả', avatarIdx: 0 })
+    expect(ack.ok).toBe(true)
+    // the account's real name, not the payload nickname a ghost account would use
+    expect((await state).players[0].nickname).toBe('Người Thật')
+    s.close()
+  })
+
+  it('refuses to resume into another player\'s seat using their public playerId', async () => {
+    const alice = await login('Alice Thật')
+    const bob = await login('Bob Thật')
+    const sa = await open(alice.token)
+    const created = await ask(sa, 'room:create', { nickname: 'x', avatarIdx: 0 })
+    const sb = await open(bob.token)
+    const joined = await ask(sb, 'room:join', { code: created.code, nickname: 'y', avatarIdx: 1 })
+    expect(joined.ok).toBe(true)
+
+    // playerId is public (broadcast in every room:state) — Alice's own session
+    // trying to resume into Bob's seat with it must be refused, not bound.
+    const hijack = connect(base, {
+      auth: { session: alice.token, playerId: joined.playerId, roomCode: created.code },
+    })
+    const closed = new Promise<{ reason?: string } | undefined>((r) => hijack.once('room:closed', r))
+    await new Promise<void>((r) => hijack.once('connect', r))
+    expect(await closed).toEqual({ reason: 'SESSION_EXPIRED' })
+    // never bound to a seat: any room action fails as not-joined, not as Bob
+    const ack = await ask(hijack, 'vote:cast', { target: 'skip' })
+    expect(ack).toEqual({ ok: false, error: 'NOT_JOINED' })
+    hijack.close()
+    sa.close()
+    sb.close()
+  })
+})
+
+describe('google mode requires a session (spec §8)', () => {
+  it('refuses room:create from a socket with no session, and asks it to sign in', async () => {
+    const savedMode = process.env.AUTH_MODE
+    process.env.AUTH_MODE = 'google'
+    try {
+      const s = connect(base, { auth: {} })
+      const authRequired = new Promise<void>((r) => s.once('auth:required', () => r()))
+      await new Promise<void>((r) => s.once('connect', r))
+      await authRequired
+      const ack = await ask(s, 'room:create', { nickname: 'Nobody', avatarIdx: 0 })
+      expect(ack).toEqual({ ok: false, error: 'NOT_AUTHED' })
+      s.close()
+    } finally {
+      process.env.AUTH_MODE = savedMode
+    }
+  })
 })
