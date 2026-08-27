@@ -63,7 +63,7 @@ export default function Profile({ onClose }: { onClose: () => void }) {
   }
 
   const nameOf = (id: string, s: Summary) =>
-    s.players.find((p) => p.userId === id)?.nickname ?? t('vote_skip')
+    s.players.find((p) => p.userId === id)?.nickname ?? t('skip_vote')
 
   return (
     <div className="screen profile">
