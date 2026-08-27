@@ -4,3 +4,4 @@ dist/
 *.profraw
 data/
 .env
+.superpowers/
