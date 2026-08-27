@@ -1,6 +1,8 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { ChatMessage, ClientRoomState, ThrowItem } from '../../shared/types'
 import { clearSession, emitAck, getSocket, saveSession } from './socket'
+import { setAuthToken } from './api'
+import { useAuth } from './auth'
 
 export type ThrowFx = { key: number; fromId: string; targetId: string; item: ThrowItem }
 
@@ -23,6 +25,7 @@ const Ctx = createContext<Game>(null!)
 export const useGame = () => useContext(Ctx)
 
 export function GameProvider({ children }: { children: ReactNode }) {
+  const { refresh } = useAuth()
   const [state, setState] = useState<ClientRoomState | null>(null)
   const [chat, setChat] = useState<ChatMessage[]>([])
   const [typing, setTyping] = useState<string[]>([])
@@ -87,9 +90,22 @@ export function GameProvider({ children }: { children: ReactNode }) {
       setChat([])
       setError(p?.reason ?? 'ROOM_CLOSED')
     })
+    // The server holds no session for this socket (never signed in, or the
+    // session died mid-connection). Drop the dead token so Router falls back
+    // to <Login/> instead of stranding the profile chip on stale/blank data.
+    s.on('auth:required', () => {
+      setAuthToken(null)
+      void refresh()
+    })
     return () => {
       s.removeAllListeners()
     }
+    // refresh's behaviour never depends on props/state that change across
+    // renders (it only reads authToken() and calls stable setters), so the
+    // mount-time closure is equivalent to the latest one — deliberately not
+    // a dependency, to avoid tearing down and re-subscribing every socket
+    // listener on every auth context change (e.g. right after login).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const send = <T,>(event: string, payload: unknown = {}) => {
