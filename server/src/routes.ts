@@ -1,6 +1,6 @@
 import type { Express, NextFunction, Request, Response } from 'express'
 import type { DatabaseSync } from 'node:sqlite'
-import { authMode, bearer, loginDev, loginWithGoogle } from './auth'
+import { authMode, bearer, loginGuest, loginWithGoogle } from './auth'
 import {
   deleteSession, getLeaderboard, getMatchSummary, getUserMatches, getUserStats,
   resolveSession, updateProfile, type User,
@@ -31,12 +31,14 @@ export function mountRoutes(app: Express, db: DatabaseSync): void {
     }
   })
 
-  app.post('/auth/dev', (req, res) => {
-    if (authMode() !== 'dev') return res.status(404).json({ error: 'NOT_FOUND' })
+  const guestLogin = (req: Request, res: Response) => {
+    if (authMode() !== 'guest') return res.status(404).json({ error: 'NOT_FOUND' })
     const name = String(req.body?.displayName ?? '').trim() || 'Player'
-    const { token, user } = loginDev(db, name.slice(0, 20))
+    const { token, user } = loginGuest(db, name.slice(0, 20))
     res.json({ token, user: publicUser(user) })
-  })
+  }
+  app.post('/auth/guest', guestLogin)
+  app.post('/auth/dev', guestLogin) // deprecated alias, kept so nothing that still calls it breaks
 
   app.post('/auth/logout', (req, res) => {
     deleteSession(db, bearer(req))

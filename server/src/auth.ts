@@ -2,9 +2,13 @@ import { OAuth2Client } from 'google-auth-library'
 import type { DatabaseSync } from 'node:sqlite'
 import { createSession, createDevUser, upsertGoogleUser, type User } from './store'
 
-export type AuthMode = 'google' | 'dev'
+export type AuthMode = 'google' | 'guest'
 
-export const authMode = (): AuthMode => (process.env.AUTH_MODE === 'dev' ? 'dev' : 'google')
+// 'dev' is the old name for guest mode, kept working so nothing that already
+// sets AUTH_MODE=dev breaks. Anything else (including unset) is google — an
+// open server is an explicit choice, never what you get from a missing var.
+export const authMode = (): AuthMode =>
+  process.env.AUTH_MODE === 'guest' || process.env.AUTH_MODE === 'dev' ? 'guest' : 'google'
 
 /** Boot guard: a production-mode server with no client id must not start. */
 export function assertAuthConfig(): void {
@@ -12,7 +16,7 @@ export function assertAuthConfig(): void {
     throw new Error(
       'GOOGLE_CLIENT_ID is required when AUTH_MODE=google. ' +
         'Create an OAuth client at https://console.cloud.google.com/apis/credentials, ' +
-        'authorize this origin, then set GOOGLE_CLIENT_ID — or run with AUTH_MODE=dev locally.',
+        'authorize this origin, then set GOOGLE_CLIENT_ID — or run with AUTH_MODE=guest locally.',
     )
   }
 }
@@ -46,10 +50,13 @@ export async function loginWithGoogle(
   return { token: createSession(db, user.id), user }
 }
 
-export function loginDev(db: DatabaseSync, displayName: string): { token: string; user: User } {
+export function loginGuest(db: DatabaseSync, displayName: string): { token: string; user: User } {
   const user = createDevUser(db, displayName)
   return { token: createSession(db, user.id), user }
 }
+
+/** @deprecated kept only so the pre-existing auth.test.ts import keeps working; use loginGuest. */
+export const loginDev = loginGuest
 
 export function bearer(req: { headers: Record<string, unknown> }): string {
   const h = req.headers['authorization']

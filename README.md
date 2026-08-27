@@ -74,25 +74,34 @@ Design spec: `docs/superpowers/specs/2026-08-14-turn-based-describe-v2c-design.m
 
 ## Accounts, history and coins (v3a)
 
-Players sign in with Google. Their profile, match history and coin balance
-live in a SQLite file (`DB_PATH`, default `./data/undercover.db`) written with
-Node's built-in `node:sqlite` — there is no database server to run.
+Players have accounts. Their profile, match history and coin balance live in
+a SQLite file (`DB_PATH`, default `./data/undercover.db`) written with Node's
+built-in `node:sqlite` — there is no database server to run. There are two
+ways to authenticate those accounts:
+
+- **`AUTH_MODE=guest`** — no setup. The name typed at the login screen mints
+  an account tied to that one browser on that one device: no Google Cloud
+  project, no OAuth client, so any friend can join with nothing but the URL.
+  The tradeoff is durability — the account lives in that browser's storage
+  only. Clearing site data, or opening the game in a different browser or
+  device, loses its history and coins for good; there is no way to sign back
+  into it. `dev` still works as a deprecated alias for this mode.
+- **`AUTH_MODE=google`** — cross-device. Sign in with a real Google account,
+  so the same profile, history and coins follow across browsers and devices.
+  Needs an OAuth client (below), and the server refuses to boot without one —
+  there is no silent fallback to an open server.
 
 ```bash
-cp .env.example .env    # then fill in GOOGLE_CLIENT_ID / VITE_GOOGLE_CLIENT_ID
+cp .env.example .env    # AUTH_MODE=guest works immediately, no further setup
 npm run dev
 ```
 
-Set up the Google client once:
+To switch to `AUTH_MODE=google`, set up a Google client once:
 
 1. Google Cloud console → APIs & Services → Credentials → Create OAuth client ID → Web application.
 2. Add the exact origin the game is served from to *Authorized JavaScript origins*
    (`http://localhost:5173` for dev, `https://undercover.cnmeo.site` for the tunnel).
 3. Put the client id in both `GOOGLE_CLIENT_ID` and `VITE_GOOGLE_CLIENT_ID`.
-
-With `AUTH_MODE=google` the server refuses to boot without a client id — there
-is no silent fallback to an open server. For offline work run
-`AUTH_MODE=dev npm run dev`, which mints throwaway accounts from a typed name.
 
 Coins are paid at the end of a match: 10 for finishing, 20 more on the winning
 side, and role bonuses on top (see `server/src/coins.ts`, which holds every

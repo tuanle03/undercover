@@ -11,11 +11,11 @@ declare global {
 }
 
 export default function Login() {
-  const { loginGoogle, loginDev } = useAuth()
+  const { loginGoogle, loginGuest } = useAuth()
   const { t, lang, setLang } = useT()
   const btn = useRef<HTMLDivElement>(null)
   const [error, setError] = useState<string | null>(null)
-  const [devName, setDevName] = useState('')
+  const [guestName, setGuestName] = useState('')
 
   useEffect(() => {
     if (!CLIENT_ID || !btn.current) return
@@ -50,19 +50,19 @@ export default function Login() {
           <div ref={btn} />
         ) : (
           <>
-            <p className="muted">{t('login_dev_hint')}</p>
+            <p className="muted">{t('login_guest_hint')}</p>
             <input
               placeholder={t('your_name')}
               maxLength={20}
-              value={devName}
-              onChange={(e) => setDevName(e.target.value)}
+              value={guestName}
+              onChange={(e) => setGuestName(e.target.value)}
             />
             <button
               className="btn btn-primary"
-              disabled={devName.trim().length < 2}
-              onClick={() => loginDev(devName.trim()).catch(() => setError(t('login_failed')))}
+              disabled={guestName.trim().length < 2}
+              onClick={() => loginGuest(guestName.trim()).catch(() => setError(t('login_failed')))}
             >
-              {t('login_dev')}
+              {t('login_guest')}
             </button>
           </>
         )}

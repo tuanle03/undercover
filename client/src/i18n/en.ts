@@ -12,8 +12,8 @@ export const en: Record<MsgKey, string> = {
 
   login_pitch: 'Sign in to keep your profile, match history and coins',
   login_failed: 'Sign-in failed, try again',
-  login_dev: 'Play offline',
-  login_dev_hint: 'Google is not configured — using a temporary account',
+  login_guest: 'Play now',
+  login_guest_hint: 'Your account lives on this device. Clearing browser data loses it.',
   logout: 'Sign out',
 
   edit_profile: 'Edit profile',
@@ -262,6 +262,7 @@ export const en: Record<MsgKey, string> = {
   err_ALREADY_IN_ROOM: 'Already in another room',
   err_ROOM_NOT_FOUND: 'Room not found',
   err_SESSION_EXPIRED: 'Your session expired',
+  err_NOT_AUTHED: 'Your session expired, please sign in again',
   err_ROOM_CLOSED: 'The room was closed',
   err_CONN_LOST: 'Connection lost — try again',
   err_ENTER_NAME: 'Enter a name first!',

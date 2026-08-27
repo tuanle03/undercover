@@ -12,8 +12,8 @@ export const vi = {
   // ---- auth / login
   login_pitch: 'Đăng nhập để giữ hồ sơ, lịch sử trận và xu của bạn',
   login_failed: 'Đăng nhập thất bại, thử lại',
-  login_dev: 'Chơi thử',
-  login_dev_hint: 'Chưa cấu hình Google — dùng tài khoản tạm',
+  login_guest: 'Chơi ngay',
+  login_guest_hint: 'Tài khoản gắn với thiết bị này. Xoá dữ liệu trình duyệt là mất.',
   logout: 'Đăng xuất',
 
   // ---- profile / history / leaderboard
@@ -280,6 +280,7 @@ export const vi = {
   err_ALREADY_IN_ROOM: 'Đang ở trong phòng khác',
   err_ROOM_NOT_FOUND: 'Phòng không tồn tại',
   err_SESSION_EXPIRED: 'Phiên chơi đã hết hạn',
+  err_NOT_AUTHED: 'Phiên đăng nhập đã hết hạn, hãy đăng nhập lại',
   err_ROOM_CLOSED: 'Phòng đã đóng',
   err_CONN_LOST: 'Mất kết nối — thử lại',
   err_ENTER_NAME: 'Nhập tên đã!',
