@@ -23,7 +23,7 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers())
 
 describe('player scores', () => {
-  it('awards the winning side, keeps scores through play again, and resets on a fresh start', () => {
+  it('awards the winning side and keeps accumulating across play again matches', () => {
     room.start(ids[0])
     const byId = new Map([...room.players.values()].map((p) => [p.id, p]))
     const winner = 'undercover'
@@ -46,6 +46,26 @@ describe('player scores', () => {
 
     for (const id of ids) room.setReady(id, true)
     room.start(ids[0])
-    expect([...room.players.values()].every((p) => p.score === 0)).toBe(true)
+    // scores from the previous match carry into the next one — the scoreboard is per-room, not per-match
+    for (const player of room.players.values()) {
+      expect(player.score).toBe(byId.get(player.id)?.score)
+    }
+
+    const before = new Map([...room.players.values()].map((p) => [p.id, p.score]))
+    ;(room as any).gameOver('undercover')
+    for (const player of room.players.values()) {
+      const wonAgain = player.role === 'undercover' || player.role === 'mrwhite'
+      expect(player.score).toBe(before.get(player.id)! + (wonAgain ? 1 : 0))
+    }
+  })
+
+  it('lets the host start without toggling ready themselves', () => {
+    const guests = ids.slice(1)
+    for (const id of guests) room.setReady(id, false)
+    room.setReady(ids[0], false)
+    expect(room.start(ids[0])).toBe('NOT_ALL_READY')
+
+    for (const id of guests) room.setReady(id, true)
+    expect(room.start(ids[0])).toBeNull()
   })
 })

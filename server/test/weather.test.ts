@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest'
 import { Room } from '../src/room'
 import { clampSettings } from '../src/rules'
-import { DEFAULT_SETTINGS, WEATHER_THEMES } from '../../shared/types'
+import { DEFAULT_SETTINGS, PLACES, WEATHER_THEMES } from '../../shared/types'
 
 let room: Room
 let ids: string[]
@@ -49,16 +49,37 @@ describe('weather lock at start', () => {
     expect(WEATHER_THEMES).toContain(room.weather)
   })
 
-  it('is undefined in lobby snapshots and re-rolls each game', () => {
-    expect(room.snapshotFor(ids[0]).weather).toBeUndefined()
+  // the lobby IS the preview: whatever it shows is what the game runs in
+  it('exposes a concrete world in lobby snapshots, and start does not change it', () => {
+    const lobby = room.snapshotFor(ids[0])
+    expect(WEATHER_THEMES).toContain(lobby.weather)
+    expect(PLACES).toContain(lobby.place)
     room.start(ids[0])
-    // finish the game via forfeits to reach game_over quickly
+    expect(room.snapshotFor(ids[0]).weather).toBe(lobby.weather)
+    expect(room.snapshotFor(ids[0]).place).toBe(lobby.place)
+  })
+
+  it('previews the host choice immediately, without starting', () => {
+    room.updateSettings(ids[0], { weather: 'snow', place: 'beach' })
+    expect(room.phase).toBe('lobby')
+    expect(room.snapshotFor(ids[1]).weather).toBe('snow')
+    expect(room.snapshotFor(ids[1]).place).toBe('beach')
+  })
+
+  it('does not re-roll a random world when an unrelated setting moves', () => {
+    const before = room.snapshotFor(ids[0]).weather
+    room.updateSettings(ids[0], { votingSecs: 45 })
+    expect(room.snapshotFor(ids[0]).weather).toBe(before)
+  })
+
+  it('re-rolls random on a replay', () => {
+    room.updateSettings(ids[0], { weather: 'random' })
+    room.start(ids[0])
     const alive = [...room.players.values()].filter((p) => p.alive)
     for (const p of alive.slice(0, alive.length - 2)) room.forfeit(p.id)
-    // whatever the outcome, force back to lobby if possible
-    if (room.phase === 'game_over') {
-      room.playAgain(ids[0])
-      expect(room.snapshotFor(ids[0]).weather).toBeUndefined()
-    }
+    if (room.phase !== 'game_over') return
+    room.playAgain(ids[0])
+    // still a real theme, still visible in the lobby — the roll itself may repeat
+    expect(WEATHER_THEMES).toContain(room.snapshotFor(ids[0]).weather)
   })
 })

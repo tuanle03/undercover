@@ -1,10 +1,11 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import type { ChatMessage, ClientRoomState, ThrowItem } from '../../shared/types'
+import type { ChatMessage, ClientRoomState, Expression, ThrowItem } from '../../shared/types'
 import { clearSession, emitAck, getSocket, saveSession } from './socket'
 import { setAuthToken } from './api'
 import { useAuth } from './auth'
 
 export type ThrowFx = { key: number; fromId: string; targetId: string; item: ThrowItem }
+export type ExpressFx = { id: number; playerId: string; key: Expression }
 
 type Game = {
   state: ClientRoomState | null
@@ -18,6 +19,7 @@ type Game = {
   send: <T = object>(event: string, payload?: unknown) => Promise<T>
   leave: () => void
   throws: ThrowFx[]
+  expressions: ExpressFx[]
   throwItem: (targetId: string, item: ThrowItem) => Promise<boolean>
 }
 
@@ -32,6 +34,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const [connected, setConnected] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [throws, setThrows] = useState<ThrowFx[]>([])
+  const [expressions, setExpressions] = useState<ExpressFx[]>([])
   const throwKey = useRef(0)
   const typingTimers = useRef(new Map<string, number>())
   /* after leave(), stray room:state events must not re-save the old session */
@@ -83,6 +86,11 @@ export function GameProvider({ children }: { children: ReactNode }) {
       const key = ++throwKey.current
       setThrows((t) => [...t, { key, ...e }])
       window.setTimeout(() => setThrows((t) => t.filter((x) => x.key !== key)), 1200)
+    })
+    s.on('express:event', (e: { playerId: string; key: Expression }) => {
+      const id = ++throwKey.current
+      setExpressions((x) => [...x, { id, ...e }])
+      window.setTimeout(() => setExpressions((x) => x.filter((v) => v.id !== id)), 1200)
     })
     s.on('room:closed', (p: { reason?: string } | undefined) => {
       clearSession()
@@ -156,6 +164,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
         send,
         leave,
         throws,
+    expressions,
         throwItem,
       }}
     >

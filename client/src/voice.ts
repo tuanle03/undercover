@@ -189,8 +189,14 @@ export class VoiceMesh {
 
   // ---- microphone ----
 
-  async enableMic(): Promise<void> {
-    if (this.micOn || this.micPending) return
+  /**
+   * Acquire the mic and attach it to every peer — once. Push-to-talk then only flips
+   * `track.enabled`, so a keypress transmits instantly instead of paying for
+   * getUserMedia + addTrack + a full ICE renegotiation on every press.
+   * The track is attached muted; nothing goes out until setTransmit(true).
+   */
+  async armMic(): Promise<void> {
+    if (this.stream || this.micPending) return
     this.micPending = true
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
@@ -200,18 +206,29 @@ export class VoiceMesh {
         for (const t of stream.getTracks()) t.stop()
         return
       }
+      for (const t of stream.getTracks()) t.enabled = this.micOn
       this.stream = stream
-      this.micOn = true
-      this.attachSelfAnalyser(this.stream)
+      this.attachSelfAnalyser(stream)
       for (const [, peer] of this.peers) {
-        for (const t of this.stream.getTracks()) peer.pc.addTrack(t, this.stream)
+        for (const t of stream.getTracks()) peer.pc.addTrack(t, stream)
       }
     } finally {
       this.micPending = false
     }
   }
 
-  disableMic(): void {
+  /** Gate transmission on an already-armed mic. No renegotiation, no device churn. */
+  setTransmit(on: boolean): void {
+    this.micOn = on && !!this.stream
+    for (const t of this.stream?.getTracks() ?? []) t.enabled = this.micOn
+    if (!this.micOn && this.selfSpeaking) {
+      this.selfSpeaking = false
+      this.events.onSpeaking(this.selfId, false)
+    }
+  }
+
+  /** Hand the device back to the OS (hard mute / eliminated / teardown). */
+  releaseMic(): void {
     if (!this.stream) {
       this.micOn = false
       return
@@ -238,6 +255,7 @@ export class VoiceMesh {
 
   private audioCtx(): AudioContext {
     this.ctx ??= new AudioContext()
+    if (this.ctx.state === 'suspended') void this.ctx.resume().catch(() => {})
     return this.ctx
   }
 
@@ -274,6 +292,12 @@ export class VoiceMesh {
 
   private measure = (): void => {
     const now = Date.now()
+    // Autoplay policy suspends the context and rejects audio.play() until a gesture
+    // lands; without this retry the analysers read silence and nobody is ever heard.
+    if (this.ctx?.state === 'suspended') void this.ctx.resume().catch(() => {})
+    for (const [, peer] of this.peers) {
+      if (peer.audio.paused && peer.audio.srcObject) void peer.audio.play().catch(() => {})
+    }
     if (this.selfAnalyser) {
       const loud = this.rms(this.selfAnalyser) > SPEAK_ON
       if (loud) this.selfQuietSince = 0
@@ -301,7 +325,7 @@ export class VoiceMesh {
     this.destroyed = true
     clearInterval(this.poll)
     this.socket.off('voice:signal', this.onSignal)
-    this.disableMic()
+    this.releaseMic()
     for (const id of [...this.peers.keys()]) this.close(id)
     void this.ctx?.close().catch(() => {})
     this.ctx = null

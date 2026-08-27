@@ -152,3 +152,64 @@ describe('play again', () => {
     expect(all.every((p) => p.alive && !p.ready && p.role === undefined && p.word === undefined)).toBe(true)
   })
 })
+
+describe('deadlocked table', () => {
+  it('hands a tied vote to the impostors once they match the civilians', () => {
+    room = new Room('TIE0', () => {})
+    ids = []
+    for (let i = 0; i < 4; i++) {
+      const r = room.addPlayer(`P${i}`, i)
+      if ('error' in r) throw new Error(r.error)
+      ids.push(r.id)
+      room.setReady(r.id, true)
+    }
+    room.updateSettings(ids[0], { undercovers: 2, mrWhites: 0 })
+    room.start(ids[0])
+    vi.advanceTimersByTime(room.settings.revealSecs * 1000)
+    walkDescribing()
+
+    const civs = byRole('civilian')
+    const unds = byRole('undercover')
+    expect(civs).toHaveLength(2)
+    expect(unds).toHaveLength(2)
+
+    room.forceVoting(ids[0])
+    room.castVote(civs[0].id, unds[0].id)
+    room.castVote(civs[1].id, unds[0].id)
+    room.castVote(unds[0].id, civs[0].id)
+    room.castVote(unds[1].id, civs[0].id)
+    expect(room.lastResult?.eliminatedId).toBeNull() // 2–2, nobody goes home
+    vi.advanceTimersByTime(room.settings.resultSecs * 1000)
+
+    expect(room.phase).toBe('game_over')
+    expect(room.winner).toBe('undercover')
+  })
+
+  it('gives the deadlock to the civilians when the ballots found the impostors', () => {
+    room = new Room('TIE1', () => {})
+    ids = []
+    for (let i = 0; i < 6; i++) {
+      const r = room.addPlayer(`P${i}`, i)
+      if ('error' in r) throw new Error(r.error)
+      ids.push(r.id)
+      room.setReady(r.id, true)
+    }
+    room.updateSettings(ids[0], { undercovers: 3, mrWhites: 0 })
+    room.start(ids[0])
+    vi.advanceTimersByTime(room.settings.revealSecs * 1000)
+    walkDescribing()
+
+    const [c1, c2, c3] = byRole('civilian')
+    const [b1, b2, b3] = byRole('undercover')
+    room.forceVoting(ids[0])
+    for (const [voter, target] of [[c1, b1], [c2, b1], [c3, b2], [b1, b2], [b2, c1], [b3, c1]] as const) {
+      const err = room.castVote(voter.id, target.id)
+      if (err) throw new Error(err)
+    }
+    expect(room.lastResult?.eliminatedId).toBeNull() // b1, b2, c1 all tied at 2
+    vi.advanceTimersByTime(room.settings.resultSecs * 1000)
+
+    expect(room.phase).toBe('game_over')
+    expect(room.winner).toBe('civilian') // 4 ballots at impostors, 2 at civilians
+  })
+})

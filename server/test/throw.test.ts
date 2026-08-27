@@ -29,7 +29,7 @@ const emit = <T>(s: Socket, event: string, payload: object): Promise<T & { ok: b
   )
 
 describe('throw:item', () => {
-  it('rejects in lobby, broadcasts in game, cooldown blocks spam, self-throw rejected', async () => {
+  it('works in the lobby, broadcasts in game, cooldown blocks spam, self-throw rejected', async () => {
     const host = client()
     const created = await emit<{ code: string; playerId: string }>(host, 'room:create', {
       nickname: 'Host',
@@ -41,9 +41,13 @@ describe('throw:item', () => {
       joins.push(await emit<{ playerId: string }>(s, 'room:join', { code: created.code, nickname: `P${i}`, avatarIdx: i }))
     }
 
-    // lobby: rejected
-    const lobbyTry = await emit(host, 'throw:item', { targetId: joins[0].playerId, item: 'rock' })
-    expect(lobbyTry.ok).toBe(false)
+    // the lobby is a living room: comedy is allowed there too. Fired from a
+    // spare socket so it cannot eat the host's cooldown for the in-game case.
+    const lobbyThrow = await emit(others[2], 'throw:item', { targetId: joins[0].playerId, item: 'egg' })
+    expect(lobbyThrow.ok).toBe(true)
+    // ...but the item whitelist still holds there
+    const lobbyJunk = await emit(others[1], 'throw:item', { targetId: joins[0].playerId, item: 'rock' })
+    expect(lobbyJunk.ok).toBe(false)
 
     for (const s of [host, ...others]) await emit(s, 'lobby:ready', { ready: true })
     await emit(host, 'lobby:updateSettings', { mrWhites: 0, revealSecs: 3 })

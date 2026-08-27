@@ -79,12 +79,6 @@ h1 { font-size: 28px; }
   color: #fff;
   box-shadow: 0 6px 18px rgba(255, 77, 94, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
-.avatar {
-  width: 44px; height: 44px; border-radius: 50%;
-  display: grid; place-items: center; font-size: 24px;
-  background: var(--s3);
-  cursor: pointer;
-}
 .screen input, .screen textarea {
   width: 100%;
   border: 1.5px solid var(--line);

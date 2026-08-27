@@ -17,6 +17,7 @@ export default defineConfig({
   plugins: [react()],
   server: {
     fs: { allow: ['..'] },
+    // served through the cnmeo cloudflare tunnel in dev
     allowedHosts: ['undercover.cnmeo.site'],
     // dev proxy target; set PORT (or SERVER_PORT) in .env when another app holds 3001
     proxy: {

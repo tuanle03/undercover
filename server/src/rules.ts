@@ -16,6 +16,7 @@ export function clampSettings(patch: Partial<RoomSettings>, base: RoomSettings):
     const [min, max] = SETTINGS_LIMITS[key]
     out[key] = Math.min(max, Math.max(min, Math.round(v)))
   }
+  if (typeof patch.whiteNeverFirst === 'boolean') out.whiteNeverFirst = patch.whiteNeverFirst
   if (patch.wordPack !== undefined && (WORD_PACKS as readonly string[]).includes(patch.wordPack as string)) {
     out.wordPack = patch.wordPack as RoomSettings['wordPack']
   }
@@ -95,12 +96,42 @@ export function tallyVotes(votes: VoteRecord[]): {
   return { eliminatedId: leaders[0], counts }
 }
 
-export function checkWin(players: { alive: boolean; role?: Role }[]): 'civilian' | 'undercover' | null {
+/** The only two numbers the win rules care about. */
+export function aliveSides(players: { alive: boolean; role?: Role }[]): { bad: number; good: number } {
   const alive = players.filter((p) => p.alive)
-  const aliveBad = alive.filter((p) => p.role === 'undercover' || p.role === 'mrwhite').length
-  if (aliveBad === 0) return 'civilian'
-  if (alive.length <= 2) return 'undercover'
+  const bad = alive.filter((p) => p.role === 'undercover' || p.role === 'mrwhite').length
+  return { bad, good: alive.length - bad }
+}
+
+export function checkWin(players: { alive: boolean; role?: Role }[]): 'civilian' | 'undercover' | null {
+  const { bad, good } = aliveSides(players)
+  if (bad === 0) return 'civilian'
+  if (bad > good) return 'undercover'
   return null
+}
+
+/**
+ * A vote that sent nobody home, at a table the impostors already match in
+ * number: the round can only repeat, so the ballots themselves decide it.
+ * Every non-skip vote counts for the faction it was aimed at — if the table
+ * pointed at its own as hard as at the impostors, the impostors take it.
+ * Returns null when the table still has the numbers to play another round.
+ */
+export function deadlockWinner(
+  players: { id: string; alive: boolean; role?: Role }[],
+  votes: VoteRecord[],
+): 'civilian' | 'undercover' | null {
+  const { bad, good } = aliveSides(players)
+  if (bad === 0 || bad < good) return null
+  const badIds = new Set(players.filter((p) => p.role === 'undercover' || p.role === 'mrwhite').map((p) => p.id))
+  let vsBad = 0
+  let vsCiv = 0
+  for (const v of votes) {
+    if (v.target === 'skip') continue
+    if (badIds.has(v.target)) vsBad++
+    else vsCiv++
+  }
+  return vsCiv >= vsBad ? 'undercover' : 'civilian'
 }
 
 export function normalizeGuess(s: string): string {

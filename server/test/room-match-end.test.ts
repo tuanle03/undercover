@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { Room, type MatchEndRecord } from '../src/room'
 import { DEFAULT_SETTINGS } from '../../shared/types'
+import { isRecordable } from '../src/match'
 
 /** Drives a room to game over by having civilians vote the undercover out. */
 function playToEnd(onEnd: (r: MatchEndRecord) => void) {
@@ -91,6 +92,76 @@ describe('match end hook', () => {
     expect(last.votes).toEqual([])
     expect(last.eliminatedId).toBeNull()
     expect(last.clues.length).toBeGreaterThan(0)
+  })
+
+  /* merge guard: the living-world start rule (host need not ready up) must not
+     cost the match record its anti-farm seat count. */
+  it('records a match the host started without readying up', () => {
+    const seen: MatchEndRecord[] = []
+    vi.useFakeTimers()
+    const room = new Room('MNOP', () => {}, (r) => seen.push(r))
+    const ids = ['A', 'B', 'C', 'D'].map((n, i) => {
+      const r = room.addPlayer(n, i, `user-${n}`)
+      if ('error' in r) throw new Error(r.error)
+      return r.id
+    })
+    room.updateSettings(ids[0], { undercovers: 1, mrWhites: 0 })
+    for (const id of ids.slice(1)) room.setReady(id, true) // host stays un-ready
+    expect(room.players.get(ids[0])!.ready).toBe(false)
+    expect(room.start(ids[0])).toBeNull()
+    expect(room.startedSeats).toBe(4)
+    vi.runOnlyPendingTimers()
+    while (room.phase === 'describing') {
+      room.submitDescription(room.turnOrder[room.turnIndex], 'clue')
+    }
+    vi.runOnlyPendingTimers()
+    const bad = ids.find((id) => room.players.get(id)!.role === 'undercover')!
+    for (const id of ids) room.castVote(id, bad)
+    vi.runOnlyPendingTimers()
+    vi.runOnlyPendingTimers()
+    vi.useRealTimers()
+
+    expect(seen).toHaveLength(1)
+    expect(seen[0].startedSeats).toBe(4)
+    expect(isRecordable(seen[0])).toBe(true)
+  })
+
+  /* merge guard: a match decided by deadlockWinner never passes through an
+     elimination, so the deciding ballot has to reach the record anyway. */
+  it('records the deciding ballot when a deadlock ends the match', () => {
+    const seen: MatchEndRecord[] = []
+    vi.useFakeTimers()
+    const room = new Room('QRST', () => {}, (r) => seen.push(r))
+    const ids = ['A', 'B', 'C', 'D'].map((n, i) => {
+      const r = room.addPlayer(n, i, `user-${n}`)
+      if ('error' in r) throw new Error(r.error)
+      return r.id
+    })
+    room.updateSettings(ids[0], { undercovers: 2, mrWhites: 0 })
+    for (const id of ids) room.setReady(id, true)
+    expect(room.start(ids[0])).toBeNull()
+    vi.runOnlyPendingTimers()
+    while (room.phase === 'describing') {
+      room.submitDescription(room.turnOrder[room.turnIndex], 'clue')
+    }
+    vi.runOnlyPendingTimers() // discussion -> voting
+    const civs = ids.filter((id) => room.players.get(id)!.role === 'civilian')
+    const bads = ids.filter((id) => room.players.get(id)!.role !== 'civilian')
+    room.castVote(civs[0], bads[0])
+    room.castVote(civs[1], bads[0])
+    room.castVote(bads[0], civs[0])
+    room.castVote(bads[1], civs[0])
+    vi.runOnlyPendingTimers() // result -> deadlock game over
+    vi.useRealTimers()
+
+    expect(room.winner).toBe('undercover')
+    expect(seen).toHaveLength(1)
+    const rec = seen[0]
+    expect(rec.winner).toBe('undercover')
+    const last = rec.history.find((r) => r.round === rec.rounds)!
+    expect(last.eliminatedId).toBeNull()
+    expect(last.votes).toHaveLength(4) // the ballot that decided it is in the record
+    expect(isRecordable(rec)).toBe(true)
   })
 
   it('does not duplicate a round that the vote already recorded', () => {

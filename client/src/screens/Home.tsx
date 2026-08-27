@@ -15,7 +15,6 @@ export default function Home() {
   const [code, setCode] = useState(codeFromUrl)
   const [joining, setJoining] = useState(!!codeFromUrl())
   const [busy, setBusy] = useState(false)
-
   if (showProfile) return <Profile onClose={() => setShowProfile(false)} />
 
   const go = async (action: () => Promise<unknown>) => {

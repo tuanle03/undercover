@@ -6,6 +6,7 @@ import type {
 import { AVATAR_COUNT, DEFAULT_SETTINGS, MAX_PLAYERS, PLACES, WEATHER_THEMES } from '../../shared/types'
 import {
   clampSettings, assignRoles, validateStart, tallyVotes, checkWin, normalizeGuess, shuffleOrder,
+  deadlockWinner,
 } from './rules'
 import { pickPair } from './words'
 
@@ -31,6 +32,8 @@ export type ServerPlayer = {
 export const LOBBY_GRACE_MS = 30_000
 export const GAME_GRACE_MS = 120_000
 export const CHAT_CAP = 200
+/** Nobody gets less than this to finish a ballot, however fast the room votes. */
+export const VOTE_CLOCK_FLOOR = 5
 
 export type RoundRecord = {
   round: number
@@ -74,6 +77,8 @@ export class Room {
   turnOrder: string[] = []
   turnIndex = 0
   descriptions: Record<string, string> = {}
+  /** who has asked to open the vote this discussion — majority triggers it */
+  voteCalls = new Set<string>()
   clueLog: ClueEntry[] = []
   threads = new Map<string, string>() // suspicion: from -> to, round-scoped
   rerollsLeft = 0
@@ -92,7 +97,23 @@ export class Room {
     public code: string,
     protected send: SendFn,
     protected onMatchEnd?: MatchEndFn,
-  ) {}
+  ) {
+    this.resolveWorld()
+  }
+
+  /** Roll the settings into a concrete world. The lobby is a live preview of the
+      real thing, so this runs the moment the host changes a dial — never again at
+      kickoff, or the preview would be a lie. 'random' re-rolls per room / replay. */
+  private resolveWorld() {
+    this.weather =
+      this.settings.weather === 'random'
+        ? WEATHER_THEMES[Math.floor(Math.random() * WEATHER_THEMES.length)]
+        : this.settings.weather
+    this.place =
+      this.settings.place === 'random'
+        ? PLACES[Math.floor(Math.random() * PLACES.length)]
+        : this.settings.place
+  }
 
   // ---------- lobby ----------
 
@@ -189,6 +210,9 @@ export class Room {
     if (!p?.isHost) return 'ONLY_HOST'
     if (this.phase !== 'lobby') return 'LOBBY_ONLY'
     this.settings = clampSettings(patch, this.settings)
+    /* only the world dials re-roll: nudging a timer must not move the lobby to
+       a different beach. Re-tapping 🎲 Random does re-roll, which is the point. */
+    if ('place' in patch || 'weather' in patch) this.resolveWorld()
     this.broadcastState()
     return null
   }
@@ -205,8 +229,9 @@ export class Room {
       round: this.round,
       settings: this.settings,
       phaseEndsAt: this.phaseEndsAt,
-      weather: this.phase === 'lobby' ? undefined : this.weather,
-      place: this.phase === 'lobby' ? undefined : this.place,
+      /* the lobby shows the same world the game will run in — it IS the preview */
+      weather: this.weather,
+      place: this.place,
       turnOrder: this.phase === 'describing' ? this.turnOrder : undefined,
       turnIndex: this.phase === 'describing' ? this.turnIndex : undefined,
       descriptions:
@@ -217,6 +242,7 @@ export class Room {
         this.phase === 'describing' || this.phase === 'discussion'
           ? Object.fromEntries(this.threads)
           : undefined,
+      voteCalls: this.phase === 'discussion' ? [...this.voteCalls] : undefined,
       you: {
         id,
         role: roleVisible ? me.role : undefined,
@@ -365,6 +391,7 @@ export class Room {
         this.endVoting()
         return
       }
+      this.tightenVoteClock() /* one fewer ballot to wait on */
     }
     const w = checkWin([...this.players.values()])
     if (w) {
@@ -375,6 +402,14 @@ export class Room {
       if (this.descriptions[id] === undefined) this.descriptions[id] = ''
       this.nextTurn()
       return
+    }
+    /* a death shrinks the table: the remaining calls may now be a majority */
+    if (this.phase === 'discussion') {
+      this.voteCalls.delete(id)
+      if (this.voteCalls.size * 2 > this.alive().length) {
+        this.enterVoting()
+        return
+      }
     }
     this.broadcastState()
   }
@@ -405,19 +440,12 @@ export class Room {
     if (!p?.isHost) return 'ONLY_HOST'
     if (this.phase !== 'lobby') return 'GAME_STARTED'
     const players = [...this.players.values()]
-    if (players.some((x) => !x.ready)) return 'NOT_ALL_READY'
+    if (players.some((x) => !x.isHost && !x.ready)) return 'NOT_ALL_READY'
     const err = validateStart(players.length, this.settings)
     if (err) return err
 
-    this.weather =
-      this.settings.weather === 'random'
-        ? WEATHER_THEMES[Math.floor(Math.random() * WEATHER_THEMES.length)]
-        : this.settings.weather
-    this.place =
-      this.settings.place === 'random'
-        ? PLACES[Math.floor(Math.random() * PLACES.length)]
-        : this.settings.place
-
+    /* the world was already resolved in the lobby and previewed there; starting
+       must not swap it out from under everyone */
     const { pair } = pickPair(this.usedPairs, this.settings.wordPack)
     // 50% swap so undercover word is not always the "second" word across replays
     const [civWord, ucWord] = Math.random() < 0.5 ? pair : [pair[1], pair[0]]
@@ -436,7 +464,9 @@ export class Room {
     this.startedSeats = players.length
     this.roundHistory = []
     this.mrWhiteGuess = undefined
-    for (const player of this.players.values()) player.score = 0
+    /* scores are the room's running scoreboard, not the match's — they carry
+       across matches. Coins and the match record are derived from `winner`, not
+       from score, so nothing persisted depends on this. */
     this.winner = undefined
     this.revealAll = undefined
     this.lastResult = undefined
@@ -474,6 +504,12 @@ export class Room {
 
   protected enterDescribing(): void {
     this.turnOrder = shuffleOrder(this.alive().map((p) => p.id))
+    /* Mr. White opening the round is a coin flip they cannot win — swap the
+       first non-white up. If everyone left is white, the order stands. */
+    if (this.settings.whiteNeverFirst && this.players.get(this.turnOrder[0])?.role === 'mrwhite') {
+      const j = this.turnOrder.findIndex((id) => this.players.get(id)?.role !== 'mrwhite')
+      if (j > 0) [this.turnOrder[0], this.turnOrder[j]] = [this.turnOrder[j], this.turnOrder[0]]
+    }
     this.turnIndex = 0
     this.descriptions = {}
     for (const p of this.players.values()) p.micOn = false
@@ -519,14 +555,13 @@ export class Room {
   }
 
   protected enterDiscussion(): void {
+    this.voteCalls.clear()
     this.setPhase('discussion', this.settings.discussionSecs, () => this.enterVoting())
   }
 
+  /** Legacy host shortcut: cut discussion short directly. The shared player
+      path is callVote()'s majority — the UI only uses that one. */
   forceVoting(byId: string): string | null {
-    return this.callVote(byId)
-  }
-
-  callVote(byId: string): string | null {
     const p = this.players.get(byId)
     if (!p?.isHost) return 'ONLY_HOST'
     if (this.phase !== 'discussion') return 'NOT_DISCUSSION'
@@ -534,7 +569,22 @@ export class Room {
     return null
   }
 
+  /** Any living player may ask to open the vote; once strictly more than half
+      of the living table has asked, voting begins immediately. */
+  callVote(byId: string): string | null {
+    const p = this.players.get(byId)
+    if (!p) return 'NOT_IN_ROOM'
+    if (this.phase !== 'discussion') return 'NOT_DISCUSSION'
+    if (!p.alive) return 'ELIMINATED'
+    if (this.voteCalls.has(byId)) return null
+    this.voteCalls.add(byId)
+    if (this.voteCalls.size * 2 > this.alive().length) this.enterVoting()
+    else this.broadcastState()
+    return null
+  }
+
   protected enterVoting(): void {
+    this.voteCalls.clear()
     for (const p of this.players.values()) p.vote = null
     this.threads.clear() // votes replace suspicion threads
     this.setPhase('voting', this.settings.votingSecs, () => this.endVoting())
@@ -581,9 +631,25 @@ export class Room {
     if (this.alive().every((x) => x.vote != null || !x.connected)) {
       this.endVoting()
     } else {
-      this.broadcastState()
+      this.tightenVoteClock()
     }
     return null
+  }
+
+  /**
+   * The ballot clock follows the room. Every vote cast pulls the deadline in
+   * proportionally — with 60s for 6 voters, 3 in leaves 30s, 5 in leaves 10s —
+   * so the table never burns a full minute on one straggler. Never extends,
+   * never drops below VOTE_CLOCK_FLOOR.
+   */
+  protected tightenVoteClock(): void {
+    const voters = this.alive()
+    const pending = voters.filter((v) => v.vote == null).length
+    if (voters.length === 0 || pending === 0) return this.broadcastState()
+    const cap = Math.max(VOTE_CLOCK_FLOOR, Math.round((this.settings.votingSecs * pending) / voters.length))
+    const left = (this.phaseEndsAt ?? 0) - Date.now()
+    if (left <= cap * 1000) return this.broadcastState()
+    this.setPhase('voting', cap, () => this.endVoting()) /* broadcasts */
   }
 
   protected endVoting(): void {
@@ -611,6 +677,11 @@ export class Room {
   protected resolveResult(): void {
     const eliminatedId = this.lastResult?.eliminatedId
     if (!eliminatedId) {
+      const w = deadlockWinner([...this.players.values()], this.lastResult?.votes ?? [])
+      if (w) {
+        this.gameOver(w)
+        return
+      }
       this.enterNextRound()
       return
     }
@@ -742,6 +813,7 @@ export class Room {
     this.descriptions = {}
     this.clueLog = []
     this.threads.clear()
+    this.resolveWorld() /* a replay under 🎲 Random deserves a new world */
     this.setPhase('lobby', null)
     return null
   }
