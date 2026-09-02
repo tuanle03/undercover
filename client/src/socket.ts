@@ -1,4 +1,5 @@
 import { io, type Socket } from 'socket.io-client'
+import { authToken } from './api'
 
 const KEY = 'undercover-session'
 
@@ -14,11 +15,11 @@ export function getSocket(): Socket {
           const urlCode = location.pathname.match(/^\/r\/([a-z]{4})$/i)?.[1]?.toUpperCase()
           if (urlCode && sess.roomCode && sess.roomCode !== urlCode) {
             localStorage.removeItem(KEY)
-            return cb({})
+            return cb({ session: authToken() ?? undefined })
           }
-          cb(sess)
+          cb({ ...sess, session: authToken() ?? undefined })
         } catch {
-          cb({})
+          cb({ session: authToken() ?? undefined })
         }
       },
     })

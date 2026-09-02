@@ -91,8 +91,12 @@ describe('mic state', () => {
     room.updateSettings(ids[0], { mrWhites: 0 })
     room.start(ids[0])
     room.setMic(ids[0], true)
-    const alive = [...room.players.values()].filter((p) => p.alive)
-    for (const p of alive.slice(0, alive.length - 2)) room.forfeit(p.id)
+    // the endgame rule is "impostors outnumber civilians", so how many forfeits
+    // it takes depends on which seat drew undercover — walk until it ends.
+    for (const p of [...room.players.values()].filter((p) => p.alive)) {
+      if (room.phase === 'game_over') break
+      room.forfeit(p.id)
+    }
     expect(room.phase).toBe('game_over')
     room.playAgain(ids[0])
     expect([...room.players.values()].every((p) => p.micOn === false)).toBe(true)

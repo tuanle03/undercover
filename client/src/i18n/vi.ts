@@ -8,6 +8,29 @@ export const vi = {
   leave_room: 'Rời phòng',
   leave_confirm: 'Chạm lần nữa để rời 👋',
 
+  // ---- auth / login
+  login_pitch: 'Đăng nhập để giữ hồ sơ, lịch sử trận và xu của bạn',
+  login_failed: 'Đăng nhập thất bại, thử lại',
+  login_guest: 'Chơi ngay',
+  login_guest_hint: 'Tài khoản gắn với thiết bị này. Xoá dữ liệu trình duyệt là mất.',
+  logout: 'Đăng xuất',
+
+  // ---- profile / history / leaderboard
+  edit_profile: 'Sửa hồ sơ',
+  save: 'Lưu',
+  tab_stats: 'Thống kê',
+  tab_history: 'Lịch sử',
+  tab_board: 'Xếp hạng',
+  stat_played: '{n} ván',
+  stat_winrate: 'thắng {n}%',
+  stat_streak: 'Chuỗi thắng {n} (kỷ lục {best})',
+  history_empty: 'Chưa có ván nào được ghi lại',
+  replay_title: 'Phòng {code}',
+  replay_word: 'Từ của bạn: {word}',
+  replay_out: '{name} bị loại — {role}',
+  replay_nobody: 'Không ai bị loại',
+  replay_guess: '{name} đoán "{word}" {result}',
+
   // ---- home
   your_name: 'Tên của bạn',
   create_room: 'Tạo phòng',
@@ -335,6 +358,7 @@ export const vi = {
   err_NOT_REVEAL: 'Chỉ đổi từ lúc đang xem từ',
   err_NO_REROLLS: 'Hết lượt đổi từ rồi',
   err_AVATAR_TAKEN: 'Nhân vật này đã có người chọn',
+  err_INVALID_AVATAR: 'Nhân vật không hợp lệ',
   err_NOT_VOTING: 'Không trong giai đoạn vote',
   err_INVALID_TARGET: 'Mục tiêu không hợp lệ',
   err_NO_SELF_VOTE: 'Không tự vote được',
@@ -350,6 +374,7 @@ export const vi = {
   err_ALREADY_IN_ROOM: 'Đang ở trong phòng khác',
   err_ROOM_NOT_FOUND: 'Phòng không tồn tại',
   err_SESSION_EXPIRED: 'Phiên chơi đã hết hạn',
+  err_NOT_AUTHED: 'Phiên đăng nhập đã hết hạn, hãy đăng nhập lại',
   err_ROOM_CLOSED: 'Phòng đã đóng',
   err_CONN_LOST: 'Mất kết nối — thử lại',
   err_ENTER_NAME: 'Nhập tên đã!',
