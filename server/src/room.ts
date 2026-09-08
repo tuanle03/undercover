@@ -6,7 +6,7 @@ import type {
 import { AVATAR_COUNT, DEFAULT_SETTINGS, MAX_PLAYERS, PLACES, WEATHER_THEMES } from '../../shared/types'
 import {
   clampSettings, assignRoles, validateStart, tallyVotes, checkWin, normalizeGuess, shuffleOrder,
-  deadlockWinner,
+  deadlockWinner, mrWhiteLastStand, lastStandWinner,
 } from './rules'
 import { pickPair } from './words'
 
@@ -92,6 +92,8 @@ export class Room {
   startedSeats = 0
   roundHistory: RoundRecord[] = []
   protected mrWhiteGuess?: { playerId: string; word: string; correct: boolean }
+  /** who owes the table a guess right now — the eliminated Mr. White, or the last one standing */
+  protected guesserId: string | null = null
 
   constructor(
     public code: string,
@@ -268,6 +270,7 @@ export class Room {
         this.phase === 'result' || this.phase === 'mrwhite_guess' || this.phase === 'game_over'
           ? this.lastResult
           : undefined,
+      guesserId: this.phase === 'mrwhite_guess' ? this.guesserId ?? undefined : undefined,
       winner: this.winner,
       revealAll: this.phase === 'game_over' ? this.revealAll : undefined,
     }
@@ -393,11 +396,7 @@ export class Room {
       }
       this.tightenVoteClock() /* one fewer ballot to wait on */
     }
-    const w = checkWin([...this.players.values()])
-    if (w) {
-      this.gameOver(w)
-      return
-    }
+    if (this.settleOrContinue()) return
     if (this.phase === 'describing' && this.turnOrder[this.turnIndex] === id) {
       if (this.descriptions[id] === undefined) this.descriptions[id] = ''
       this.nextTurn()
@@ -464,6 +463,7 @@ export class Room {
     this.startedSeats = players.length
     this.roundHistory = []
     this.mrWhiteGuess = undefined
+    this.guesserId = null
     /* scores are the room's running scoreboard, not the match's — they carry
        across matches. Coins and the match record are derived from `winner`, not
        from score, so nothing persisted depends on this. */
@@ -693,6 +693,7 @@ export class Room {
     p.alive = false
     p.micOn = false
     if (p.role === 'mrwhite') {
+      this.guesserId = p.id
       this.setPhase('mrwhite_guess', this.settings.guessSecs, () => this.afterElimination())
       return
     }
@@ -700,25 +701,52 @@ export class Room {
   }
 
   protected afterElimination(): void {
-    const w = checkWin([...this.players.values()])
+    if (this.settleOrContinue()) return
+    this.enterNextRound()
+  }
+
+  /**
+   * Returns true when the match is settled or has moved to Mr. White's last
+   * guess. Shared by forfeit() and afterElimination() so a death by ballot and
+   * a death by leaving-the-table resolve identically.
+   */
+  protected settleOrContinue(): boolean {
+    const players = [...this.players.values()]
+    /* the guard is per-player, not per-match: with two Mr. Whites the first one
+       can be voted out and guess wrong long before the second is left standing,
+       and that second one is still owed their own guess. */
+    const lastStandMw = mrWhiteLastStand(players)
+      ? players.find((p) => p.alive && p.role === 'mrwhite')
+      : undefined
+    if (lastStandMw && this.mrWhiteGuess?.playerId !== lastStandMw.id) {
+      this.guesserId = lastStandMw.id
+      this.setPhase('mrwhite_guess', this.settings.guessSecs, () =>
+        this.gameOver(lastStandWinner([...this.players.values()])),
+      )
+      return true
+    }
+    const w = checkWin(players)
     if (w) {
       this.gameOver(w)
-    } else {
-      this.enterNextRound()
+      return true
     }
+    return false
   }
 
   guess(id: string, word: string): string | null {
     const p = this.players.get(id)
     if (this.phase !== 'mrwhite_guess') return 'NOT_GUESSING'
-    if (!p || p.role !== 'mrwhite' || p.id !== this.lastResult?.eliminatedId) {
-      return 'ONLY_MRWHITE'
-    }
+    if (!p || p.id !== this.guesserId) return 'ONLY_MRWHITE'
     if (typeof word !== 'string' || word.length > 50) return 'INVALID_WORD'
     const correct = normalizeGuess(word) === normalizeGuess(this.wordPair![0])
+    /* the eliminated guesser is already dead — only the last-stand guesser is
+       still alive, and only they hand the match to the other survivor. */
+    const isLastStandGuesser = p.alive && mrWhiteLastStand([...this.players.values()])
     this.mrWhiteGuess = { playerId: p.id, word, correct }
     if (correct) {
       this.gameOver('mrwhite')
+    } else if (isLastStandGuesser) {
+      this.gameOver(lastStandWinner([...this.players.values()]))
     } else {
       this.afterElimination()
     }
@@ -751,7 +779,7 @@ export class Room {
     for (const player of this.players.values()) {
       if (
         (winner === 'civilian' && player.role === 'civilian') ||
-        (winner === 'undercover' && (player.role === 'undercover' || player.role === 'mrwhite')) ||
+        (winner === 'undercover' && player.role === 'undercover') ||
         (winner === 'mrwhite' && player.role === 'mrwhite')
       ) {
         player.score++
@@ -807,6 +835,7 @@ export class Room {
     this.winner = undefined
     this.revealAll = undefined
     this.lastResult = undefined
+    this.guesserId = null
     this.chat = []
     this.turnOrder = []
     this.turnIndex = 0

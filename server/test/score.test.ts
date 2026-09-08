@@ -35,8 +35,8 @@ describe('player scores', () => {
         .filter((player) => player.score === 1)
         .map((player) => player.role)
         .sort(),
-    ).toEqual(['mrwhite', 'undercover'])
-    expect([...room.players.values()].filter((player) => player.score === 0).every((player) => player.role === 'civilian')).toBe(true)
+    ).toEqual(['undercover'])
+    expect([...room.players.values()].filter((player) => player.score === 0).every((player) => player.role === 'civilian' || player.role === 'mrwhite')).toBe(true)
 
     expect(room.playAgain(ids[0])).toBeNull()
     const lobbySnapshot = room.snapshotFor(ids[1])
@@ -54,7 +54,7 @@ describe('player scores', () => {
     const before = new Map([...room.players.values()].map((p) => [p.id, p.score]))
     ;(room as any).gameOver('undercover')
     for (const player of room.players.values()) {
-      const wonAgain = player.role === 'undercover' || player.role === 'mrwhite'
+      const wonAgain = player.role === 'undercover'
       expect(player.score).toBe(before.get(player.id)! + (wonAgain ? 1 : 0))
     }
   })

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Phase, RoomSettings } from '../../../shared/types'
-import { DEFAULT_SETTINGS, MIN_PLAYERS, SETTINGS_LIMITS, WORD_PACKS, PLACES, WEATHER_THEMES } from '../../../shared/types'
+import { DEFAULT_SETTINGS, MIN_PLAYERS, SETTINGS_LIMITS, WORD_PACKS, PLACES, WEATHER_THEMES, maxUndercoversFor } from '../../../shared/types'
 import { useGame } from '../game'
 import { useT } from '../i18n'
 import { useCountdown, usePrevious } from '../hooks'
@@ -229,7 +229,7 @@ export default function Stage() {
         tieSub: t('tie_sub'),
       })
     } else if (phase === 'mrwhite_guess') {
-      const whiteId = state.lastResult?.eliminatedId
+      const whiteId = state.guesserId
       if (whiteId) eng.enterMrWhite(whiteId)
       eng.tableNote(t('hint_mrwhite'), { ms: 0 })
     } else if (phase === 'game_over') {
@@ -238,7 +238,7 @@ export default function Stage() {
       const winners =
         state.revealAll
           ?.filter((r) =>
-            winner === 'civilian' ? r.role === 'civilian' : winner === 'mrwhite' ? r.role === 'mrwhite' : r.role !== 'civilian',
+            winner === 'civilian' ? r.role === 'civilian' : winner === 'mrwhite' ? r.role === 'mrwhite' : r.role === 'undercover',
           )
           .map((r) => r.playerId) ?? []
       const whiteId = state.revealAll?.find((r) => r.role === 'mrwhite')?.playerId
@@ -779,7 +779,7 @@ function MrWhiteCard({ left }: { left: number }) {
     }
   }, [state?.phase])
   if (!state) return null
-  const isGuesser = state.you.role === 'mrwhite' && state.lastResult?.eliminatedId === state.you.id
+  const isGuesser = state.guesserId === state.you.id
   const submit = () => {
     const v = word.trim()
     if (!v || sent) return
@@ -891,8 +891,9 @@ function LobbyUi({ openSetup }: { openSetup: () => void }) {
   const me = players.find((p) => p.id === you.id)
   const guests = players.filter((p) => !p.isHost)
   const readyN = guests.filter((p) => p.ready).length
-  const badMax = Math.floor(Math.max(players.length, MIN_PLAYERS) / 2)
-  const badCount = settings.undercovers + settings.mrWhites
+  const badMax = maxUndercoversFor(Math.max(players.length, MIN_PLAYERS), settings.mrWhites)
+  const badCount = settings.undercovers
+  const impCount = settings.undercovers + settings.mrWhites /* game-plan chip: every impostor, both factions */
   const lockedMin = players.length < MIN_PLAYERS
   const lockedBad = !lockedMin && badCount > badMax
   const lockedReady = !lockedMin && !lockedBad && readyN < guests.length
@@ -941,7 +942,7 @@ function LobbyUi({ openSetup }: { openSetup: () => void }) {
             <path d="M3 10h5M16 10h5M12 2v3" />
             <path d="M6 21c1-3.5 3.2-5 6-5s5 1.5 6 5" />
           </svg>
-          <b>{badCount}</b>&nbsp;<span className="pltxt">{t('plan_imp')}</span>
+          <b>{impCount}</b>&nbsp;<span className="pltxt">{t('plan_imp')}</span>
         </span>
         <span className="sep" />
         <span className="pl pl-pack">
@@ -1013,8 +1014,8 @@ function SetupCard({ close, convoMode, pickConvo }: { close: () => void; convoMo
   const { you, players, settings: s } = state
   const canEdit = you.isHost && state.phase === 'lobby'
   const host = players.find((p) => p.isHost)
-  const badMax = Math.floor(Math.max(players.length, MIN_PLAYERS) / 2)
-  const badCount = s.undercovers + s.mrWhites
+  const badMax = maxUndercoversFor(Math.max(players.length, MIN_PLAYERS), s.mrWhites)
+  const badCount = s.undercovers
   const patch = (p: Partial<RoomSettings>) => void send('lobby:updateSettings', p)
 
   const step = (key: keyof typeof SETTINGS_LIMITS, val: number, inc: number, suffix = '') => {

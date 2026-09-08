@@ -132,7 +132,7 @@ describe('match end hook', () => {
     const seen: MatchEndRecord[] = []
     vi.useFakeTimers()
     const room = new Room('QRST', () => {}, (r) => seen.push(r))
-    const ids = ['A', 'B', 'C', 'D'].map((n, i) => {
+    const ids = ['A', 'B', 'C', 'D', 'E'].map((n, i) => {
       const r = room.addPlayer(n, i, `user-${n}`)
       if ('error' in r) throw new Error(r.error)
       return r.id
@@ -145,7 +145,13 @@ describe('match end hook', () => {
       room.submitDescription(room.turnOrder[room.turnIndex], 'clue')
     }
     vi.runOnlyPendingTimers() // discussion -> voting
-    const civs = ids.filter((id) => room.players.get(id)!.role === 'civilian')
+    /* the impostor cap forbids an even split at the table, so one civilian
+       walks out to bring the sides level */
+    room.forfeit(ids.filter((id) => room.players.get(id)!.role === 'civilian')[2])
+    const civs = ids.filter((id) => {
+      const p = room.players.get(id)!
+      return p.role === 'civilian' && p.alive
+    })
     const bads = ids.filter((id) => room.players.get(id)!.role !== 'civilian')
     room.castVote(civs[0], bads[0])
     room.castVote(civs[1], bads[0])

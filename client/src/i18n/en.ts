@@ -201,7 +201,7 @@ export const en: Record<MsgKey, string> = {
   sec_timers: 'Timers',
   undercover_sub: 'Gets a slightly different word',
   mrwhite_sub: 'Gets no word at all',
-  role_warn: 'Max {max} impostors with {n} players',
+  role_warn: 'Max {max} undercovers with {n} players',
   set_white_not_first: 'Mr. White never speaks first',
   word_peek: 'Tap to show or hide your word',
   reset_defaults: 'Reset defaults',

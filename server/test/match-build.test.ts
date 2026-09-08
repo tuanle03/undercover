@@ -62,12 +62,12 @@ describe('buildMatchRecord', () => {
     expect(rec.players.find((p) => p.userId === 'u2')).toMatchObject({ won: true, coins: 30, role: 'civilian' })
   })
 
-  it('counts an undercover win for Mr. White too', () => {
+  it('an undercover win does not carry Mr. White along — its own faction now', () => {
     const e = end({ winner: 'undercover' })
     e.players[3] = { ...e.players[3], role: 'mrwhite', word: undefined }
     const rec = buildMatchRecord(e, {}, 'm1')
     expect(rec.players.find((p) => p.userId === 'u1')!.won).toBe(true)   // undercover
-    expect(rec.players.find((p) => p.userId === 'u4')!.won).toBe(true)   // mrwhite, bloc win
+    expect(rec.players.find((p) => p.userId === 'u4')!.won).toBe(false)  // mrwhite, own faction
     expect(rec.players.find((p) => p.userId === 'u2')!.won).toBe(false)  // civilian
   })
 

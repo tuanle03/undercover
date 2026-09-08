@@ -88,6 +88,14 @@ export const SETTINGS_LIMITS: Record<
 
 export const MIN_PLAYERS = 4
 export const MAX_PLAYERS = 10
+
+/**
+ * Mr. White is its own faction, so only the undercovers race the civilians.
+ * Keeping the undercovers strictly below the civilians means one wrong vote
+ * drops the table to parity — still playable — instead of ending the match.
+ */
+export const maxUndercoversFor = (playerCount: number, mrWhites: number): number =>
+  Math.floor((playerCount - mrWhites - 1) / 2)
 export const AVATAR_COUNT = 14
 
 export type PublicPlayer = {
@@ -139,6 +147,8 @@ export type ClientRoomState = {
   /** who has asked to open the vote — majority of the living starts it (discussion only) */
   voteCalls?: string[]
   lastResult?: LastResult
+  /** who owes the table a guess — the eliminated Mr. White, or the last one standing */
+  guesserId?: string
   winner?: Winner
   revealAll?: { playerId: string; role: Role; word?: string }[]
 }

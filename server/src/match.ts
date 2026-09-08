@@ -9,7 +9,7 @@ export function isRecordable(end: MatchEndRecord): boolean {
 
 const won = (winner: Winner, role: Role): boolean =>
   winner === 'civilian' ? role === 'civilian'
-  : winner === 'undercover' ? role === 'undercover' || role === 'mrwhite'
+  : winner === 'undercover' ? role === 'undercover'
   : role === 'mrwhite'
 
 /**
