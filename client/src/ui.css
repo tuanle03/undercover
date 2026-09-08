@@ -12,34 +12,37 @@
 }
 
 /* ---------- buttons ---------- */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:var(--r-m);
+/* Scoped to #stage to avoid collisions with Login/Home/Profile buttons. Phase 3 lifts scope. */
+#stage .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:var(--r-m);
   font-family:var(--disp);font-weight:800;font-size:16px;color:var(--txt);background:var(--s2);border:1.5px solid var(--line2);cursor:pointer;white-space:nowrap;
   transition:transform 80ms ease-out,opacity 180ms}
-.btn:active{transform:scale(.97)}
-.btn:focus-visible{outline:2px solid var(--info);outline-offset:2px}
-.btn:disabled,.btn[aria-disabled="true"]{opacity:.45;cursor:default}
-.btn.pri{background:linear-gradient(180deg,var(--lamp),var(--lamp2));color:var(--lamp-ink);border-color:transparent;
+#stage .btn:active{transform:scale(.97)}
+#stage .btn:focus-visible{outline:2px solid var(--info);outline-offset:2px}
+#stage .btn:disabled,#stage .btn[aria-disabled="true"]{opacity:.45;cursor:default}
+#stage .btn.pri{background:linear-gradient(180deg,var(--lamp),var(--lamp2));color:var(--lamp-ink);border-color:transparent;
   box-shadow:0 8px 20px rgba(255,180,84,.28),inset 0 1px 0 rgba(255,255,255,.35)}
-.btn.ok{background:linear-gradient(180deg,#3DDC97,#2BAB74);color:#04321E;border-color:transparent}
-.btn.ghost{background:transparent;border-color:transparent;color:var(--dim)}
-.btn.danger{background:transparent;border-color:rgba(255,77,94,.5);color:var(--signal)}
-.btn.sm{min-height:36px;padding:0 14px;font-size:14px;border-radius:10px}
-.btn.lg{min-height:56px;font-size:18px;padding:0 28px}
-.btn.wide{width:100%}
-.btn.icon{width:44px;min-height:44px;padding:0;border-radius:12px}
-.btn.icon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#stage .btn.ok{background:linear-gradient(180deg,#3DDC97,#2BAB74);color:#04321E;border-color:transparent}
+#stage .btn.ghost{background:transparent;border-color:transparent;color:var(--dim)}
+#stage .btn.danger{background:transparent;border-color:rgba(255,77,94,.5);color:var(--signal)}
+#stage .btn.sm{min-height:36px;padding:0 14px;font-size:14px;border-radius:10px}
+#stage .btn.lg{min-height:56px;font-size:18px;padding:0 28px}
+#stage .btn.wide{width:100%}
+#stage .btn.icon{width:44px;min-height:44px;padding:0;border-radius:12px}
+#stage .btn.icon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
 /* ---------- chips ---------- */
-.chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:999px;font-family:var(--disp);font-weight:700;font-size:13px;
+/* Scoped to #stage to avoid collisions with setup card chips. Phase 3 lifts scope. */
+#stage .chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:999px;font-family:var(--disp);font-weight:700;font-size:13px;
   background:var(--s2);border:1px solid var(--line2);color:var(--txt);white-space:nowrap}
-.chip.civ{background:rgba(61,220,151,.14);border-color:rgba(61,220,151,.5);color:var(--safe)}
-.chip.uc{background:rgba(255,77,94,.14);border-color:rgba(255,77,94,.5);color:var(--signal)}
-.chip.mw{background:rgba(180,140,255,.14);border-color:rgba(180,140,255,.5);color:var(--wild)}
+#stage .chip.civ{background:rgba(61,220,151,.14);border-color:rgba(61,220,151,.5);color:var(--safe)}
+#stage .chip.uc{background:rgba(255,77,94,.14);border-color:rgba(255,77,94,.5);color:var(--signal)}
+#stage .chip.mw{background:rgba(180,140,255,.14);border-color:rgba(180,140,255,.5);color:var(--wild)}
 
 /* ---------- tabs ---------- */
-.tabs{display:flex;gap:4px;background:var(--s1);border:1px solid var(--line);border-radius:12px;padding:4px}
-.tabs button{flex:1;text-align:center;padding:8px 12px;border-radius:9px;font-family:var(--disp);font-weight:700;font-size:14px;color:var(--dim);background:none;border:0;cursor:pointer}
-.tabs button[aria-selected="true"]{background:var(--s3);color:var(--txt)}
+/* Scoped to #stage to avoid collisions with Profile tab nav. Phase 3 lifts scope. */
+#stage .tabs{display:flex;gap:4px;background:var(--s1);border:1px solid var(--line);border-radius:12px;padding:4px}
+#stage .tabs button{flex:1;text-align:center;padding:8px 12px;border-radius:9px;font-family:var(--disp);font-weight:700;font-size:14px;color:var(--dim);background:none;border:0;cursor:pointer}
+#stage .tabs button[aria-selected="true"]{background:var(--s3);color:var(--txt)}
 
 /* ---------- stage HUD: top bar ---------- */
 .hud-top{position:absolute;left:0;right:var(--rail,0px);top:0;z-index:50;display:flex;align-items:center;gap:10px;
@@ -67,15 +70,16 @@ html[data-vw="phone"] .phasepill>span{font-size:14px;padding-left:12px}
 html[data-vw="phone"] .phasepill .sub{display:none}
 
 /* ---------- stage HUD: banner + word pill ---------- */
-.banner{position:absolute;left:50%;top:calc(70px + var(--sa-t));transform:translateX(-50%);z-index:49;
+/* Scoped banner to #stage to avoid collisions with ConnectionBanner. Phase 3 lifts scope. */
+#stage .banner{position:absolute;left:50%;top:calc(70px + var(--sa-t));transform:translateX(-50%);z-index:49;
   display:inline-flex;align-items:center;gap:10px;max-width:min(92%,560px);padding:8px 14px;border-radius:999px;
   background:rgba(11,14,26,.86);border:1px solid var(--line2);font-family:var(--disp);font-weight:700;font-size:14px;color:var(--txt);
   text-align:center;pointer-events:none;transition:opacity .25s}
-.banner:empty{opacity:0}
-.banner b{color:var(--lamp)}
-.banner.alert{border-color:rgba(255,77,94,.6);color:#FFD8DC}
-html[data-vw="wide"][data-convo="dock"] .banner{left:calc((100% - var(--rail))/2)}
-html[data-vw="phone"] .banner{top:calc(104px + var(--sa-t));font-size:13px}
+#stage .banner:empty{opacity:0}
+#stage .banner b{color:var(--lamp)}
+#stage .banner.alert{border-color:rgba(255,77,94,.6);color:#FFD8DC}
+html[data-vw="wide"][data-convo="dock"] #stage .banner{left:calc((100% - var(--rail))/2)}
+html[data-vw="phone"] #stage .banner{top:calc(104px + var(--sa-t));font-size:13px}
 .wordpill{position:absolute;left:14px;top:calc(70px + var(--sa-t));z-index:49;display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 12px;
   border-radius:999px;background:var(--paper);color:var(--paper-ink);font-family:var(--disp);font-weight:800;font-size:14px;
   box-shadow:0 6px 14px rgba(0,0,0,.3);border:0;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:none;max-width:min(60vw,300px)}
