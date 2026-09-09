@@ -33,7 +33,7 @@
 
 | File | Responsibility |
 |------|----------------|
-| `client/src/ui.css` (new) | v8 tokens + component classes (`.btn`, `.chip`, `.hud-top`, `.banner`, `.wordpill`, `.dock`, `.sheet`, `.tabs`, `.toast`, `.rail-*`) |
+| `client/src/ui.css` (new) | v8 tokens + component classes (`.btn`, `.rolechip`, `.hud-top`, `.banner`, `.wordpill`, `.dock`, `.sheet`, `.tabs`, `.toast`, `.rail-*`) |
 | `client/src/stage/hud-format.ts` (new) | pure functions: `fmtClock`, `phaseSub`, `bannerFor`, `wordPillText`, `settingsSummary` |
 | `client/test/hud-format.test.ts` (new) | tests for the above |
 | `client/src/stage/Modal.tsx` (new) | `Modal` portal moved out of `Stage.tsx` |
@@ -125,12 +125,14 @@ git commit -m "fix(stage): clip the fixed stage so input focus can't scroll it"
 .btn.icon{width:44px;min-height:44px;padding:0;border-radius:12px}
 .btn.icon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
-/* ---------- chips ---------- */
-.chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:999px;font-family:var(--disp);font-weight:700;font-size:13px;
+/* ---------- role chips ---------- */
+/* Named .rolechip, not .chip: stage.css:447 already owns .chip for the setup
+   card's picker rows, inside #stage, so the two cannot be told apart by scope. */
+.rolechip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:999px;font-family:var(--disp);font-weight:700;font-size:13px;
   background:var(--s2);border:1px solid var(--line2);color:var(--txt);white-space:nowrap}
-.chip.civ{background:rgba(61,220,151,.14);border-color:rgba(61,220,151,.5);color:var(--safe)}
-.chip.uc{background:rgba(255,77,94,.14);border-color:rgba(255,77,94,.5);color:var(--signal)}
-.chip.mw{background:rgba(180,140,255,.14);border-color:rgba(180,140,255,.5);color:var(--wild)}
+.rolechip.civ{background:rgba(61,220,151,.14);border-color:rgba(61,220,151,.5);color:var(--safe)}
+.rolechip.uc{background:rgba(255,77,94,.14);border-color:rgba(255,77,94,.5);color:var(--signal)}
+.rolechip.mw{background:rgba(180,140,255,.14);border-color:rgba(180,140,255,.5);color:var(--wild)}
 
 /* ---------- tabs ---------- */
 .tabs{display:flex;gap:4px;background:var(--s1);border:1px solid var(--line);border-radius:12px;padding:4px}
@@ -1146,7 +1148,7 @@ where `tabs = state.phase === 'lobby' ? ['players', 'settings', 'chat'] : ['clue
           <div key={p.id} className="player-row">
             <span className="face" dangerouslySetInnerHTML={{ __html: agentSVG(p.avatarIdx, { coat: false }) }} />
             <span>{p.id === state.you.id ? t('you') : p.nickname}</span>
-            {p.isHost && <span className="chip" style={{ height: 22, fontSize: 11 }}>{t('host')}</span>}
+            {p.isHost && <span className="rolechip" style={{ height: 22, fontSize: 11 }}>{t('host')}</span>}
             {state.phase === 'lobby'
               ? <span className={`st ${p.ready || p.isHost ? '' : 'wait'}`}>{p.isHost ? '—' : t(p.ready ? 'ready_label' : 'not_ready')}</span>
               : <span className={`st ${p.alive ? '' : 'out'}`}>{p.alive ? '' : t('eliminated')} <span className="pts">{p.score}</span></span>}
