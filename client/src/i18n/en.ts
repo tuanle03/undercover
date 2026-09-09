@@ -7,7 +7,9 @@ export const en: Record<MsgKey, string> = {
   you: 'You',
   back: '← Back',
   leave_room: 'Leave room',
-  leave_confirm: 'Tap again to leave 👋',
+  leave_title: 'Leave the room?',
+  leave_body: 'You can come back with the room link while the match is still running.',
+  leave_stay: 'Stay',
 
   login_pitch: 'Sign in to keep your profile, match history and coins',
   login_failed: 'Sign-in failed, try again',
@@ -387,4 +389,8 @@ export const en: Record<MsgKey, string> = {
   set_secs: '{n}s',
   set_mw_never_first: '{n} · never first',
   menu: 'Menu',
+  menu_sound: 'Sound',
+  menu_lang: 'Language',
+  on: 'On',
+  off: 'Off',
 }

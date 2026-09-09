@@ -954,8 +954,6 @@ html.deviceframe #stage{left:50%;top:50%;width:var(--dev-w,390px);height:var(--d
    (see the tier rules above), so the same markup serves both. */
 #scrim{position:absolute;inset:0;z-index:60;background:rgba(4,6,14,.55);opacity:0;pointer-events:none;transition:opacity .3s;backdrop-filter:blur(2px)}
 #scrim.on{opacity:1;pointer-events:auto}
-#cardscrim{position:fixed;inset:0;z-index:60;background:rgba(4,6,14,.55);opacity:0;pointer-events:none;transition:opacity .3s;backdrop-filter:blur(2px)}
-#cardscrim.on{opacity:1;pointer-events:auto}
 html[data-modal="on"] #actionbar{transform:translateY(150%)!important;pointer-events:none}
 .modalcard{position:absolute;left:50%;top:50%;transform:translate(-50%,-46%) scale(.96);z-index:61;width:min(92%,400px);
   background:linear-gradient(180deg,rgba(24,30,52,.98),rgba(14,18,34,.99));border:1px solid rgba(255,255,255,.12);border-radius:20px;

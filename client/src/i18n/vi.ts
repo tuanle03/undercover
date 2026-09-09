@@ -6,7 +6,9 @@ export const vi = {
   you: 'Bạn',
   back: '← Quay lại',
   leave_room: 'Rời phòng',
-  leave_confirm: 'Chạm lần nữa để rời 👋',
+  leave_title: 'Rời phòng?',
+  leave_body: 'Bạn có thể quay lại bằng link phòng chừng nào ván chưa kết thúc.',
+  leave_stay: 'Ở lại',
 
   // ---- auth / login
   login_pitch: 'Đăng nhập để giữ hồ sơ, lịch sử trận và xu của bạn',
@@ -408,6 +410,10 @@ export const vi = {
   set_secs: '{n} giây',
   set_mw_never_first: '{n} · không đi đầu',
   menu: 'Menu',
+  menu_sound: 'Âm thanh',
+  menu_lang: 'Ngôn ngữ',
+  on: 'Bật',
+  off: 'Tắt',
 }
 
 export type MsgKey = keyof typeof vi

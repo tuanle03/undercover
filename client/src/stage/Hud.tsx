@@ -3,6 +3,7 @@ import type { Phase } from '../../../shared/types'
 import { useGame } from '../game'
 import { useT } from '../i18n'
 import { fmtClock, phaseSub } from './hud-format'
+import { Modal } from './Modal'
 
 export const PHASE_KEY: Record<Phase, string> = {
   lobby: 'phase_lobby',
@@ -77,6 +78,44 @@ export function HudTop({ left, onMenu, connected }: { left: number; onMenu: () =
         <button className="menubtn" onClick={onMenu} aria-label={t('menu')} aria-haspopup="dialog">⋯</button>
       </div>
       <Toast />
+    </>
+  )
+}
+
+export function MenuSheet(p: {
+  open: boolean; close: () => void
+  soundOn: boolean; toggleSound: () => void
+  calmOn: boolean; toggleCalm: () => void
+  openHow: () => void
+}) {
+  const { t, lang, setLang } = useT()
+  const { leave } = useGame()
+  const [confirm, setConfirm] = useState(false)
+  const row = (label: string, icon: JSX.Element, onClick: () => void, val?: string, cls = '') => (
+    <button className={`row ${cls}`} onClick={onClick}>{icon}{label}{val && <span className="val">{val}</span>}</button>
+  )
+  return (
+    <>
+      <Modal open={p.open && !confirm} dismiss={p.close}>
+        <div className="sheet" role="dialog" aria-label={t('menu')}>
+          <div className="grab" />
+          {row(t('how_title'), <svg viewBox="0 0 24 24"><path d="M9 9a3 3 0 1 1 4.6 2.5c-1 .7-1.6 1.3-1.6 2.5M12 18h.01" /></svg>, () => { p.close(); p.openHow() })}
+          {row(t('menu_sound'), <svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4V5zM15.5 8.5a5 5 0 0 1 0 7" /></svg>, p.toggleSound, t(p.soundOn ? 'on' : 'off'))}
+          {row(t('calm_mode'), <svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4" /></svg>, p.toggleCalm, t(p.calmOn ? 'on' : 'off'))}
+          {row(t('menu_lang'), <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.6 3 2.6 15 0 18M12 3c-2.6 3-2.6 15 0 18" /></svg>, () => setLang(lang === 'vi' ? 'en' : 'vi'), lang === 'vi' ? 'Tiếng Việt' : 'English')}
+          {row(t('leave_room'), <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" /></svg>, () => setConfirm(true), undefined, 'danger')}
+        </div>
+      </Modal>
+      <Modal open={confirm} dismiss={() => setConfirm(false)}>
+        <div className="dialog" role="alertdialog" aria-labelledby="leave-title">
+          <h3 id="leave-title">{t('leave_title')}</h3>
+          <p>{t('leave_body')}</p>
+          <div className="actions">
+            <button className="btn" onClick={() => setConfirm(false)}>{t('leave_stay')}</button>
+            <button className="btn danger" onClick={() => { setConfirm(false); p.close(); leave() }}>{t('leave_room')}</button>
+          </div>
+        </div>
+      </Modal>
     </>
   )
 }

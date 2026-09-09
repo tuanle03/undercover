@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import type { Phase, RoomSettings } from '../../../shared/types'
 import { DEFAULT_SETTINGS, MIN_PLAYERS, SETTINGS_LIMITS, WORD_PACKS, PLACES, WEATHER_THEMES, maxUndercoversFor } from '../../../shared/types'
 import { useGame } from '../game'
@@ -9,7 +8,8 @@ import { useVoice } from '../voice-context'
 import { StageEngine, CONVO_MODES, type ConvoMode, type StagePlayer } from './engine'
 import { agentSVG, agentColor, CHARACTERS } from './rig'
 import { primeAudio, tick, isSoundOn, toggleSound } from './sound'
-import { HudTop, PHASE_KEY, toast } from './Hud'
+import { HudTop, MenuSheet, PHASE_KEY, toast } from './Hud'
+import { Modal } from './Modal'
 
 /* server phase -> the mockup's stage class */
 const PHASE_CLASS: Record<Phase, string> = {
@@ -34,7 +34,6 @@ export default function Stage() {
   stateRef.current = state
   const [soundOn, setSoundOn] = useState(isSoundOn())
   const [calmOn, setCalmOn] = useState(false)
-  const [confirmLeave, setConfirmLeave] = useState(false)
   /* overlay cards (proto-v3): setup · casting call · how to play */
   const [setupOpen, setSetupOpen] = useState(false)
   const [picking, setPicking] = useState(false)
@@ -377,12 +376,6 @@ export default function Stage() {
     if (phase === 'mrwhite_guess' && left > 0 && left % 2 === 0) engineRef.current?.mrWhiteHeartbeat()
   }, [left, phase]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => {
-    if (!confirmLeave) return
-    const timer = setTimeout(() => setConfirmLeave(false), 3000)
-    return () => clearTimeout(timer)
-  }, [confirmLeave])
-
   if (!state) return null
   const you = state.you
   const me = state.players.find((p) => p.id === you.id)
@@ -492,6 +485,16 @@ export default function Stage() {
 
       <HudTop left={left} onMenu={() => setMenuOpen(true)} connected={game.connected} />
 
+      <MenuSheet
+        open={menuOpen}
+        close={() => setMenuOpen(false)}
+        soundOn={soundOn}
+        toggleSound={() => { primeAudio(); setSoundOn(toggleSound()) }}
+        calmOn={calmOn}
+        toggleCalm={() => setCalmOn((c) => { engineRef.current?.setCalm(!c); return !c })}
+        openHow={() => setHowOpen(true)}
+      />
+
       <div id="tablenote">
         <div className="tnkick" />
         <div className="tnbody" />
@@ -567,7 +570,7 @@ function StageModals({
     return () => removeEventListener('keydown', onKey)
   }) // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <Modal open={open} dismiss={dismiss}>
+    <Modal open={open} dismiss={dismiss} scrimClass="cardscrim-compat">
       {setupOpen && <SetupCard close={closeSetup} convoMode={convoMode} pickConvo={pickConvo} />}
       {picking && <CastingCall close={closePicker} />}
       {howOpen && <HowToPlay close={closeHow} />}
@@ -866,6 +869,7 @@ function LobbyUi({ openSetup }: { openSetup: () => void }) {
 
 /* ================= setup card (proto-v3 progressive disclosure) ================= */
 function SetupCard({ close, convoMode, pickConvo }: { close: () => void; convoMode: ConvoMode; pickConvo: (m: ConvoMode) => void }) {
+  useEffect(() => { document.querySelector('.modalcard-body')?.scrollTo(0, 0) }, [])
   const { state, send } = useGame()
   const { t } = useT()
   const [timersOpen, setTimersOpen] = useState(false)
@@ -1393,24 +1397,6 @@ function ConvoRail({ open, close, myTurn }: { open: boolean; close: () => void; 
           clue turn the clue box takes over in the thumb dock instead */}
       {!myTurn && <Composer myTurn={false} autoFocus={open && tier !== 'wide'} />}
     </aside>
-  )
-}
-
-/* A card is a modal on the stage, not a child of whatever opened it — nested
-   inside the lobby stack its own box became the containing block and clipped it. */
-function Modal({ open, dismiss, children }: { open: boolean; dismiss: () => void; children: React.ReactNode }) {
-  /* #stage is this component's own ancestor, so it does not exist yet on the
-     first render — read it after mount, or the card silently fails to open and
-     then ambushes you at whatever state change re-renders next */
-  const [host, setHost] = useState<HTMLElement | null>(null)
-  useEffect(() => setHost(document.getElementById('stage')), [])
-  if (!host) return null
-  return createPortal(
-    <>
-      <div id="cardscrim" className={open ? 'on' : ''} onClick={dismiss} />
-      {children}
-    </>,
-    host,
   )
 }
 
