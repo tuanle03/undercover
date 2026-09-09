@@ -175,6 +175,43 @@ describe('match end hook', () => {
     expect(isRecordable(rec)).toBe(true)
   })
 
+  /* a civilian win through deadlockWinner never eliminates anyone — the
+     sheet must not tell the table an impostor was exposed when nobody was */
+  it('gives a deadlock-decided civilian win the "deadlock" reason, not "exposed"', () => {
+    vi.useFakeTimers()
+    const room = new Room('DEAD', () => {})
+    const ids = ['A', 'B', 'C', 'D', 'E'].map((n, i) => {
+      const r = room.addPlayer(n, i, `user-${n}`)
+      if ('error' in r) throw new Error(r.error)
+      return r.id
+    })
+    room.updateSettings(ids[0], { undercovers: 2, mrWhites: 0 })
+    for (const id of ids) room.setReady(id, true)
+    expect(room.start(ids[0])).toBeNull()
+    vi.runOnlyPendingTimers()
+    while (room.phase === 'describing') {
+      room.submitDescription(room.turnOrder[room.turnIndex], 'clue')
+    }
+    vi.runOnlyPendingTimers() // discussion -> voting
+    room.forfeit(ids.filter((id) => room.players.get(id)!.role === 'civilian')[2])
+    const civs = ids.filter((id) => {
+      const p = room.players.get(id)!
+      return p.role === 'civilian' && p.alive
+    })
+    const bads = ids.filter((id) => room.players.get(id)!.role !== 'civilian')
+    // a 3-way tie (bads[0], bads[1], civs[0] each get one vote, plus a skip)
+    // with more total votes cast against the bad side than the civilian side
+    room.castVote(civs[0], bads[0])
+    room.castVote(civs[1], bads[1])
+    room.castVote(bads[0], civs[0])
+    room.castVote(bads[1], 'skip')
+    vi.runOnlyPendingTimers() // result -> deadlock game over
+    vi.useRealTimers()
+
+    expect(room.winner).toBe('civilian')
+    expect(room.snapshotFor(ids[0]).winReason).toBe('deadlock')
+  })
+
   it('does not duplicate a round that the vote already recorded', () => {
     const seen: MatchEndRecord[] = []
     playToEnd((r) => { seen.push(r); return {} })

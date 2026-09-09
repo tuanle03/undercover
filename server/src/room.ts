@@ -782,10 +782,10 @@ export class Room {
     this.winner = winner
     const aliveCivilians = [...this.players.values()].filter((p) => p.alive && p.role === 'civilian').length
     this.winReason =
-      winner === 'civilian' ? 'exposed'
-      : this.mrWhiteGuess?.correct ? 'guessed'
-      : aliveCivilians === 0 ? 'outnumbered'
-      : 'survived'
+      this.mrWhiteGuess?.correct ? 'guessed'
+      : winner === 'mrwhite' ? 'outnumbered'
+      : winner === 'undercover' ? (aliveCivilians === 0 ? 'outnumbered' : 'survived')
+      : this.lastResult?.eliminatedId ? 'exposed' : 'deadlock'
     for (const player of this.players.values()) {
       if (
         (winner === 'civilian' && player.role === 'civilian') ||

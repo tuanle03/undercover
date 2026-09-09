@@ -123,7 +123,7 @@ export type LastResult = {
 export type Winner = 'civilian' | 'undercover' | 'mrwhite'
 
 /** Why the match ended, decided by the server where the facts are. */
-export type WinReason = 'exposed' | 'survived' | 'guessed' | 'outnumbered'
+export type WinReason = 'exposed' | 'survived' | 'guessed' | 'outnumbered' | 'deadlock'
 
 /** One earned line on the result sheet: which entry in the server's COIN_TABLE, and how much. */
 export type CoinLine = { key: string; n: number }
