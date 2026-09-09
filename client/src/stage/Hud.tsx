@@ -14,7 +14,9 @@ export const PHASE_KEY: Record<Phase, string> = {
   mrwhite_guess: 'phase_mrwhite',
   game_over: 'phase_gameover',
 }
-const TIMED: Phase[] = ['describing', 'discussion', 'voting', 'mrwhite_guess']
+/* reveal is on a real server timer too (settings.revealSecs) and the dossier has no
+   clock of its own; mrwhite_guess is absent because MrWhiteCard draws #whitetimer. */
+const TIMED: Phase[] = ['reveal', 'describing', 'discussion', 'voting']
 
 /* one toast for the whole stage; anything may raise it */
 export const toast = (msg: string) => window.dispatchEvent(new CustomEvent('uc:toast', { detail: msg }))
