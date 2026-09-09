@@ -193,6 +193,16 @@ export class StageEngine {
   private pRAF = 0
   private destroyed = false
   verdictSkip = false
+  /* stored (not inline) so destroy() can remove the exact same listener reference */
+  private onRoomTransitionEnd = (e: TransitionEvent) => {
+    if (e.propertyName === 'right') this.restage()
+  }
+  private onSurfacePointerDown = (e: PointerEvent) => this.knock(e)
+  private onScoreboardClick = (e: MouseEvent) => {
+    e.stopPropagation()
+    this.toggleScoreboard()
+  }
+  private onSbdimClick = () => this.toggleScoreboard(false)
 
   constructor(stage: HTMLElement, opts: EngineOpts) {
     this.stage = stage
@@ -212,9 +222,7 @@ export class StageEngine {
       const el = stage.querySelector(sel)
       if (el) this.ro.observe(el)
     }
-    this.room.addEventListener('transitionend', (e) => {
-      if ((e as TransitionEvent).propertyName === 'right') this.restage()
-    })
+    this.room.addEventListener('transitionend', this.onRoomTransitionEnd)
     this.dio = new Diorama(stage, { onPropTap: (_k, x) => this.roomLooks(x) })
     this.ix = new Interactions({
       stage,
@@ -232,12 +240,9 @@ export class StageEngine {
       onExpress: (key) => this.opts.onExpress?.(key),
       label: (k) => this.t(k),
     })
-    this.q('#surface').addEventListener('pointerdown', (e) => this.knock(e as PointerEvent))
-    this.q('#scoreboard').addEventListener('click', (e) => {
-      e.stopPropagation()
-      this.toggleScoreboard()
-    })
-    this.q('#sbdim').addEventListener('click', () => this.toggleScoreboard(false))
+    this.q('#surface').addEventListener('pointerdown', this.onSurfacePointerDown)
+    this.q('#scoreboard').addEventListener('click', this.onScoreboardClick)
+    this.q('#sbdim').addEventListener('click', this.onSbdimClick)
     this.syncViewport()
     this.setEnv('meadow')
     this.setWeather('sunny')
@@ -262,6 +267,13 @@ export class StageEngine {
     this.ix.destroy()
     this.dio.destroy()
     setAmbience(null)
+    /* undo the constructor's direct addEventListener calls — otherwise a StrictMode
+       double-mount (or an HMR remount) leaves this instance's handlers live on the
+       shared DOM alongside the new engine's, and every click double-fires */
+    this.room.removeEventListener('transitionend', this.onRoomTransitionEnd)
+    this.q('#surface').removeEventListener('pointerdown', this.onSurfacePointerDown)
+    this.q('#scoreboard').removeEventListener('click', this.onScoreboardClick)
+    this.q('#sbdim').removeEventListener('click', this.onSbdimClick)
   }
 
   private q<T extends HTMLElement = HTMLElement>(sel: string): T {
