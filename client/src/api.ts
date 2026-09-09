@@ -1,6 +1,6 @@
 const KEY = 'undercover-auth'
 
-export type Me = { id: string; displayName: string; avatarIdx: number; coins: number }
+export type Me = { id: string; displayName: string; avatarIdx: number; coins: number; createdAt: number }
 
 export const authToken = (): string | null => localStorage.getItem(KEY)
 

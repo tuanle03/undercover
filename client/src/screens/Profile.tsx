@@ -43,7 +43,7 @@ export default function Profile({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     api<Stats>('/api/me/stats').then(setStats).catch(() => {})
     api<MatchRow[]>('/api/me/matches?limit=20').then(setMatches).catch(() => {})
-    api<Leader[]>('/api/leaderboard').then(setBoard).catch(() => {})
+    api<{ rows: Leader[] }>('/api/leaderboard').then((b) => setBoard(b.rows)).catch(() => {})
   }, [])
 
   const openMatch = async (row: MatchRow) => {

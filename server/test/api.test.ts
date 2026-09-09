@@ -76,11 +76,46 @@ describe('data routes', () => {
     expect(stats.byRole).toHaveLength(3)
     expect(await (await get('/api/me/matches', token)).json()).toEqual([])
     const board = await (await get('/api/leaderboard')).json()
-    expect(board.some((r: any) => r.userId === user.id)).toBe(true)
+    expect(board.rows.some((r: any) => r.userId === user.id)).toBe(true)
   })
 
   it('hides a match summary from a non-participant', async () => {
     const { token } = await login('Ngoài')
     expect((await get('/api/matches/does-not-exist', token)).status).toBe(404)
+  })
+})
+
+describe('auth mode and leaderboard rank', () => {
+  it('lets a guest sign in under google mode too', async () => {
+    process.env.AUTH_MODE = 'google'
+    const res = await post('/auth/guest', { displayName: 'Khách' })
+    expect(res.status).toBe(200)
+    const body = await res.json()
+    expect(body.user.displayName).toBe('Khách')
+    expect(typeof body.token).toBe('string')
+  })
+
+  it('still refuses a google login under guest mode', async () => {
+    process.env.AUTH_MODE = 'guest'
+    expect((await post('/auth/google', { idToken: 'x' })).status).toBe(404)
+  })
+
+  it('puts createdAt on the user payload so the profile can show a join date', async () => {
+    const { token } = await login('Ai đó')
+    const me = await (await get('/api/me', token)).json()
+    expect(typeof me.createdAt).toBe('number')
+    expect(me.createdAt).toBeGreaterThan(0)
+  })
+
+  it('returns the leaderboard as rows plus my own row', async () => {
+    const { token } = await login('Tôi')
+    const board = await (await get('/api/leaderboard', token)).json()
+    expect(Array.isArray(board.rows)).toBe(true)
+    expect(board.me?.rank).toBe(1) // only player, so rank 1
+  })
+
+  it('omits me for an unauthenticated request', async () => {
+    const board = await (await get('/api/leaderboard')).json()
+    expect(board.me).toBeUndefined()
   })
 })

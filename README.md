@@ -92,7 +92,9 @@ ways to authenticate those accounts:
 - **`AUTH_MODE=google`** — cross-device. Sign in with a real Google account,
   so the same profile, history and coins follow across browsers and devices.
   Needs an OAuth client (below), and the server refuses to boot without one —
-  there is no silent fallback to an open server.
+  there is no silent fallback to an open server. Guest sign-in still works
+  in this mode too, for a player without a Google account — only Google
+  login itself is refused when the server is in guest mode.
 
 ```bash
 cp .env.example .env    # AUTH_MODE=guest works immediately, no further setup

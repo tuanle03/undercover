@@ -300,3 +300,23 @@ export function getLeaderboard(db: DatabaseSync, sort: 'coins' | 'wins', limit =
     coins: r.coins, wins: r.wins, played: r.played,
   }))
 }
+
+export type LeaderboardResult = { rows: LeaderRow[]; me?: LeaderRow & { rank: number } }
+
+/** 1-based position under the SAME ordering getLeaderboard uses, so a rank
+    never disagrees with the list it is shown against. */
+export function rankOf(db: DatabaseSync, sort: 'coins' | 'wins', userId: string): number | null {
+  const rows = db.prepare(
+    `SELECT u.id, u.coins, COALESCE(SUM(mp.won), 0) wins
+       FROM users u LEFT JOIN match_players mp ON mp.user_id = u.id
+      GROUP BY u.id`,
+  ).all() as { id: string; coins: number; wins: number }[]
+  const mine = rows.find((r) => r.id === userId)
+  if (!mine) return null
+  const ahead = rows.filter((r) =>
+    sort === 'wins'
+      ? r.wins > mine.wins || (r.wins === mine.wins && r.coins > mine.coins)
+      : r.coins > mine.coins || (r.coins === mine.coins && r.wins > mine.wins),
+  ).length
+  return ahead + 1
+}
