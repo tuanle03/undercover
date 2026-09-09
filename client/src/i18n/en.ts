@@ -397,6 +397,7 @@ export const en: Record<MsgKey, string> = {
   res_earned: 'Earned',
   res_total: 'Total · balance {n}',
   res_sign_in: 'Sign in to earn coins',
+  res_no_coins: 'No coins for this match',
   coin_finish: 'Finished the match',
   coin_win: 'Won',
   coin_civilianCorrectVote: 'Correct votes',

@@ -40,7 +40,7 @@ export function ResultSheet() {
             </div>
           </div>
         ) : (
-          !me && <div className="u-dim u-small">{t('res_sign_in')}</div>
+          <div className="u-dim u-small">{t(me ? 'res_no_coins' : 'res_sign_in')}</div>
         )}
 
         <div className="reveal">

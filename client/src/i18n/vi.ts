@@ -418,6 +418,7 @@ export const vi = {
   res_earned: 'Nhận được',
   res_total: 'Tổng · số dư {n}',
   res_sign_in: 'Đăng nhập để nhận xu',
+  res_no_coins: 'Ván này không nhận xu',
   coin_finish: 'Hoàn thành ván',
   coin_win: 'Thắng',
   coin_civilianCorrectVote: 'Bỏ phiếu đúng',
