@@ -1116,6 +1116,7 @@ export class StageEngine {
     this.renderScoreboard()
     this.opts.onScoreboardToggle?.(this.sbOpen)
     if (!this.sbOpen) {
+      sb.style.transition = ''
       sb.style.transform = ''
       this.room.appendChild(sb)
       this.room.appendChild(sbdim)
@@ -1124,6 +1125,12 @@ export class StageEngine {
     /* escape #room's stacking context so the popup — and its dim — can sit above every card */
     this.stage.appendChild(sb)
     this.stage.appendChild(sbdim)
+    /* a mid-flight transition from the last toggle would still be rendering when we
+       measure — freeze to the untransformed rest box first, or the read (and the
+       absolute move computed from it) inherits whatever offset was live at that instant */
+    sb.style.transition = 'none'
+    sb.style.transform = ''
+    void sb.offsetWidth /* flush layout so the rect below reflects the rest box */
     /* slide it off the wall to the middle of the room and scale it up */
     const r = sb.getBoundingClientRect(),
       room = this.room.getBoundingClientRect()
@@ -1133,6 +1140,7 @@ export class StageEngine {
     const k = Math.min(4.2, kW, kH)
     const dx = room.left + room.width / 2 - (r.left + r.width / 2)
     const dy = room.top + room.height * 0.46 - (r.top + r.height / 2)
+    sb.style.transition = ''
     sb.style.transform = `translate(${dx}px,${dy}px) scale(${k}) rotate(0deg)`
     pop()
   }
