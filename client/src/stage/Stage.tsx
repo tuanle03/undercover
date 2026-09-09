@@ -137,7 +137,9 @@ export default function Stage() {
       eng.closeRadial()
     }
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') eng.closeRadial()
+      if (e.key !== 'Escape') return
+      eng.closeRadial()
+      eng.toggleScoreboard(false)
     }
     el.addEventListener('click', cancelRadial)
     addEventListener('keydown', onKey)

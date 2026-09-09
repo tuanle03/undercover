@@ -1108,6 +1108,7 @@ export class StageEngine {
   }
   toggleScoreboard(force?: boolean) {
     const sb = this.q('#scoreboard')
+    const sbdim = this.q('#sbdim')
     const want = force !== undefined ? force : !this.sbOpen
     if (want === this.sbOpen) return
     this.sbOpen = want
@@ -1116,8 +1117,13 @@ export class StageEngine {
     this.opts.onScoreboardToggle?.(this.sbOpen)
     if (!this.sbOpen) {
       sb.style.transform = ''
+      this.room.appendChild(sb)
+      this.room.appendChild(sbdim)
       return
     }
+    /* escape #room's stacking context so the popup — and its dim — can sit above every card */
+    this.stage.appendChild(sb)
+    this.stage.appendChild(sbdim)
     /* slide it off the wall to the middle of the room and scale it up */
     const r = sb.getBoundingClientRect(),
       room = this.room.getBoundingClientRect()
