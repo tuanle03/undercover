@@ -20,7 +20,6 @@
   --gut:12px;                                    /* the design's own breathing room */
   --edge-l:max(var(--sa-l),var(--gut));          /* left page edge */
   --edge-r:max(var(--sa-r),var(--gut));          /* right page edge */
-  --hud-t:max(var(--sa-t),10px);                 /* first row of chrome */
   --dock-b:max(var(--sa-b),12px);                /* thumb dock floor / home indicator */
   --sheet-b:max(var(--sa-b),14px);               /* bottom-sheet inner floor */
   /* a centred cutout (Island, notch, punch-hole) owns the middle of the top
@@ -49,7 +48,7 @@ button{margin:0;padding:0;font-family:inherit;cursor:pointer;border:none;backgro
 button:focus-visible{outline:2px solid var(--lamp);outline-offset:2px}
 
 /* ============ STAGE ============ */
-#stage{position:fixed;inset:0;overflow:hidden;background:var(--ink)}
+#stage{position:fixed;inset:0;overflow:clip;background:var(--ink)}
 #fx{position:absolute;inset:0;z-index:44;pointer-events:none}
 #room{position:absolute;inset:0;transition:transform .8s cubic-bezier(.6,0,.2,1),filter .8s ease,right .55s cubic-bezier(.3,1,.4,1);transform-origin:50% 34%}
 
@@ -105,9 +104,9 @@ button:focus-visible{outline:2px solid var(--lamp);outline-offset:2px}
   --sb-frame-a:#6B4A32;--sb-frame-b:#33210F;--sb-face-a:#3A2A1A;--sb-face-b:#241708;
   --sb-ink:#F0DEB8;--sb-ink-dim:rgba(240,222,184,.55);--sb-rule:rgba(240,222,184,.16);--sb-hi:#FFB454}
 /* brought closer */
-#sbdim{position:absolute;inset:0;z-index:44;background:rgba(4,6,14,.6);opacity:0;pointer-events:none;transition:opacity .4s}
+#sbdim{position:absolute;inset:0;z-index:66;background:rgba(4,6,14,.6);opacity:0;pointer-events:none;transition:opacity .4s}
 #stage.sb-open #sbdim{opacity:1;pointer-events:auto}
-#stage.sb-open #scoreboard{z-index:55;cursor:zoom-out}
+#stage.sb-open #scoreboard{z-index:67;cursor:zoom-out}
 #stage.sb-open .sbface{opacity:1}
 .sbgap{text-align:center;color:var(--sb-ink-dim,rgba(226,214,190,.5));font-size:clamp(6px,.6vw,10px);letter-spacing:.2em;padding:2% 0}
 
@@ -210,77 +209,6 @@ button:focus-visible{outline:2px solid var(--lamp);outline-offset:2px}
 .conf{position:absolute;z-index:60;width:9px;height:13px;border-radius:2px;pointer-events:none;animation:confall linear forwards}
 @keyframes confall{0%{transform:translateY(-6vh) rotate(0) rotateY(0)}100%{transform:translateY(108vh) rotate(720deg) rotateY(540deg)}}
 
-/* ============ HUD ============ */
-#hud{position:absolute;top:0;left:0;right:0;z-index:50;display:flex;align-items:flex-start;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 14px 0;pointer-events:none}
-#hud>*{pointer-events:auto}
-#wordchip{position:absolute;left:var(--edge-l);top:calc(var(--hud-t) + 44px);display:flex;align-items:center;gap:6px;background:rgba(20,16,40,.78);border:1px solid rgba(217,185,110,.35);border-radius:999px;padding:5px 12px;font-size:12px;color:var(--txt-dim);max-width:min(60vw,280px)}
-#wordchip b{color:#D9B96E;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#wordchip:not(.open) b{letter-spacing:.12em;color:rgba(217,185,110,.5)}
-.roomtag{display:flex;align-items:center;gap:8px;background:linear-gradient(180deg,#4A382C,#31251C);border-radius:10px;padding:6px 12px;font-family:var(--disp);font-weight:700;font-size:13px;color:#F0E2C4;box-shadow:0 4px 12px rgba(0,0,0,.5);letter-spacing:.06em;cursor:pointer;transition:transform .15s}
-.roomtag:active{transform:scale(.96)}
-.roomtag i{width:8px;height:8px;border-radius:50%;background:var(--safe);box-shadow:0 0 6px var(--safe)}
-.roomtag svg{width:13px;height:13px;stroke:#D9C9A8;stroke-width:2;fill:none;stroke-linecap:round;opacity:.8}
-#phasechip{position:absolute;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:3px}
-#phasename{font-family:var(--disp);font-weight:800;font-size:15px;letter-spacing:.14em;text-transform:uppercase;color:var(--paper);text-shadow:0 2px 10px rgba(0,0,0,.7);background:rgba(11,14,26,.55);border:1px solid rgba(255,255,255,.09);padding:4px 16px;border-radius:999px;backdrop-filter:blur(6px);transition:color .5s}
-.p-voting #phasename{color:#C9CFFF}.p-verdict #phasename{color:var(--signal)}.p-mrwhite #phasename{color:var(--wild)}.p-gameover #phasename{color:var(--safe)}
-#timerwrap{width:34px;height:34px;position:relative;display:none}
-.p-discussion #timerwrap,.p-voting #timerwrap,.p-reveal #timerwrap{display:block}
-#timerwrap svg{transform:rotate(-90deg)}
-#timertext{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--disp);font-weight:800;font-size:11px;font-variant-numeric:tabular-nums}
-.hudbtns{display:flex;gap:8px}
-.hudbtn{width:38px;height:38px;border-radius:10px;background:rgba(20,26,46,.75);border:1px solid rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;color:var(--txt-dim);backdrop-filter:blur(6px);transition:.2s}
-.hudbtn:hover{color:var(--paper);border-color:rgba(255,180,84,.4)}
-.hudbtn svg{width:19px;height:19px}
-.hudbtn.text{width:auto;padding:0 12px;font-family:var(--disp);font-weight:700;font-size:12.5px}
-/* the mic is a HUD icon the size of the sound icon, never a control of its own.
-   Three modes read off the icon alone: off (slash) · push-to-talk (the hold pip)
-   · open (lit green). Transmitting adds the live ring on top of any of them. */
-#micbtn{position:relative;touch-action:none;-webkit-user-select:none;user-select:none}
-#micbtn .slash{transition:opacity .18s}
-#micbtn.off{color:var(--signal);border-color:rgba(255,77,94,.42)}
-#micbtn.ptt::after{content:"";position:absolute;right:5px;bottom:5px;width:5px;height:5px;border-radius:50%;
-  background:var(--lamp);box-shadow:0 0 5px rgba(255,180,84,.7)}
-#micbtn.open{color:var(--safe);border-color:rgba(61,220,151,.5);background:rgba(61,220,151,.12)}
-#micbtn.live{color:var(--safe);border-color:var(--safe);
-  box-shadow:0 0 0 3px rgba(61,220,151,.16),0 0 14px rgba(61,220,151,.35);animation:livepulse 1.2s ease-in-out infinite}
-#micbtn:disabled{opacity:.4}
-#micbtn:active:not(:disabled){transform:scale(.94)}
-
-
-/* ============ LOBBY BOTTOM (proto-v3): summary + ONE primary action ============ */
-#lobbyui{position:absolute;left:50%;bottom:calc(var(--dock-b) + 66px);transform:translateX(-50%);z-index:51;
-  display:none;flex-direction:column;align-items:center;gap:8px}
-.p-lobby #lobbyui{display:flex}
-/* the game plan: one quiet row — what game are we about to play */
-#gameplan{display:flex;align-items:center;gap:6px;background:rgba(11,14,26,.6);border:1px solid rgba(255,255,255,.1);
-  border-radius:999px;padding:5px 7px 5px 12px;backdrop-filter:blur(6px);transition:border-color .2s;cursor:pointer}
-#gameplan:hover{border-color:rgba(255,180,84,.45)}
-#gameplan .pl{display:flex;align-items:center;gap:4px;font-family:var(--disp);font-weight:700;font-size:12px;color:var(--txt-dim);white-space:nowrap}
-#gameplan .pl b{color:var(--paper)}
-#gameplan .pl svg{width:14px;height:14px}
-#gameplan .sep{width:1px;height:14px;background:rgba(255,255,255,.14);margin:0 3px}
-#gameplan .gear{width:26px;height:26px;border-radius:999px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.08)}
-#gameplan .gear svg{width:14px;height:14px;stroke:var(--txt-dim);fill:none}
-#gameplan.hostable .gear{background:linear-gradient(180deg,var(--lamp),#E89A3C)}
-#gameplan.hostable .gear svg{stroke:#33220C}
-/* THE button */
-#primary{position:relative;transition:transform .15s;cursor:pointer}
-#primary:active{transform:translateY(3px)}
-#primary .plabel{display:flex;align-items:center;gap:9px;font-family:var(--disp);font-weight:800;font-size:16px;color:#33220C;
-  background:linear-gradient(180deg,var(--lamp),#E89A3C);padding:12px 26px;border-radius:16px;
-  box-shadow:0 8px 22px rgba(255,180,84,.4),0 3px 0 #B57427;transition:background .3s,box-shadow .3s,color .3s}
-#primary .plabel svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-#primary.isready .plabel{background:linear-gradient(180deg,#3DDC97,#2BAB74);box-shadow:0 8px 22px rgba(61,220,151,.4),0 3px 0 #1E7A52;color:#0A2A1C}
-#primary.locked .plabel{background:linear-gradient(180deg,#3A425E,#2A3048);color:var(--txt-dim);box-shadow:0 6px 16px rgba(0,0,0,.4),0 3px 0 #1B2036}
-#lobbyui .subline{text-align:center;font-size:11.5px;font-weight:700;color:var(--txt-dim)}
-#primary.armed .plabel{animation:bellpulse 1.6s ease-in-out infinite}
-@keyframes bellpulse{0%,100%{box-shadow:0 8px 22px rgba(255,180,84,.4),0 3px 0 #B57427}50%{box-shadow:0 8px 30px rgba(255,180,84,.75),0 3px 0 #B57427}}
-#primary.ring .plabel svg{animation:bellring .6s ease-in-out}
-@keyframes bellring{0%,100%{transform:rotate(0)}20%{transform:rotate(-18deg)}45%{transform:rotate(14deg)}70%{transform:rotate(-8deg)}}
-/* pressed ripple */
-.pring{position:absolute;left:50%;top:50%;width:30px;height:30px;border-radius:50%;border:2.5px solid var(--safe);transform:translate(-50%,-50%);pointer-events:none;animation:pring .6s ease-out forwards}
-@keyframes pring{0%{opacity:.8;transform:translate(-50%,-50%) scale(.7)}100%{opacity:0;transform:translate(-50%,-50%) scale(3)}}
-
 /* ============ DOSSIER (word reveal) ============ */
 #dossier{position:absolute;left:50%;top:52%;z-index:45;width:min(78vw,340px);transform:translate(-50%,-50%) translateY(120vh) rotate(4deg);transition:transform .9s cubic-bezier(.4,0,.2,1);filter:drop-shadow(0 30px 50px rgba(0,0,0,.6))}
 .p-reveal #dossier{transform:translate(-50%,-50%) rotate(-1.5deg)}
@@ -317,7 +245,6 @@ button:focus-visible{outline:2px solid var(--lamp);outline-offset:2px}
 @keyframes stampslam{0%{transform:translate(-50%,-50%) scale(3.4) rotate(-25deg);opacity:0}55%{transform:translate(-50%,-50%) scale(.95) rotate(-11deg);opacity:1}70%{transform:translate(-50%,-50%) scale(1.12) rotate(-12.5deg)}100%{transform:translate(-50%,-50%) scale(1) rotate(-12deg);opacity:1}}
 #stage.shake{animation:screenshake .45s}
 @keyframes screenshake{0%,100%{transform:translate(0,0)}20%{transform:translate(-7px,4px)}40%{transform:translate(6px,-5px)}60%{transform:translate(-4px,3px)}80%{transform:translate(3px,-2px)}}
-#skipnote{font-size:11.5px;color:var(--txt-dim);letter-spacing:.06em}
 
 /* ============ MR WHITE ============ */
 #whiteui{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.9);z-index:57;width:min(86vw,380px);opacity:0;pointer-events:none;transition:.5s}
@@ -349,12 +276,6 @@ button:focus-visible{outline:2px solid var(--lamp);outline-offset:2px}
 /* ============ TURN SPOTLIGHT ============ */
 .seat.turnlit .nameplate{background:linear-gradient(180deg,#7A5A2E,#4C381C);border-color:rgba(255,196,110,.6);box-shadow:0 3px 10px rgba(0,0,0,.5),0 0 14px rgba(255,180,84,.4);color:#FFF0CE}
 .seat.turnlit .agent{animation:breath 2.4s ease-in-out infinite}
-#turnchip{display:flex;align-items:center;gap:7px;background:rgba(11,14,26,.6);border:1px solid rgba(255,180,84,.35);padding:3px 12px 3px 4px;border-radius:999px;backdrop-filter:blur(6px);opacity:0;transform:translateY(-6px);transition:.35s;pointer-events:none}
-#turnchip.on{opacity:1;transform:translateY(0)}
-#turnchip .tface{position:relative;width:24px;height:24px;border-radius:50%;overflow:hidden;background:#2B3765;flex:0 0 auto}
-#turnchip .tface svg{position:absolute;left:50%;top:50%;width:152%;transform:translate(-50%,-50%) translateY(21.9%)}
-#turnchip b{font-family:var(--disp);font-weight:700;font-size:12.5px;color:var(--paper)}
-#turnchip span{font-size:11px;color:var(--txt-dim);font-weight:700}
 
 /* ============ VOTE TARGETING ============
    Aim mode is gone (the radial replaced it). During voting the ring marks who
@@ -371,17 +292,8 @@ button:focus-visible{outline:2px solid var(--lamp);outline-offset:2px}
 #convo{position:absolute;top:0;bottom:0;right:0;width:var(--rail);z-index:47;display:flex;flex-direction:column}
 html[data-vw="wide"] #convo{background:linear-gradient(90deg,rgba(8,10,20,0),rgba(8,10,20,.62) 18%,rgba(8,10,20,.82))}
 
-.railhead{display:flex;align-items:center;justify-content:space-between;gap:8px;
-  padding:calc(14px + env(safe-area-inset-top)) 18px 8px;flex:0 0 auto;opacity:.8}
-.railhead b{font-family:var(--disp);font-weight:800;font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--txt-dim)}
-
-
-#convoclose{width:30px;height:30px;border-radius:8px;color:var(--txt-dim);font-size:16px;display:none;align-items:center;justify-content:center}
-#convolist{flex:1;overflow-y:auto;padding:6px 18px 18px;display:flex;flex-direction:column;gap:14px;scrollbar-width:thin}
-#convolist::-webkit-scrollbar{width:5px}
 .crounddiv{display:flex;align-items:center;gap:10px;color:var(--txt-dim);font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;opacity:.8}
 .crounddiv::before,.crounddiv::after{content:"";flex:1;height:1px;background:currentColor;opacity:.3}
-#convolist::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:3px}
 .centry{display:flex;gap:10px;align-items:flex-start;animation:centryin .4s cubic-bezier(.3,1.3,.4,1)}
 @keyframes centryin{0%{opacity:0;transform:translateY(10px)}100%{opacity:1;transform:translateY(0)}}
 .centry .cface{position:relative;width:34px;height:34px;border-radius:50%;overflow:hidden;flex:0 0 auto;background:#242C48;border:2px solid var(--pc,#888)}
@@ -396,33 +308,8 @@ html[data-vw="wide"] #convo{background:linear-gradient(90deg,rgba(8,10,20,0),rgb
   letter-spacing:.16em;color:var(--lamp);background:rgba(255,180,84,.14);padding:2px 6px;border-radius:4px;vertical-align:1px}
 .centry.me .cname{color:var(--lamp)}
 
-/* ============ ACTION BAR (mic + chat + clue input) ============ */
-#actionbar{position:absolute;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom));z-index:52;
-  display:flex;gap:9px;align-items:center;justify-content:center;padding:0 12px;
-  transform:translateY(150%);transition:transform .55s cubic-bezier(.3,1.2,.4,1);pointer-events:none}
-.p-lobby #actionbar,.p-reveal #actionbar,.p-discussion #actionbar,.p-voting #actionbar{transform:translateY(0)}
-#actionbar>*{pointer-events:auto}
 .livedot{width:8px;height:8px;border-radius:50%;background:var(--signal);box-shadow:0 0 8px var(--signal);animation:livepulse 1.2s ease-in-out infinite;flex:0 0 auto}
 @keyframes livepulse{0%,100%{opacity:1}50%{opacity:.35}}
-/* clue input */
-#cluewrap{flex:1;max-width:460px;display:flex;gap:8px;align-items:center;transition:opacity .3s;position:relative}
-#inputmode{position:absolute;left:12px;top:-9px;z-index:2;font-family:var(--disp);font-weight:800;font-size:9.5px;
-  letter-spacing:.16em;text-transform:uppercase;padding:2px 8px;border-radius:6px;
-  background:#2B3765;color:var(--txt-dim);box-shadow:0 2px 6px rgba(0,0,0,.4)}
-#inputmode.clue{background:linear-gradient(180deg,var(--lamp),#E89A3C);color:#33220C}
-#cluewrap.locked{opacity:.5}
-#chatinput{flex:1;background:var(--paper);border:none;border-radius:12px;height:46px;padding:0 14px;font-family:var(--body);font-weight:700;font-size:15px;color:#241C15;box-shadow:0 6px 18px rgba(0,0,0,.45),inset 0 -2px 0 rgba(0,0,0,.12);min-width:0}
-#chatinput:disabled{background:rgba(210,200,180,.35);color:rgba(36,28,21,.5);box-shadow:none}
-#chatinput::placeholder{color:#8A7A5E}
-#cluewrap.yourturn #chatinput{box-shadow:0 6px 18px rgba(0,0,0,.45),0 0 0 2.5px var(--lamp),inset 0 -2px 0 rgba(0,0,0,.12)}
-#sendbtn{background:linear-gradient(180deg,#3DDC97,#2BAB74);width:46px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(61,220,151,.3);flex:0 0 auto}
-#sendbtn svg{width:18px;height:18px;fill:#0A2A1C}
-#sendbtn:disabled{filter:grayscale(.7) brightness(.6)}
-
-/* skipping is a real move, so it looks like one — but quieter than a vote */
-#skipvote{font-family:var(--disp);font-weight:800;font-size:13px;padding:12px 16px;border-radius:14px;
-  color:var(--txt-dim);background:rgba(14,18,30,.72);border:1.5px solid rgba(255,255,255,.14);white-space:nowrap}
-#skipvote:hover{color:var(--paper);border-color:rgba(255,180,84,.45)}
 
 /* ============ VOTING STATUS (targets hidden) ============ */
 /* the chip hangs off the bottom of the nameplate (bottom:-14%), never over it */
@@ -452,48 +339,6 @@ html[data-vw="wide"] #convo{background:linear-gradient(90deg,rgba(8,10,20,0),rgb
 
 @keyframes roundin{0%{opacity:0;transform:translate(-50%,-50%) scale(.86)}18%{opacity:1;transform:translate(-50%,-50%) scale(1)}
  70%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1.04)}}
-#convohead .roundtag{font-family:var(--disp);font-weight:700;font-size:11px;color:var(--lamp);letter-spacing:.1em}
-
-/* ============ CENTRE ANNOUNCEMENTS ============
-   Everything the game needs to tell you appears on the felt, in the middle of
-   the table, where players are already looking. */
-/* the note sits ON the social surface, the room's single voice (proto-v3) —
-   the max() keeps even a big note out of the camera zone on short phones */
-#tablenote{position:absolute;left:var(--centre-x,50%);top:max(var(--centre-y,50%),calc(var(--sa-t) + 96px));z-index:45;
-  transform:translate(-50%,-50%);pointer-events:none;text-align:center;max-width:min(72%,520px);
-  opacity:0;transition:opacity .32s ease,transform .32s cubic-bezier(.3,1.2,.4,1)}
-#tablenote.on{opacity:1}
-#tablenote .tnkick{font-family:var(--body);font-weight:800;font-size:10px;letter-spacing:.22em;text-transform:uppercase;
-  color:rgba(255,214,150,.75);margin-bottom:5px;text-shadow:0 2px 8px rgba(0,0,0,.8)}
-#tablenote .tnbody{font-family:var(--disp);font-weight:700;font-size:clamp(14px,1.5vw,18px);line-height:1.3;
-  color:#FFF3DC;text-shadow:0 2px 12px rgba(0,0,0,.9),0 0 30px rgba(0,0,0,.6)}
-#tablenote.big .tnbody{font-size:clamp(22px,3.4vw,34px);font-weight:800;letter-spacing:.14em;text-transform:uppercase}
-#tablenote.good .tnbody{color:#BFF5DC}
-#tablenote.good .tnkick{color:rgba(61,220,151,.85)}
-#tablenote.alert .tnbody{color:#FFD8DC}
-#tablenote.alert .tnkick{color:rgba(255,130,145,.85)}
-#tablenote::before{content:"";position:absolute;left:50%;top:50%;width:150%;height:230%;transform:translate(-50%,-50%);
-  background:radial-gradient(closest-side,rgba(4,6,14,.62),transparent 72%);z-index:-1;border-radius:50%}
-#tablenote.pop{animation:tnpop .5s cubic-bezier(.3,1.3,.4,1)}
-@keyframes tnpop{0%{transform:translate(-50%,-50%) scale(.9)}60%{transform:translate(-50%,-50%) scale(1.03)}100%{transform:translate(-50%,-50%) scale(1)}}
-
-/* ---- start vote: ONE shared token on the social surface ----
-   Same material and type as the old dock button, moved to the centre of the
-   table where every player can reach it. The count fills toward a majority. */
-#callvote{position:absolute;left:var(--centre-x,50%);top:calc(var(--centre-y,50%) + 44px);z-index:45;
-  transform:translate(-50%,-50%);display:flex;align-items:center;gap:8px;height:46px;padding:0 16px;border-radius:14px;
-  background:linear-gradient(180deg,rgba(45,34,60,.95),rgba(30,22,42,.95));
-  border:1.5px solid rgba(201,207,255,.28);color:#D9DEFF;font-family:var(--disp);font-weight:800;font-size:13px;
-  box-shadow:0 6px 18px rgba(0,0,0,.45);transition:border-color .18s,color .18s;white-space:nowrap}
-#callvote:hover{border-color:#C9CFFF;color:#fff}
-#callvote svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
-#callvote .cvcount{font-variant-numeric:tabular-nums;background:rgba(255,255,255,.1);border-radius:8px;padding:2px 8px;font-size:12px}
-/* you already called: the token settles green and waits for the others */
-#callvote.called{border-color:rgba(61,220,151,.5);color:var(--safe);cursor:default}
-#callvote.called .cvcount{background:rgba(61,220,151,.14)}
-html[data-vw="phone"] #callvote,html[data-vw="land"] #callvote{height:40px;padding:0 12px;font-size:12px}
-html[data-vw="phone"] #callvote .cvlabel{display:none}
-
 /* ============ GAME FEEL ============ */
 #props{position:absolute;inset:0;pointer-events:none;z-index:5}
 .cupprop{position:absolute;width:24px;height:24px;transition:transform .35s cubic-bezier(.4,1.4,.5,1)}
@@ -540,9 +385,7 @@ html[data-vw="phone"] #callvote .cvlabel{display:none}
 
 /* ---- A: dock ---- */
 html[data-vw="wide"][data-convo="dock"]{--rail:clamp(268px,23vw,340px)}
-html[data-vw="wide"][data-convo="dock"] #room,
-html[data-vw="wide"][data-convo="dock"] #hud,
-html[data-vw="wide"][data-convo="dock"] #actionbar{right:var(--rail)}
+html[data-vw="wide"][data-convo="dock"] #room{right:var(--rail)}
 html[data-vw="wide"][data-convo="dock"] #convo{width:var(--rail)}
 
 /* ---- B: float (world stays full-bleed; only a soft scrim behind the text) ---- */
@@ -554,11 +397,7 @@ html[data-vw="wide"][data-convo="float"] #convo{
 html[data-vw="wide"][data-convo="float"] #convo::before{display:none}
 html[data-vw="wide"][data-convo="float"] #convo::after{content:"";position:absolute;inset:0;z-index:-1;
   background:linear-gradient(90deg,transparent,rgba(6,8,16,.5) 26%,rgba(6,8,16,.72))}
-html[data-vw="wide"][data-convo="float"] .railhead{border-bottom:none;padding:6px 18px 8px;opacity:.75}
-html[data-vw="wide"][data-convo="float"] #convolist{pointer-events:auto;padding:4px 18px 14px}
 html[data-vw="wide"][data-convo="float"] .centry .ctext{text-shadow:0 1px 6px rgba(0,0,0,.75)}
-/* keep characters out from under the text column */
-html[data-vw="wide"][data-convo="float"] #actionbar{right:var(--rail)}
 
 /* ---- C: band ---- */
 html[data-vw="wide"][data-convo="band"]{--rail:0px;--convo-h:min(24vh,200px);--bar-h:104px}
@@ -567,7 +406,6 @@ html[data-vw="wide"][data-convo="band"] #convo{width:min(900px,92%);left:50%;rig
   top:auto;height:var(--convo-h);bottom:var(--bar-h);border-left:1px solid rgba(255,255,255,.07);
   border-right:1px solid rgba(255,255,255,.07);border-top:1px solid rgba(255,255,255,.09);border-radius:16px 16px 0 0}
 html[data-vw="wide"][data-convo="band"] #convo::before{display:none}
-html[data-vw="wide"][data-convo="band"] #convolist{padding:10px 18px 14px}
 
 /* ============ LAYOUT TIERS (driven by measured stage width) ============
    wide : symmetric proscenium — case file | ROOM | conversation, room dead centre
@@ -576,8 +414,6 @@ html[data-vw="wide"][data-convo="band"] #convolist{padding:10px 18px 14px}
 
 /* ---------- wide: two equal rails frame the room ---------- */
 html[data-vw="wide"]{--rail:clamp(268px,23vw,340px)}
-html[data-vw="wide"] #cluewrap{max-width:380px}
-html[data-vw="wide"] #actionbar{gap:10px}
 
 /* ---------- mid + phone: the world keeps the screen, chat is a sheet ----------
    Not a shrunken desktop. The conversation no longer carves a permanent band
@@ -594,8 +430,6 @@ html:not([data-vw="wide"]) #convo{
   transform:translateY(106%);transition:transform .4s cubic-bezier(.3,1.05,.4,1)}
 html:not([data-vw="wide"]) #convo.open{transform:translateY(0)}
 html:not([data-vw="wide"]) #convo::before{display:none}
-html:not([data-vw="wide"]) #convolist{padding:10px max(16px,var(--sa-l)) var(--sheet-b) max(16px,var(--sa-r))}
-html:not([data-vw="wide"]) #convohead{padding:4px max(18px,var(--sa-r)) 6px max(18px,var(--sa-l))}
 /* the grab handle doubles as the close affordance */
 #convograb{display:none;width:100%;padding:10px 0 0;justify-content:center;flex:0 0 auto;cursor:pointer}
 #convograb i{width:38px;height:4px;border-radius:2px;background:rgba(255,255,255,.22)}
@@ -603,45 +437,13 @@ html:not([data-vw="wide"]) #convograb{display:flex}
 #convoscrim{position:fixed;inset:0;z-index:63;background:rgba(4,6,14,.5);opacity:0;pointer-events:none;transition:opacity .3s}
 html:not([data-vw="wide"]) #convo.open ~ #convoscrim,
 html:not([data-vw="wide"]) #convoscrim.on{opacity:1;pointer-events:auto}
-/* the chat pill lives in the dock and carries the unread count */
-#chatpill{display:none;position:relative;align-items:center;justify-content:center;min-width:52px;height:46px;
-  border-radius:14px;background:linear-gradient(180deg,rgba(32,40,66,.95),rgba(20,26,46,.95));
-  border:1.5px solid rgba(255,255,255,.14);color:var(--txt-dim);box-shadow:0 6px 18px rgba(0,0,0,.4)}
-#chatpill svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#chatpill .badge{position:absolute;right:-5px;top:-5px;min-width:17px;height:17px;border-radius:9px;background:var(--lamp);
-  color:#33220C;font-family:var(--disp);font-weight:800;font-size:10px;display:none;align-items:center;justify-content:center;padding:0 4px}
-#chatpill .badge.on{display:flex}
-html:not([data-vw="wide"]) #chatpill{display:flex}
 /* the chat input rides at the rail's foot on every tier (proto-v3 #chatrow) */
-#convo #cluewrap{margin:0 max(16px,var(--sa-r)) var(--sheet-b) max(16px,var(--sa-l));flex:0 0 auto;max-width:none}
-#convo #chatinput{height:42px}
-#convo #sendbtn{width:42px;height:42px}
-/* the dock is ONE row: mic, chat, and whatever the phase makes primary */
-html:not([data-vw="wide"]) #actionbar{flex-wrap:nowrap;gap:8px}
-html:not([data-vw="wide"]) #actionbar #cluewrap{flex:1 1 auto;min-width:0}
-/* the dock itself sits on the safe floor and never on the home indicator */
-html:not([data-vw="wide"]) #actionbar{bottom:var(--dock-b);padding-left:var(--edge-l);padding-right:var(--edge-r)}
+#convo .composer{margin:0 max(16px,var(--sa-r)) var(--sheet-b) max(16px,var(--sa-l));flex:0 0 auto;max-width:none;min-height:46px}
+#convo .composer .send{width:38px;height:38px}
 /* ---------- phone compaction ---------- */
 html[data-vw="phone"] .centry .ctext{font-size:14.5px}
 html[data-vw="phone"] .cluetext{font-size:16.5px}
 html[data-vw="phone"] .centry .cface{width:30px;height:30px}
-html[data-vw="phone"] #actionbar{gap:7px;flex-wrap:wrap;justify-content:center}
-html[data-vw="phone"] .roomtag{padding:5px 8px;font-size:11px;gap:5px}
-html[data-vw="phone"] .roomtag span{max-width:52px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-html[data-vw="phone"] #phasename{font-size:11.5px;letter-spacing:.1em;padding:3px 10px}
-/* the top centre belongs to the camera cutout: the phase chip drops below it,
-   and the word chip drops below the phase chip so they can never collide */
-html[data-vw="phone"] #phasechip{top:calc(var(--hud-t) + 44px)}
-html[data-vw="phone"] #wordchip{top:calc(var(--hud-t) + 88px);max-width:52vw;font-size:11px}
-html[data-vw="phone"] #turnchip{padding:2px 9px 2px 3px}
-html[data-vw="phone"] #turnchip .tface{width:20px;height:20px}
-html[data-vw="phone"] #turnchip b{font-size:11px}
-html[data-vw="phone"] .hudbtn{width:34px;height:34px}
-/* compact visuals, full-size touch: invisible 44px hit area, centred on the control */
-html[data-vw="phone"] .hudbtn{position:relative}
-html[data-vw="phone"] .hudbtn::before{
-  content:"";position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%)}
-html[data-vw="phone"] #timerwrap{width:30px;height:30px}
 html[data-vw="phone"] .seat .nameplate{font-size:10.5px;padding:1px 7px 2px}
 html[data-vw="phone"] #scoreboard{width:30%;min-width:88px;right:var(--edge-r);top:max(12%,calc(var(--sa-t) + 46px))}
 html[data-vw="phone"] .sbtitle{font-size:7px;letter-spacing:.14em}
@@ -650,7 +452,6 @@ html[data-vw="phone"] .bubble{max-width:180px;font-size:13.5px}
 html[data-vw="phone"] #tallyrace{gap:14px;height:120px}
 html[data-vw="phone"] .trface{width:42px}
 /* full-screen moments must centre on the WORLD, not the stage, or the dock pulls them off-axis */
-html[data-vw="wide"][data-convo="dock"] #lobbyui,
 html[data-vw="wide"][data-convo="dock"] #dossier,
 html[data-vw="wide"][data-convo="dock"] #whiteui,
 html[data-vw="wide"][data-convo="dock"] .modalcard,
@@ -659,29 +460,6 @@ html[data-vw="wide"][data-convo="dock"] #verdictwrap{right:var(--rail)}
 /* band + phone: keep them inside the world box above the conversation */
 html[data-vw="mid"] #verdictwrap,html[data-vw="phone"] #verdictwrap,
 html[data-vw="wide"][data-convo="band"] #verdictwrap{bottom:calc(var(--convo-h) + var(--bar-h))}
-/* mid + phone + landscape: the thumb dock is ONE row within reach (proto-v3) —
-   game plan beside the bell, secondary lines wrap beneath */
-html[data-vw="mid"] #lobbyui,html[data-vw="phone"] #lobbyui,html[data-vw="land"] #lobbyui{
-  left:var(--edge-l);right:var(--edge-r);bottom:calc(var(--dock-b) + 62px);width:auto;transform:none;
-  flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px}
-html[data-vw="phone"] #primary,html[data-vw="mid"] #primary,html[data-vw="land"] #primary{order:1;flex:1 1 150px;min-width:0}
-html[data-vw="phone"] #primary .plabel,html[data-vw="mid"] #primary .plabel,html[data-vw="land"] #primary .plabel{
-  justify-content:center;white-space:nowrap;border-radius:16px}
-html[data-vw="phone"] #gameplan,html[data-vw="mid"] #gameplan,html[data-vw="land"] #gameplan{order:2}
-html[data-vw="phone"] #lobbyui .subline,html[data-vw="mid"] #lobbyui .subline,html[data-vw="land"] #lobbyui .subline{flex-basis:100%;order:8}
-html[data-vw="phone"] #primary .plabel{font-size:15px;padding:13px 8px}
-html[data-vw="land"] #primary .plabel{font-size:13.5px;padding:9px 12px}
-/* landscape is short: ONE dock line (proto-v3) — plan + bell ride the left,
-   mic + chat keep the right, nothing stacks */
-html[data-vw="land"] #lobbyui{left:var(--edge-l);right:auto;bottom:var(--dock-b);transform:none;
-  flex-wrap:nowrap;gap:6px;max-width:60%}
-html[data-vw="land"] #lobbyui .subline{display:none}
-html[data-vw="land"] #primary{flex:0 1 auto}
-html[data-vw="land"] .p-lobby #actionbar{left:auto;right:var(--edge-r);width:auto;justify-content:flex-end;padding:0}
-html[data-vw="phone"] #gameplan{padding:5px 7px 5px 10px}
-/* the phone plan row keeps only the impostor count + gear (proto-v3) */
-html[data-vw="phone"] #gameplan .pl-pack,html[data-vw="phone"] #gameplan .pl-world,html[data-vw="phone"] #gameplan .sep,
-html[data-vw="phone"] #gameplan .pl-imp .pltxt{display:none}
 html[data-vw="mid"] #dossier,html[data-vw="phone"] #dossier,
 html[data-vw="mid"] #whiteui,html[data-vw="phone"] #whiteui{top:calc(50% - (var(--convo-h) + var(--bar-h))/2)}
 
@@ -998,9 +776,6 @@ html.deviceframe #stage{left:50%;top:50%;width:var(--dev-w,390px);height:var(--d
    (see the tier rules above), so the same markup serves both. */
 #scrim{position:absolute;inset:0;z-index:60;background:rgba(4,6,14,.55);opacity:0;pointer-events:none;transition:opacity .3s;backdrop-filter:blur(2px)}
 #scrim.on{opacity:1;pointer-events:auto}
-#cardscrim{position:fixed;inset:0;z-index:60;background:rgba(4,6,14,.55);opacity:0;pointer-events:none;transition:opacity .3s;backdrop-filter:blur(2px)}
-#cardscrim.on{opacity:1;pointer-events:auto}
-html[data-modal="on"] #actionbar{transform:translateY(150%)!important;pointer-events:none}
 .modalcard{position:absolute;left:50%;top:50%;transform:translate(-50%,-46%) scale(.96);z-index:61;width:min(92%,400px);
   background:linear-gradient(180deg,rgba(24,30,52,.98),rgba(14,18,34,.99));border:1px solid rgba(255,255,255,.12);border-radius:20px;
   box-shadow:0 30px 80px rgba(0,0,0,.7);opacity:0;pointer-events:none;transition:.32s cubic-bezier(.3,1.2,.4,1);
@@ -1128,18 +903,6 @@ html[data-vw="phone"] .modalcard-foot{padding-left:max(18px,var(--sa-l));padding
 .linkbtn{font-family:var(--disp);font-weight:700;font-size:12px;color:var(--txt-dim);text-decoration:underline dotted;cursor:pointer}
 .linkbtn:hover{color:var(--lamp)}
 .hostnote{font-size:10.5px;color:var(--txt-dim);font-weight:700}
-
-/* ============ READY DOTS + TOAST (proto-v3) ============ */
-#readydots{display:flex;gap:5px;justify-content:center;margin-top:7px}
-#readydots:empty{display:none}
-#readydots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.14);transition:background .3s,box-shadow .3s}
-#readydots i.on{background:var(--safe);box-shadow:0 0 8px rgba(61,220,151,.7)}
-#toast{position:absolute;left:50%;top:calc(var(--hud-t) + 54px);transform:translateX(-50%) translateY(-8px);z-index:65;
-  background:linear-gradient(180deg,#1E4B3A,#14332A);border:1.5px solid rgba(61,220,151,.5);color:#BFF5DC;
-  font-family:var(--disp);font-weight:700;font-size:12.5px;border-radius:10px;padding:7px 14px;
-  opacity:0;pointer-events:none;transition:.3s}
-#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
-html[data-vw="wide"][data-convo="dock"] #toast{left:calc(50% - var(--rail)/2)}
 
 /* ============ CALM MODE (proto-v4): kill all idle motion ============ */
 html.calm .seat .agent,html.calm .seat .eyes,html.calm .sway,html.calm .swaying,

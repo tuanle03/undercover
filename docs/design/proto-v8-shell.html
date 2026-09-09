@@ -1,0 +1,934 @@
+<meta charset="utf-8">
+<title>Undercover Shell v8</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@500;600;700;800&display=swap">
+<style>
+/* =====================================================================
+   Undercover — Shell v8 design proposal
+   One design language for app chrome AND the stage HUD.
+   Language: "Agency dossier" — ink night ground, paper cards for
+   content you read, lamp-amber for every action, role colours only
+   for roles.
+   ===================================================================== */
+:root{
+  --ink:#0B0E1A; --s1:#141A2E; --s2:#1D2440; --s3:#273052; --line:#2A3354; --line2:#38426B;
+  --txt:#EDEFF7; --dim:#9AA3C0; --mute:#6B7396;
+  --paper:#F2E7C9; --paper2:#E4D5AE; --paper-ink:#2B2117; --paper-dim:#6E5F48;
+  --lamp:#FFB454; --lamp2:#F79A2B; --lamp-ink:#2A1A05;
+  --signal:#FF4D5E; --safe:#3DDC97; --wild:#B48CFF; --info:#4DD6FF; --coin:#FFC85C;
+  --disp:'Baloo 2',system-ui,sans-serif; --body:'Nunito',system-ui,sans-serif;
+  --r-s:8px; --r-m:14px; --r-l:22px;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;margin:0}
+html{background:var(--ink)}
+body{background:var(--ink);color:var(--txt);font-family:var(--body);font-weight:600;font-size:15px;line-height:1.45;padding:0 0 120px}
+a{color:var(--info)}
+h1,h2,h3,h4{font-family:var(--disp);font-weight:800;line-height:1.1;text-wrap:balance}
+p{max-width:68ch}
+code{font-family:ui-monospace,Menlo,monospace;font-size:.9em;background:var(--s2);padding:1px 6px;border-radius:6px}
+
+/* ---------- document chrome (this page, not the product) ---------- */
+.doc{max-width:1400px;margin:0 auto;padding:40px 28px}
+.doc-head{display:grid;grid-template-columns:1.2fr 1fr;gap:40px;align-items:end;border-bottom:1px solid var(--line);padding-bottom:28px;margin-bottom:36px}
+.doc-head h1{font-size:44px}
+.doc-head .lede{color:var(--dim);font-size:17px;margin-top:10px}
+.toc{display:flex;flex-wrap:wrap;gap:8px}
+.toc a{color:var(--txt);text-decoration:none;background:var(--s1);border:1px solid var(--line);padding:6px 12px;border-radius:999px;font-size:13px;font-weight:700}
+.toc a:hover{border-color:var(--lamp)}
+section.part{margin:64px 0}
+.part>h2{font-size:32px;margin-bottom:6px}
+.part>.why{color:var(--dim);font-size:16px;margin-bottom:22px;max-width:80ch}
+.boards{display:flex;flex-wrap:wrap;gap:36px;align-items:flex-start}
+.board{display:flex;flex-direction:column;gap:10px}
+.board>.cap{font-size:13px;color:var(--dim);display:flex;gap:10px;align-items:center}
+.board>.cap b{color:var(--txt);font-family:var(--disp);font-size:15px}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:22px}
+.note{background:var(--s1);border:1px solid var(--line);border-radius:var(--r-m);padding:14px 16px;font-size:14px}
+.note b{display:block;font-family:var(--disp);font-size:15px;margin-bottom:4px}
+.note.bad{border-color:rgba(255,77,94,.4)} .note.bad b{color:var(--signal)}
+.note.good b{color:var(--safe)}
+.note.ask{border-color:rgba(255,180,84,.5)} .note.ask b{color:var(--lamp)}
+table.tbl{border-collapse:collapse;width:100%;font-size:14px;margin-top:14px}
+.tbl th,.tbl td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl th{font-family:var(--disp);color:var(--dim);font-weight:700;font-size:13px}
+.tbl td:first-child{font-weight:800}
+pre.mermaid{background:var(--s1);border:1px solid var(--line);border-radius:var(--r-m);padding:16px;overflow:auto}
+
+/* ---------- device frames ---------- */
+.desk{width:1280px;height:800px;zoom:.66;border-radius:14px;overflow:hidden;background:var(--ink);border:1px solid var(--line2);box-shadow:0 30px 60px rgba(0,0,0,.5);position:relative;display:flex;flex-direction:column}
+.phone{width:390px;height:844px;zoom:.66;border-radius:44px;overflow:hidden;background:var(--ink);border:8px solid #050710;box-shadow:0 30px 60px rgba(0,0,0,.5);position:relative;display:flex;flex-direction:column}
+.phone::before{content:"";position:absolute;top:10px;left:50%;transform:translateX(-50%);width:120px;height:32px;background:#050710;border-radius:20px;z-index:50}
+.phone .sb{height:48px;flex:none}
+.phone .home-ind{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:rgba(255,255,255,.35);z-index:50}
+
+/* =====================================================================
+   PRODUCT COMPONENTS (what would become the real design system)
+   ===================================================================== */
+.u-h1{font-family:var(--disp);font-weight:800;font-size:34px;line-height:1.05}
+.u-h2{font-family:var(--disp);font-weight:800;font-size:24px;line-height:1.1}
+.u-h3{font-family:var(--disp);font-weight:800;font-size:18px;line-height:1.15}
+.u-label{font-family:var(--disp);font-weight:700;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.u-dim{color:var(--dim)}
+.u-small{font-size:13px}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:var(--r-m);font-family:var(--disp);font-weight:800;font-size:16px;color:var(--txt);background:var(--s2);border:1.5px solid var(--line2);cursor:pointer;white-space:nowrap}
+.btn.pri{background:linear-gradient(180deg,var(--lamp),var(--lamp2));color:var(--lamp-ink);border-color:transparent;box-shadow:0 8px 20px rgba(255,180,84,.28),inset 0 1px 0 rgba(255,255,255,.35)}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--dim)}
+.btn.danger{background:transparent;border-color:rgba(255,77,94,.5);color:var(--signal)}
+.btn.sm{min-height:36px;padding:0 14px;font-size:14px;border-radius:10px}
+.btn.lg{min-height:56px;font-size:18px;padding:0 28px}
+.btn.wide{width:100%}
+.btn.icon{width:44px;min-height:44px;padding:0;border-radius:12px}
+.btn.icon svg{width:20px;height:20px}
+.btn.disabled{opacity:.45}
+
+.input{display:flex;align-items:center;min-height:48px;padding:0 14px;border-radius:var(--r-m);background:var(--s1);border:1.5px solid var(--line2);color:var(--txt);font-size:16px}
+.input.ph{color:var(--mute)}
+.input.focus{border-color:var(--lamp);box-shadow:0 0 0 3px rgba(255,180,84,.18)}
+.code-boxes{display:flex;gap:10px}
+.code-boxes span{width:56px;height:64px;border-radius:12px;background:var(--s1);border:1.5px solid var(--line2);display:grid;place-items:center;font-family:var(--disp);font-size:30px;font-weight:800}
+.code-boxes span.on{border-color:var(--lamp);color:var(--lamp)}
+
+.card{background:var(--s1);border:1px solid var(--line);border-radius:var(--r-l);padding:18px}
+.card.paper{background:linear-gradient(180deg,var(--paper),var(--paper2));color:var(--paper-ink);border-color:transparent;box-shadow:0 10px 24px rgba(0,0,0,.35)}
+.card.paper .u-dim,.card.paper .u-label{color:var(--paper-dim)}
+.card.flat{background:transparent;border-color:var(--line)}
+.stack{display:flex;flex-direction:column;gap:12px}
+.row{display:flex;align-items:center;gap:12px}
+.row.between{justify-content:space-between}
+.grow{flex:1;min-width:0}
+
+.avatar{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:24px;background:var(--s3);border:2px solid var(--line2);flex:none}
+.avatar.lg{width:72px;height:72px;font-size:40px}
+.avatar.sm{width:32px;height:32px;font-size:18px}
+.avatar.xs{width:26px;height:26px;font-size:14px;border-width:1.5px}
+
+.chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:999px;font-family:var(--disp);font-weight:700;font-size:13px;background:var(--s2);border:1px solid var(--line2);color:var(--txt);white-space:nowrap}
+.chip.civ{background:rgba(61,220,151,.14);border-color:rgba(61,220,151,.5);color:var(--safe)}
+.chip.uc{background:rgba(255,77,94,.14);border-color:rgba(255,77,94,.5);color:var(--signal)}
+.chip.mw{background:rgba(180,140,255,.14);border-color:rgba(180,140,255,.5);color:var(--wild)}
+.chip.win{background:rgba(61,220,151,.14);border-color:rgba(61,220,151,.5);color:var(--safe)}
+.chip.lose{background:var(--s2);color:var(--dim)}
+.chip.live{color:var(--safe)} .chip.live::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--safe);box-shadow:0 0 8px var(--safe)}
+
+.coin{display:inline-flex;align-items:center;gap:6px;font-family:var(--disp);font-weight:800;color:var(--coin);white-space:nowrap}
+.coin i{width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFE59A,#E8A21B 60%,#B4720A);border:1.5px solid #FFE0A0;display:inline-block;flex:none}
+.coin.lg{font-size:22px}.coin.lg i{width:24px;height:24px}
+.coin.sm{font-size:13px}.coin.sm i{width:14px;height:14px}
+
+.tier{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px 0 6px;border-radius:999px;font-family:var(--disp);font-weight:800;font-size:12px;background:linear-gradient(180deg,#3A3F66,#262B4A);border:1px solid var(--line2)}
+.tier b{width:16px;height:16px;border-radius:4px;transform:rotate(45deg);display:inline-block;background:linear-gradient(135deg,#DDE6FF,#7E8BC7)}
+.tier.gold b{background:linear-gradient(135deg,#FFE9A8,#E29B1B)} .tier.bronze b{background:linear-gradient(135deg,#F0B58E,#9C5A2E)}
+
+.tile{background:var(--s1);border:1px solid var(--line);border-radius:var(--r-m);padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.tile .v{font-family:var(--disp);font-weight:800;font-size:26px;line-height:1;font-variant-numeric:tabular-nums}
+.tile .k{font-size:12px;color:var(--dim)}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.tiles.two{grid-template-columns:repeat(2,1fr)}
+
+.bar{height:8px;border-radius:4px;background:var(--s2);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:4px}
+
+.tabs{display:flex;gap:4px;background:var(--s1);border:1px solid var(--line);border-radius:12px;padding:4px}
+.tabs span{flex:1;text-align:center;padding:8px 12px;border-radius:9px;font-family:var(--disp);font-weight:700;font-size:14px;color:var(--dim)}
+.tabs span.on{background:var(--s3);color:var(--txt)}
+
+.list{display:flex;flex-direction:column}
+.list>.it{display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid var(--line)}
+.list>.it:last-child{border-bottom:0}
+.list>.it.me{background:rgba(255,180,84,.08);border-radius:10px;padding-left:10px;padding-right:10px;outline:1px solid rgba(255,180,84,.35)}
+.rank-n{width:26px;font-family:var(--disp);font-weight:800;color:var(--dim);font-variant-numeric:tabular-nums}
+.rank-n.top{color:var(--lamp)}
+
+/* app nav */
+.topnav{height:64px;display:flex;align-items:center;gap:28px;padding:0 28px;border-bottom:1px solid var(--line);background:rgba(11,14,26,.9);flex:none}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--disp);font-weight:800;font-size:20px}
+.brand .mark{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--lamp),var(--lamp2));display:grid;place-items:center;color:var(--lamp-ink);font-size:16px}
+.navlinks{display:flex;gap:6px;margin-left:8px}
+.navlinks span{padding:8px 14px;border-radius:10px;font-family:var(--disp);font-weight:700;color:var(--dim)}
+.navlinks span.on{color:var(--txt);background:var(--s1)}
+.userchip{display:flex;align-items:center;gap:10px;padding:5px 12px 5px 5px;border-radius:999px;background:var(--s1);border:1px solid var(--line);margin-left:auto}
+.userchip .name{font-family:var(--disp);font-weight:800}
+.tabbar{height:78px;flex:none;border-top:1px solid var(--line);background:rgba(11,14,26,.96);display:grid;grid-template-columns:repeat(3,1fr);padding:8px 8px 18px}
+.tabbar span{display:flex;flex-direction:column;align-items:center;gap:4px;font-family:var(--disp);font-weight:700;font-size:11px;color:var(--mute);border-radius:12px;justify-content:center}
+.tabbar span.on{color:var(--lamp)}
+.tabbar svg{width:24px;height:24px}
+.mtop{height:56px;display:flex;align-items:center;gap:12px;padding:0 16px;flex:none}
+.mtop .ttl{font-family:var(--disp);font-weight:800;font-size:20px;flex:1}
+.page{flex:1;overflow:hidden;padding:20px 28px;display:flex;flex-direction:column;gap:18px}
+.phone .page{padding:8px 16px 16px;gap:14px}
+.two-col{display:grid;grid-template-columns:1.25fr .9fr;gap:22px;align-items:start}
+.three-col{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+
+.info-row{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:rgba(77,214,255,.08);border:1px solid rgba(77,214,255,.25);font-size:13px;color:var(--txt)}
+.info-row b{color:var(--info)}
+
+.role-mini{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.role-mini>div{border-radius:var(--r-m);padding:12px;background:var(--s1);border:1px solid var(--line)}
+.role-mini .n{font-family:var(--disp);font-weight:800;font-size:15px}
+.role-mini .d{font-size:12px;color:var(--dim)}
+.role-mini .civ .n{color:var(--safe)} .role-mini .uc .n{color:var(--signal)} .role-mini .mw .n{color:var(--wild)}
+
+/* ---------- stage (scene + HUD) ---------- */
+.stage{position:relative;flex:1;overflow:hidden;background:linear-gradient(180deg,#6FB1D8 0,#9CCBE3 22%,#7FA55A 22.5%,#5E8A44 100%)}
+.stage .sky-hills{position:absolute;left:0;right:0;top:12%;height:12%;background:radial-gradient(ellipse at 20% 100%,#4E7A3A 0 30%,transparent 31%),radial-gradient(ellipse at 70% 100%,#4E7A3A 0 38%,transparent 39%)}
+.stage .table{position:absolute;left:50%;top:50%;width:52%;aspect-ratio:2.4;transform:translate(-50%,-42%);border-radius:50%;background:radial-gradient(ellipse at 50% 40%,#B98956,#8E6238 75%);box-shadow:0 18px 30px rgba(0,0,0,.28)}
+.stage .seat{position:absolute;display:flex;flex-direction:column;align-items:center;gap:6px;transform:translate(-50%,-50%)}
+.stage .seat .fig{width:64px;height:78px;border-radius:32px 32px 14px 14px;background:linear-gradient(180deg,#F3F3F3 0 40%,#3A2E2A 40%);display:grid;place-items:start center;font-size:34px;line-height:1.2;box-shadow:0 10px 14px rgba(0,0,0,.28)}
+.stage .seat.ghost .fig{background:transparent;border:2px dashed rgba(255,255,255,.55);box-shadow:none;color:rgba(255,255,255,.7);font-size:26px;display:grid;place-items:center}
+.stage .seat .tag{display:inline-flex;align-items:center;gap:6px;background:rgba(11,14,26,.78);border:1px solid rgba(255,255,255,.14);padding:3px 10px;border-radius:999px;font-family:var(--disp);font-weight:700;font-size:12px;color:var(--txt)}
+.stage .seat .tag .ok{color:var(--safe)} .stage .seat .tag .host{color:var(--lamp)}
+.stage .seat.dim{opacity:.45;filter:saturate(.3)}
+.stage .seat.spot .fig{outline:4px solid rgba(255,196,110,.9);box-shadow:0 0 0 14px rgba(255,196,110,.28),0 10px 14px rgba(0,0,0,.28)}
+.stage .seat.pick .fig{outline:3px solid var(--signal);box-shadow:0 0 0 10px rgba(255,77,94,.3)}
+.stage .seat .bubble{position:absolute;bottom:calc(100% + 2px);left:50%;transform:translateX(-50%);background:var(--paper);color:var(--paper-ink);padding:6px 10px;border-radius:12px;font-size:12px;font-weight:700;white-space:nowrap;box-shadow:0 6px 12px rgba(0,0,0,.25)}
+.stage .seat .bubble::after{content:"";position:absolute;top:100%;left:50%;transform:translateX(-50%);border:6px solid transparent;border-top-color:var(--paper)}
+.stage.dusk{background:linear-gradient(180deg,#1C2646 0,#39466F 22%,#3F5A34 22.5%,#2B4024 100%)}
+.stage.dusk .table{background:radial-gradient(ellipse at 50% 40%,#7B5A3A,#4F3520 75%)}
+.stage.dusk .sky-hills{background:radial-gradient(ellipse at 20% 100%,#243A1E 0 30%,transparent 31%),radial-gradient(ellipse at 70% 100%,#243A1E 0 38%,transparent 39%)}
+.stage .veil{position:absolute;inset:0;background:rgba(6,8,18,.55)}
+
+.hud-top{position:absolute;left:0;right:0;top:0;height:60px;display:flex;align-items:center;gap:10px;padding:0 14px;background:linear-gradient(180deg,rgba(11,14,26,.85),rgba(11,14,26,0));z-index:5}
+.phone .hud-top{top:44px;height:52px;padding:0 10px}
+.hud-top .roomchip{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 12px;border-radius:12px;background:rgba(11,14,26,.8);border:1px solid var(--line2);font-family:var(--disp);font-weight:800;letter-spacing:.06em}
+.hud-top .roomchip .dot{width:8px;height:8px;border-radius:50%;background:var(--safe);box-shadow:0 0 8px var(--safe)}
+.hud-top .phase{margin:0 auto;display:inline-flex;align-items:center;gap:10px;height:40px;padding:0 6px 0 16px;border-radius:999px;background:rgba(11,14,26,.85);border:1px solid var(--line2);font-family:var(--disp);font-weight:800;font-size:15px}
+.hud-top .phase .sub{color:var(--dim);font-weight:700;font-size:13px}
+.hud-top .phase .timer{height:30px;min-width:56px;padding:0 10px;border-radius:999px;background:var(--lamp);color:var(--lamp-ink);display:grid;place-items:center;font-variant-numeric:tabular-nums;font-size:15px}
+.hud-top .phase .timer.hot{background:var(--signal);color:#fff}
+.hud-top .menu{width:40px;height:40px;border-radius:12px;background:rgba(11,14,26,.8);border:1px solid var(--line2);display:grid;place-items:center;font-family:var(--disp);font-weight:800;font-size:18px;letter-spacing:.05em}
+.banner{position:absolute;left:50%;top:70px;transform:translateX(-50%);z-index:5;display:inline-flex;align-items:center;gap:10px;padding:8px 14px;border-radius:999px;background:rgba(11,14,26,.86);border:1px solid var(--line2);font-family:var(--disp);font-weight:700;font-size:14px;white-space:nowrap}
+.phone .banner{top:104px;max-width:92%;white-space:normal;text-align:center;justify-content:center}
+.banner .l{color:var(--lamp)}
+.wordpill{position:absolute;left:14px;top:70px;z-index:5;display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 12px;border-radius:999px;background:var(--paper);color:var(--paper-ink);font-family:var(--disp);font-weight:800;font-size:14px;box-shadow:0 6px 14px rgba(0,0,0,.3)}
+.wordpill .k{font-size:11px;color:var(--paper-dim);font-weight:700}
+.wordpill .mask{letter-spacing:.2em}
+.phone .wordpill{top:104px;left:10px}
+.dock{position:absolute;left:0;right:0;bottom:0;z-index:6;padding:12px 14px 14px;display:flex;gap:10px;align-items:center;background:linear-gradient(0deg,rgba(11,14,26,.92),rgba(11,14,26,0))}
+.phone .dock{padding-bottom:26px}
+.dock .status{flex:1;font-family:var(--disp);font-weight:700;color:var(--dim);font-size:14px;padding-left:4px}
+.dock .status b{color:var(--txt)}
+.dock .clue{flex:1;display:flex;align-items:center;gap:8px;min-height:52px;padding:0 6px 0 14px;border-radius:16px;background:var(--paper);color:var(--paper-dim);border:2px solid var(--lamp);box-shadow:0 8px 20px rgba(0,0,0,.35);font-size:15px}
+.dock .clue .send{margin-left:auto;width:40px;height:40px;border-radius:11px;background:var(--lamp);color:var(--lamp-ink);display:grid;place-items:center;font-size:18px}
+.dock .mic{width:52px;height:52px;border-radius:16px;background:var(--s2);border:1.5px solid var(--line2);display:grid;place-items:center;font-size:20px}
+.dock .mic.on{background:var(--safe);color:#04321E;border-color:transparent}
+.dock .chatbtn{position:relative}
+.dock .chatbtn .n{position:absolute;top:-6px;right:-6px;background:var(--lamp);color:var(--lamp-ink);font-size:11px;font-family:var(--disp);font-weight:800;border-radius:999px;padding:1px 6px}
+.rail{width:340px;flex:none;border-left:1px solid var(--line);background:var(--ink);display:flex;flex-direction:column;overflow:hidden}
+.rail .rtabs{display:flex;padding:10px 12px 0;gap:4px}
+.rail .rtabs span{padding:8px 12px;border-radius:9px;font-family:var(--disp);font-weight:700;font-size:13px;color:var(--dim)}
+.rail .rtabs span.on{background:var(--s1);color:var(--txt)}
+.rail .rbody{flex:1;padding:12px;display:flex;flex-direction:column;gap:12px;overflow:hidden}
+.rail .rfoot{padding:10px 12px 12px;border-top:1px solid var(--line)}
+.clue-round{font-family:var(--disp);font-weight:700;font-size:12px;color:var(--dim);display:flex;align-items:center;gap:8px}
+.clue-round::after{content:"";flex:1;height:1px;background:var(--line)}
+.clue{display:flex;gap:8px;align-items:flex-start}
+.clue .t{background:var(--paper);color:var(--paper-ink);padding:6px 10px;border-radius:10px;font-size:13px;font-weight:700;border-left:3px solid var(--lamp)}
+.clue .who{font-family:var(--disp);font-weight:700;font-size:12px;color:var(--dim)}
+.msg{display:flex;gap:8px;align-items:flex-start;font-size:13px}
+.msg .who{font-family:var(--disp);font-weight:700;font-size:12px;color:var(--dim)}
+.msg.sys{color:var(--mute);font-style:italic;padding-left:34px}
+.player-row{display:flex;align-items:center;gap:10px;padding:8px 6px;border-bottom:1px solid var(--line);font-size:14px}
+.player-row:last-child{border-bottom:0}
+.player-row .st{margin-left:auto;font-family:var(--disp);font-weight:700;font-size:12px;color:var(--safe)}
+.player-row .st.wait{color:var(--mute)}
+.set-summary{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13px}
+.set-summary div{background:var(--s1);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.set-summary .k{font-size:11px;color:var(--dim);display:block}
+.set-summary .v{font-family:var(--disp);font-weight:700}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:7;background:var(--ink);border-radius:22px 22px 0 0;border-top:1px solid var(--line2);padding:8px 16px 28px;display:flex;flex-direction:column;gap:12px;box-shadow:0 -20px 40px rgba(0,0,0,.5)}
+.sheet .grab{width:44px;height:5px;border-radius:3px;background:var(--line2);margin:0 auto 2px}
+.result{position:absolute;inset:0;z-index:8;display:grid;place-items:center;padding:20px}
+.result .card{width:min(560px,100%);max-height:100%;overflow:hidden}
+.phone .result{align-items:end;padding:0}
+.phone .result .card{width:100%;border-radius:22px 22px 0 0}
+.reveal{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.phone .reveal{grid-template-columns:repeat(4,1fr)}
+.reveal>div{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;text-align:center}
+.reveal .rl{font-family:var(--disp);font-weight:800;font-size:11px}
+.reveal .civ .rl{color:var(--safe)} .reveal .uc .rl{color:var(--signal)} .reveal .mw .rl{color:var(--wild)}
+.earn{display:flex;flex-direction:column;gap:6px;font-size:14px}
+.earn div{display:flex;justify-content:space-between}
+.earn .tot{border-top:1px solid var(--line);padding-top:8px;font-family:var(--disp);font-weight:800;font-size:16px}
+.big-res{font-family:var(--disp);font-weight:800;font-size:30px;line-height:1}
+.big-res.lose{color:var(--signal)} .big-res.win{color:var(--safe)}
+.polaroid{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%) rotate(-3deg);z-index:6;width:220px;background:var(--paper);padding:12px 12px 16px;border-radius:6px;box-shadow:0 20px 40px rgba(0,0,0,.5);text-align:center;color:var(--paper-ink)}
+.polaroid .ph{height:150px;border-radius:4px;background:linear-gradient(180deg,#273052,#141A2E);display:grid;place-items:center;font-size:64px;position:relative}
+.polaroid .stamp{position:absolute;inset:auto 10px 18px 10px;border:3px solid var(--signal);color:var(--signal);font-family:var(--disp);font-weight:800;font-size:22px;letter-spacing:.06em;transform:rotate(-8deg);padding:4px;background:rgba(11,14,26,.4)}
+.polaroid .n{font-family:var(--disp);font-weight:800;margin-top:8px}
+
+/* token sheet */
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
+.sw{border-radius:12px;padding:10px;height:92px;display:flex;flex-direction:column;justify-content:flex-end;font-size:12px;border:1px solid rgba(255,255,255,.08)}
+.sw b{font-family:var(--disp);font-size:13px;display:block}
+.type-row{display:grid;grid-template-columns:120px 1fr;gap:14px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--line)}
+.type-row .m{font-size:12px;color:var(--dim)}
+.kit{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.ds-grid{display:grid;grid-template-columns:1fr 1fr;gap:26px}
+@media (max-width:1100px){.ds-grid{grid-template-columns:1fr}.doc-head{grid-template-columns:1fr}}
+</style>
+
+<div class="doc">
+<header class="doc-head">
+  <div>
+    <h1>Undercover — Shell v8</h1>
+    <p class="lede">Đề xuất thiết kế lại toàn bộ lớp giao diện: login, home, hồ sơ, xếp hạng, và HUD trong phòng chơi. Diorama (bàn, ghế, nhân vật, thời tiết) giữ nguyên làm sân khấu; mọi thứ <em>đè lên</em> sân khấu và mọi màn hình ngoài phòng dùng chung một ngôn ngữ.</p>
+  </div>
+  <nav class="toc">
+    <a href="#audit">0 · Audit</a><a href="#ia">1 · IA &amp; điều hướng</a><a href="#ds">2 · Design system</a>
+    <a href="#login">3 · Login</a><a href="#home">4 · Home</a><a href="#profile">5 · Hồ sơ &amp; stats</a><a href="#rank">6 · Xếp hạng &amp; replay</a>
+    <a href="#lobby">7 · Sảnh chờ</a><a href="#game">8 · Trong ván</a><a href="#over">9 · Kết thúc</a><a href="#flows">10 · Flow</a><a href="#decide">11 · Cần quyết định</a>
+  </nav>
+</header>
+
+<!-- =============================================================== -->
+<section class="part" id="audit">
+  <h2>0 · Audit hiện trạng</h2>
+  <p class="why">Đã chơi trọn một ván (4 người, 3 vòng, Mr. White đoán sai, gián điệp bị loại) trên desktop 1440×900 và mobile 390×844. Dưới đây là những gì hỏng, kèm nguyên nhân gốc.</p>
+  <div class="notes">
+    <div class="note bad"><b>Hai thế giới thị giác</b>Login/Home/Hồ sơ là form tối phẳng (Midnight Agency). Vào phòng là diorama hoạt hình với HUD riêng, nút riêng, màu riêng. Nút chính ngoài phòng màu đỏ, trong phòng màu cam. Người chơi đổi "app" mỗi lần bấm Tạo phòng.</div>
+    <div class="note bad"><b>Không có mô hình điều hướng</b>Router = <code>!me → Login, !state → Home, else Stage</code>. Hồ sơ là một boolean trong Home. Không URL, không back, không deep-link ngoài <code>/r/CODE</code>. Xếp hạng/lịch sử chôn trong tab chữ nhỏ 13px.</div>
+    <div class="note bad"><b>Stage tự cuộn bên trong</b>Root <code>.p-*</code> cuộn 259–366px khi ô nhập manh mối được focus (viewport 723px). HUD, timer, bảng điểm, đối thủ biến mất. Mobile: nửa màn đen + bottom sheet chat chồng lên. Đây là bug layout, không phải style.</div>
+    <div class="note bad"><b>Chữ chồng lên nhân vật</b>Mọi thông điệp đặt ở tâm bàn: "Cần thêm 3 điệp viên" đè lên panda, "BẮT ĐẦU!" đè lên từ bí mật, "Chạm một điệp viên để bỏ phiếu" đè avatar, bảng vàng đè nút Chơi lại. Mobile: tiêu đề phase bị HUD cắt ("SẢNH C", "TH ? U", "PHÁN QU"), cạnh trái tràn ("HXN", "úa bạn").</div>
+    <div class="note bad"><b>Vòng thưởng bị câm</b>Màn kết thúc: "Phe Dân thắng" + 2 từ + Chơi lại. Không nói bạn thắng hay thua, không hiện xu nhận được (+35 chỉ xuất hiện sau, trong lịch sử), không lộ ai là ai. Home vẫn hiện 🪙 0 sau ván (state <code>me</code> không refresh sau game over).</div>
+    <div class="note bad"><b>Hai hệ điểm không giải thích</b>"Bảng vàng" trong phòng đếm thắng theo ván; xu đếm ở hồ sơ; xếp hạng theo xu. Không màn nào nối ba thứ này lại. Icon 🪙 render thành đĩa xám (trông như mặt trăng).</div>
+    <div class="note bad"><b>Stats/Lịch sử là text thô</b>"1 ván · thắng 0%", bảng 3 cột không tiêu đề, dòng lịch sử "23:15 08 thg 9 · Undercover · — · 🪙 35" không nói thắng/thua. Replay là 25 dòng chữ liền, không phân cấp.</div>
+    <div class="note bad"><b>HUD 6 icon không nhãn</b>?, nhịp tim, EN, loa, mic, thoát — xếp ngang, cùng trọng số. Rời phòng = bấm 2 lần với dòng chữ nổi giữa màn hình, hết hạn sau ~1.5s (tôi hụt 2 lần). Sao chép mã phòng không có phản hồi.</div>
+    <div class="note bad"><b>Login</b>Enter không submit (không có <code>&lt;form&gt;</code>). Cảnh báo quan trọng nhất (tài khoản gắn thiết bị, xoá là mất) là dòng mờ 13px. Nút Đăng xuất ngang hàng với Sửa hồ sơ.</div>
+    <div class="note good"><b>Giữ lại</b>Diorama + thời tiết + ghế + ném đồ (linh hồn của game). Thẻ polaroid lật vai. Bảng manh mối theo vòng bên phải. Bỏ phiếu bằng chạm nhân vật. Tick sẵn sàng trên đầu ghế. Font Baloo 2 / Nunito.</div>
+  </div>
+  <table class="tbl">
+    <tr><th>Nguyên nhân gốc</th><th>Hệ quả nhìn thấy</th><th>Hướng xử lý trong v8</th></tr>
+    <tr><td>App chrome viết tạm, stage port nguyên mockup</td><td>Hai palette, hai kiểu nút, hai kiểu card</td><td>Một token set, một bộ component, stage HUD dùng đúng bộ đó</td></tr>
+    <tr><td>Không có router</td><td>Không back, không link, hồ sơ là modal</td><td>5 route thật, nav trên (desktop) + tab bar (mobile)</td></tr>
+    <tr><td>Overlay đặt tuyệt đối ở tâm bàn</td><td>Chữ đè người, HUD đè tiêu đề</td><td>3 vùng cố định: top bar / banner / dock. Tâm bàn chỉ để đồ vật</td></tr>
+    <tr><td>Stage cao hơn viewport</td><td>Tự cuộn, cắt, tràn ngang</td><td>Stage <code>overflow:hidden</code>, scene scale theo <code>min(vw,vh)</code>, HUD position:fixed</td></tr>
+    <tr><td>Kinh tế/tiến trình bị bolt-on</td><td>Thắng thua không có phần thưởng nhìn thấy</td><td>Result sheet có tổng kết cá nhân + xu; Home hiện ván gần nhất; Rank có tier</td></tr>
+  </table>
+</section>
+
+<!-- =============================================================== -->
+<section class="part" id="ia">
+  <h2>1 · Information architecture &amp; điều hướng</h2>
+  <p class="why">Ba đích đến ngoài phòng, một đích trong phòng. Mobile dùng tab bar; desktop dùng nav ngang. Trong phòng tab bar biến mất, chỉ còn HUD.</p>
+  <pre class="mermaid">
+flowchart LR
+  L[/login/] -->|guest hoặc Google| H
+  subgraph Ngoài phòng — tab bar / top nav
+    H["/ Chơi (Home)"]
+    R["/rank Xếp hạng"]
+    P["/me Hồ sơ"]
+    P --> HX["/me/history/:id Xem lại ván"]
+    P --> ED["/me/edit Sửa tên · avatar"]
+  end
+  H -->|Tạo phòng| G
+  H -->|Nhập mã · link /r/CODE| G
+  subgraph Trong phòng — HUD, không tab bar
+    G["/r/CODE Sảnh chờ"] --> IG["Ván chơi: reveal → mô tả → thảo luận → bỏ phiếu → phán quyết"]
+    IG --> O["Kết thúc: result sheet"]
+    O -->|Chơi lại| G
+  end
+  O -->|Rời phòng| H
+  </pre>
+  <div class="notes">
+    <div class="note"><b>Home = "Chơi"</b>Một việc duy nhất: vào một phòng. Tạo phòng là hành động chính; nhập mã là hành động phụ ngay cạnh, không phải màn thứ hai.</div>
+    <div class="note"><b>Hồ sơ = tôi</b>Avatar, tên, tier, 4 số quan trọng, hiệu suất theo vai, lịch sử. Đăng xuất nằm cuối trang, kiểu ghost.</div>
+    <div class="note"><b>Xếp hạng = mọi người</b>Bảng theo xu (hoặc mùa — xem mục 11), hàng của tôi luôn ghim.</div>
+    <div class="note"><b>Trong phòng</b>Top bar (mã phòng · phase + timer · menu) — banner hướng dẫn — dock hành động. Chat/manh mối/người chơi: rail phải trên desktop, bottom sheet trên mobile.</div>
+  </div>
+</section>
+
+<!-- =============================================================== -->
+<section class="part" id="ds">
+  <h2>2 · Design system — "Agency dossier"</h2>
+  <p class="why">Ground là đêm mực (đã có). Nội dung để <em>đọc</em> (từ bí mật, manh mối, kết quả) nằm trên giấy kem — vật liệu đã có trong diorama. Mọi hành động màu đèn bàn (amber). Đỏ, xanh, tím chỉ dành cho ba phe, không bao giờ dùng cho nút.</p>
+  <div class="ds-grid">
+    <div>
+      <h3 class="u-h3" style="margin-bottom:10px">Màu</h3>
+      <div class="swatches">
+        <div class="sw" style="background:#0B0E1A"><b>ink</b>#0B0E1A · nền</div>
+        <div class="sw" style="background:#141A2E"><b>s1</b>#141A2E · card</div>
+        <div class="sw" style="background:#1D2440"><b>s2</b>#1D2440 · nút phụ</div>
+        <div class="sw" style="background:#F2E7C9;color:#2B2117"><b>paper</b>#F2E7C9 · nội dung đọc</div>
+        <div class="sw" style="background:#FFB454;color:#2A1A05"><b>lamp</b>#FFB454 · hành động</div>
+        <div class="sw" style="background:#FFC85C;color:#2A1A05"><b>coin</b>#FFC85C · xu</div>
+        <div class="sw" style="background:#3DDC97;color:#04321E"><b>safe</b>#3DDC97 · Dân · thắng</div>
+        <div class="sw" style="background:#FF4D5E"><b>signal</b>#FF4D5E · Gián điệp · nguy</div>
+        <div class="sw" style="background:#B48CFF;color:#1B0F33"><b>wild</b>#B48CFF · Mr. White</div>
+        <div class="sw" style="background:#4DD6FF;color:#04222E"><b>info</b>#4DD6FF · thông tin</div>
+      </div>
+      <h3 class="u-h3" style="margin:22px 0 6px">Chữ — Baloo 2 (hiển thị) + Nunito (thân)</h3>
+      <div class="type-row"><span class="m">Display 34/1.05</span><span class="u-h1">Phe Dân thắng</span></div>
+      <div class="type-row"><span class="m">H2 24</span><span class="u-h2">Ván gần nhất</span></div>
+      <div class="type-row"><span class="m">H3 18</span><span class="u-h3">Hiệu suất theo vai</span></div>
+      <div class="type-row"><span class="m">Body 15/1.45</span><span>Mỗi người nhận một từ bí mật. Gián điệp nhận từ hơi khác.</span></div>
+      <div class="type-row"><span class="m">Small 13</span><span class="u-small u-dim">Tài khoản lưu trên thiết bị này</span></div>
+      <div class="type-row"><span class="m">Label 12</span><span class="u-label">Vòng 2</span></div>
+    </div>
+    <div class="stack" style="gap:18px">
+      <div><h3 class="u-h3" style="margin-bottom:10px">Nút — một màu hành động, ba trọng số</h3>
+        <div class="kit"><span class="btn pri">Tạo phòng</span><span class="btn">Nhập mã</span><span class="btn ghost">Đăng xuất</span><span class="btn danger">Rời phòng</span><span class="btn pri disabled">Vào phòng</span><span class="btn icon">⋯</span></div></div>
+      <div><h3 class="u-h3" style="margin-bottom:10px">Chip vai &amp; kết quả — màu chỉ dùng ở đây</h3>
+        <div class="kit"><span class="chip civ">Dân thường</span><span class="chip uc">Gián điệp</span><span class="chip mw">Mr. White</span><span class="chip win">Thắng</span><span class="chip lose">Thua</span><span class="chip live">YHXN</span></div></div>
+      <div><h3 class="u-h3" style="margin-bottom:10px">Xu &amp; tier — icon vẽ, không dùng emoji</h3>
+        <div class="kit"><span class="coin lg"><i></i>460</span><span class="coin"><i></i>+35</span><span class="coin sm"><i></i>0</span><span class="tier gold"><b></b>Vàng</span><span class="tier"><b></b>Bạc</span><span class="tier bronze"><b></b>Đồng</span></div></div>
+      <div><h3 class="u-h3" style="margin-bottom:10px">Ô nhập &amp; mã phòng</h3>
+        <div class="kit"><span class="input ph" style="width:220px">Tên của bạn</span><span class="input focus" style="width:220px">Minh Anh</span></div>
+        <div class="code-boxes" style="margin-top:10px"><span class="on">Y</span><span class="on">H</span><span>&nbsp;</span><span>&nbsp;</span></div></div>
+      <div><h3 class="u-h3" style="margin-bottom:10px">Card — tối để thao tác, giấy để đọc</h3>
+        <div class="row" style="align-items:stretch"><div class="card grow"><div class="u-label">Card thường</div><div>Nhóm thao tác, danh sách, tile số.</div></div><div class="card paper grow"><div class="u-label">Card giấy</div><div style="font-family:var(--disp);font-weight:800;font-size:22px">làm tóc</div><div class="u-dim u-small">Từ bí mật, manh mối, kết quả, hồ sơ điệp vụ.</div></div></div></div>
+      <div><h3 class="u-h3" style="margin-bottom:10px">Tile số &amp; tab</h3>
+        <div class="tiles" style="margin-bottom:10px"><div class="tile"><span class="v">12</span><span class="k">Ván</span></div><div class="tile"><span class="v">58%</span><span class="k">Thắng</span></div><div class="tile"><span class="v">3</span><span class="k">Chuỗi</span></div><div class="tile"><span class="v" style="color:var(--coin)">460</span><span class="k">Xu</span></div></div>
+        <div class="tabs"><span class="on">Thống kê</span><span>Lịch sử</span></div></div>
+    </div>
+  </div>
+  <div class="notes">
+    <div class="note"><b>Khoảng cách</b>4 · 8 · 12 · 16 · 20 · 28. Card padding 18. Gap trong stack 12. Trang mobile lề 16.</div>
+    <div class="note"><b>Bo góc</b>8 (chip nhỏ) · 14 (nút, ô nhập) · 22 (card, sheet). Nút cao ≥ 48 trên mobile, 44 icon.</div>
+    <div class="note"><b>Quy tắc chữ</b>Không viết hoa toàn bộ trừ nhãn 12px. Không dùng emoji làm icon hệ thống (xu, mic, vai) — vẽ SVG. Emoji chỉ là avatar và reaction.</div>
+    <div class="note"><b>Motion</b>Một khoảnh khắc mỗi phase (lật thẻ, mở kết quả). Không fade từng card. Tôn trọng reduced-motion.</div>
+  </div>
+</section>
+
+<!-- =============================================================== -->
+<section class="part" id="login">
+  <h2>3 · Login</h2>
+  <p class="why">Trang này phải trả lời "đây là game gì" và "tôi mất gì khi nhập tên". Desktop chia hai: trái là lời chào + ba vai, phải là form. Mobile xếp dọc, form nổi lên đầu ngón cái. Enter submit. Ở chế độ Google, nút Google đứng trên, khách đứng dưới với chú thích rõ.</p>
+  <div class="boards">
+    <div class="board"><div class="cap"><b>Desktop</b>1280 × 800</div>
+      <div class="desk">
+        <div class="topnav"><div class="brand"><span class="mark">U</span>Undercover</div><span class="tabs" style="margin-left:auto;padding:3px"><span class="on" style="padding:5px 12px">VI</span><span style="padding:5px 12px">EN</span></span></div>
+        <div class="page" style="flex-direction:row;align-items:center;gap:60px;padding:0 80px">
+          <div class="grow stack" style="gap:22px">
+            <div><div class="u-label" style="margin-bottom:8px">Trò chơi suy luận cho 4–10 người</div><div class="u-h1" style="font-size:52px">Ai đang nói dối<br>về từ bí mật?</div></div>
+            <p class="u-dim" style="font-size:17px">Mỗi người nhận một từ. Vài người nhận từ hơi khác. Một người không nhận gì. Mô tả, nghi ngờ, bỏ phiếu — trước khi kẻ giả bị lộ hoặc bạn bị loại.</p>
+            <div class="role-mini">
+              <div class="civ"><div class="n">Dân thường</div><div class="d">Tìm ra kẻ khác từ</div></div>
+              <div class="uc"><div class="n">Gián điệp</div><div class="d">Từ hơi khác · giả vờ</div></div>
+              <div class="mw"><div class="n">Mr. White</div><div class="d">Không có từ · đoán bừa</div></div>
+            </div>
+          </div>
+          <div class="card" style="width:420px;padding:26px" >
+            <div class="stack" style="gap:14px">
+              <div class="u-h2">Vào chơi</div>
+              <div><div class="u-label" style="margin-bottom:6px">Tên hiển thị</div><div class="input focus">Minh Anh</div></div>
+              <span class="btn pri lg wide">Chơi ngay</span>
+              <div class="info-row"><span>ⓘ</span><span><b>Tài khoản lưu trên trình duyệt này.</b> Xoá dữ liệu trang hoặc đổi máy là mất lịch sử và xu. Không cần mật khẩu.</span></div>
+              <div class="u-dim u-small" style="text-align:center">Chế độ Google (nếu bật): nút "Tiếp tục với Google" đứng trên, "hoặc chơi với tên tạm" đứng dưới.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="board"><div class="cap"><b>Mobile</b>390 × 844</div>
+      <div class="phone"><div class="sb"></div>
+        <div class="mtop"><div class="brand"><span class="mark">U</span>Undercover</div><span class="tabs" style="margin-left:auto;padding:3px"><span class="on" style="padding:4px 10px">VI</span><span style="padding:4px 10px">EN</span></span></div>
+        <div class="page" style="justify-content:center;gap:20px">
+          <div><div class="u-label" style="margin-bottom:6px">Trò chơi suy luận 4–10 người</div><div class="u-h1">Ai đang nói dối về từ bí mật?</div></div>
+          <div class="role-mini" style="grid-template-columns:1fr 1fr 1fr">
+            <div class="civ"><div class="n">Dân</div><div class="d">Tìm kẻ lạ</div></div>
+            <div class="uc"><div class="n">Gián điệp</div><div class="d">Giả vờ</div></div>
+            <div class="mw"><div class="n">Mr. White</div><div class="d">Đoán bừa</div></div>
+          </div>
+          <div class="card stack" style="gap:12px">
+            <div><div class="u-label" style="margin-bottom:6px">Tên hiển thị</div><div class="input ph">Tên của bạn</div></div>
+            <span class="btn pri lg wide">Chơi ngay</span>
+            <div class="info-row"><span>ⓘ</span><span><b>Lưu trên máy này.</b> Đổi máy hoặc xoá dữ liệu là mất xu.</span></div>
+          </div>
+        </div>
+        <div class="home-ind"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =============================================================== -->
+<section class="part" id="home">
+  <h2>4 · Home — "Chơi"</h2>
+  <p class="why">Một hành động chính (Tạo phòng), một hành động phụ ngay cạnh (nhập 4 ký tự → Vào). Bên phải: tôi là ai hôm nay, ván gần nhất, cách chơi. Không còn màn "Nhập mã" riêng.</p>
+  <div class="boards">
+    <div class="board"><div class="cap"><b>Desktop</b></div>
+      <div class="desk">
+        <div class="topnav"><div class="brand"><span class="mark">U</span>Undercover</div>
+          <div class="navlinks"><span class="on">Chơi</span><span>Xếp hạng</span><span>Hồ sơ</span></div>
+          <div class="userchip"><span class="avatar sm">🐼</span><span class="name">Minh Anh</span><span class="coin sm"><i></i>460</span></div></div>
+        <div class="page">
+          <div class="two-col">
+            <div class="stack" style="gap:18px">
+              <div class="card" style="padding:28px;background:linear-gradient(160deg,#1A2140,#141A2E)">
+                <div class="u-label" style="margin-bottom:8px">Bắt đầu</div>
+                <div class="u-h1" style="margin-bottom:6px">Tụ tập bạn bè, tìm kẻ nói dối</div>
+                <p class="u-dim" style="margin-bottom:22px">Tạo phòng rồi gửi link. Cần 4 người để bắt đầu, tối đa 10.</p>
+                <div class="row" style="gap:14px"><span class="btn pri lg">Tạo phòng mới</span><span class="u-dim">hoặc</span>
+                  <div class="row" style="gap:8px"><div class="code-boxes"><span class="on">Y</span><span class="on">H</span><span class="on">X</span><span>&nbsp;</span></div><span class="btn lg disabled">Vào</span></div></div>
+              </div>
+              <div class="card">
+                <div class="row between" style="margin-bottom:12px"><div class="u-h3">Ván gần nhất</div><span class="u-dim u-small">Xem tất cả →</span></div>
+                <div class="row" style="gap:14px"><span class="chip lose">Thua</span><span class="chip uc">Gián điệp</span><span class="grow">Từ <b>làm tóc</b> · phòng YHXN · 3 vòng · bị lộ ở vòng 3</span><span class="coin"><i></i>+35</span><span class="u-dim u-small">23:15</span></div>
+              </div>
+            </div>
+            <div class="stack" style="gap:14px">
+              <div class="card">
+                <div class="row" style="gap:14px;margin-bottom:14px"><span class="avatar lg">🐼</span><div class="grow"><div class="u-h2">Minh Anh</div><div class="row" style="gap:8px;margin-top:4px"><span class="tier gold"><b></b>Vàng</span><span class="u-dim u-small">#4 bảng xếp hạng</span></div></div></div>
+                <div class="tiles"><div class="tile"><span class="v">12</span><span class="k">Ván</span></div><div class="tile"><span class="v">58%</span><span class="k">Thắng</span></div><div class="tile"><span class="v">3</span><span class="k">Chuỗi</span></div><div class="tile"><span class="v" style="color:var(--coin)">460</span><span class="k">Xu</span></div></div>
+              </div>
+              <div class="card paper">
+                <div class="row between"><div><div class="u-h3">Cách chơi trong 60 giây</div><div class="u-dim u-small">6 bước, có hình</div></div><span class="btn sm" style="background:var(--paper-ink);color:var(--paper);border-color:transparent">Xem</span></div>
+              </div>
+              <div class="card flat"><div class="u-label" style="margin-bottom:6px">Thưởng hằng ngày</div><div class="row between"><span>Ván đầu tiên hôm nay</span><span class="coin"><i></i>+25</span></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="board"><div class="cap"><b>Mobile</b>tab bar dưới</div>
+      <div class="phone"><div class="sb"></div>
+        <div class="mtop"><div class="brand"><span class="mark">U</span>Undercover</div><div class="userchip" style="margin-left:auto"><span class="avatar xs">🐼</span><span class="coin sm"><i></i>460</span></div></div>
+        <div class="page">
+          <div class="card" style="padding:22px 18px;background:linear-gradient(160deg,#1A2140,#141A2E)">
+            <div class="u-h1" style="font-size:28px;margin-bottom:6px">Tụ tập bạn bè, tìm kẻ nói dối</div>
+            <p class="u-dim u-small" style="margin-bottom:16px">Cần 4 người để bắt đầu, tối đa 10.</p>
+            <span class="btn pri lg wide">Tạo phòng mới</span>
+            <div class="row" style="gap:8px;margin-top:12px"><div class="code-boxes" style="gap:6px"><span style="width:48px;height:54px;font-size:24px">&nbsp;</span><span style="width:48px;height:54px;font-size:24px">&nbsp;</span><span style="width:48px;height:54px;font-size:24px">&nbsp;</span><span style="width:48px;height:54px;font-size:24px">&nbsp;</span></div><span class="btn grow disabled">Vào</span></div>
+          </div>
+          <div class="card">
+            <div class="row between" style="margin-bottom:10px"><div class="u-h3">Ván gần nhất</div><span class="coin"><i></i>+35</span></div>
+            <div class="row" style="gap:8px"><span class="chip lose">Thua</span><span class="chip uc">Gián điệp</span><span class="u-dim u-small grow">làm tóc · 3 vòng</span></div>
+          </div>
+          <div class="card paper"><div class="row between"><div><div class="u-h3">Cách chơi 60 giây</div><div class="u-dim u-small">6 bước, có hình</div></div><span class="btn sm" style="background:var(--paper-ink);color:var(--paper);border-color:transparent">Xem</span></div></div>
+        </div>
+        <div class="tabbar">
+          <span class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12l7-7 7 7v8H5z"/></svg>Chơi</span>
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h16M7 20V9M12 20V4M17 20v-6"/></svg>Xếp hạng</span>
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>Hồ sơ</span>
+        </div>
+        <div class="home-ind"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =============================================================== -->
+<section class="part" id="profile">
+  <h2>5 · Hồ sơ &amp; Thống kê</h2>
+  <p class="why">Đầu trang: tôi. Bốn số lớn. Hiệu suất theo vai là thanh, không phải bảng không tiêu đề. Lịch sử là danh sách có kết quả rõ (Thắng/Thua), vai, từ, xu. Sửa tên/avatar mở sheet riêng; Đăng xuất là ghost ở cuối.</p>
+  <div class="boards">
+    <div class="board"><div class="cap"><b>Desktop</b></div>
+      <div class="desk">
+        <div class="topnav"><div class="brand"><span class="mark">U</span>Undercover</div>
+          <div class="navlinks"><span>Chơi</span><span>Xếp hạng</span><span class="on">Hồ sơ</span></div>
+          <div class="userchip"><span class="avatar sm">🐼</span><span class="name">Minh Anh</span><span class="coin sm"><i></i>460</span></div></div>
+        <div class="page">
+          <div class="row" style="gap:18px">
+            <span class="avatar lg">🐼</span>
+            <div class="grow"><div class="row" style="gap:12px"><div class="u-h1" style="font-size:30px">Minh Anh</div><span class="tier gold"><b></b>Vàng</span></div><div class="u-dim">Tham gia 16 tháng 8 · #4 bảng xếp hạng</div></div>
+            <span class="btn">Sửa hồ sơ</span>
+          </div>
+          <div class="two-col" style="grid-template-columns:1fr 1.4fr">
+            <div class="stack" style="gap:14px">
+              <div class="tiles two"><div class="tile"><span class="v">12</span><span class="k">Ván đã chơi</span></div><div class="tile"><span class="v">58%</span><span class="k">Tỉ lệ thắng</span></div><div class="tile"><span class="v">3</span><span class="k">Chuỗi thắng · kỷ lục 5</span></div><div class="tile"><span class="v" style="color:var(--coin)">460</span><span class="k">Xu</span></div></div>
+              <div class="card">
+                <div class="u-h3" style="margin-bottom:12px">Hiệu suất theo vai</div>
+                <div class="stack" style="gap:12px">
+                  <div><div class="row between u-small" style="margin-bottom:4px"><span class="chip civ">Dân thường</span><span>7 ván · <b>71%</b></span></div><div class="bar"><i style="width:71%;background:var(--safe)"></i></div></div>
+                  <div><div class="row between u-small" style="margin-bottom:4px"><span class="chip uc">Gián điệp</span><span>4 ván · <b>25%</b></span></div><div class="bar"><i style="width:25%;background:var(--signal)"></i></div></div>
+                  <div><div class="row between u-small" style="margin-bottom:4px"><span class="chip mw">Mr. White</span><span>1 ván · <b>100%</b></span></div><div class="bar"><i style="width:100%;background:var(--wild)"></i></div></div>
+                </div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="row between" style="margin-bottom:8px"><div class="u-h3">Lịch sử</div><span class="u-dim u-small">20 ván gần nhất</span></div>
+              <div class="list">
+                <div class="it"><span class="chip lose">Thua</span><span class="chip uc">Gián điệp</span><span class="grow">làm tóc <span class="u-dim">· YHXN · 3 vòng</span></span><span class="coin"><i></i>+35</span><span class="u-dim u-small" style="width:70px;text-align:right">Hôm nay</span></div>
+                <div class="it"><span class="chip win">Thắng</span><span class="chip civ">Dân</span><span class="grow">cà phê <span class="u-dim">· KQ2A · 2 vòng</span></span><span class="coin"><i></i>+40</span><span class="u-dim u-small" style="width:70px;text-align:right">Hôm qua</span></div>
+                <div class="it"><span class="chip win">Thắng</span><span class="chip civ">Dân</span><span class="grow">bãi biển <span class="u-dim">· KQ2A · 4 vòng</span></span><span class="coin"><i></i>+45</span><span class="u-dim u-small" style="width:70px;text-align:right">Hôm qua</span></div>
+                <div class="it"><span class="chip win">Thắng</span><span class="chip mw">Mr. White</span><span class="grow">đoán đúng "xe đạp" <span class="u-dim">· 7PLM</span></span><span class="coin"><i></i>+60</span><span class="u-dim u-small" style="width:70px;text-align:right">2 thg 9</span></div>
+                <div class="it"><span class="chip lose">Thua</span><span class="chip civ">Dân</span><span class="grow">bánh mì <span class="u-dim">· 7PLM · 5 vòng</span></span><span class="coin"><i></i>+15</span><span class="u-dim u-small" style="width:70px;text-align:right">2 thg 9</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="row" style="margin-top:auto"><span class="btn ghost">Đăng xuất</span><span class="u-dim u-small">Tài khoản khách lưu trên trình duyệt này.</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="board"><div class="cap"><b>Mobile</b></div>
+      <div class="phone"><div class="sb"></div>
+        <div class="mtop"><div class="ttl">Hồ sơ</div><span class="btn sm">Sửa</span></div>
+        <div class="page">
+          <div class="row" style="gap:14px"><span class="avatar lg">🐼</span><div><div class="u-h2">Minh Anh</div><div class="row" style="gap:8px;margin-top:4px"><span class="tier gold"><b></b>Vàng</span><span class="u-dim u-small">#4</span></div></div></div>
+          <div class="tiles"><div class="tile"><span class="v">12</span><span class="k">Ván</span></div><div class="tile"><span class="v">58%</span><span class="k">Thắng</span></div><div class="tile"><span class="v">3</span><span class="k">Chuỗi</span></div><div class="tile"><span class="v" style="color:var(--coin)">460</span><span class="k">Xu</span></div></div>
+          <div class="tabs"><span class="on">Thống kê</span><span>Lịch sử</span></div>
+          <div class="card">
+            <div class="u-h3" style="margin-bottom:12px">Hiệu suất theo vai</div>
+            <div class="stack" style="gap:12px">
+              <div><div class="row between u-small" style="margin-bottom:4px"><span class="chip civ">Dân thường</span><span>7 ván · <b>71%</b></span></div><div class="bar"><i style="width:71%;background:var(--safe)"></i></div></div>
+              <div><div class="row between u-small" style="margin-bottom:4px"><span class="chip uc">Gián điệp</span><span>4 ván · <b>25%</b></span></div><div class="bar"><i style="width:25%;background:var(--signal)"></i></div></div>
+              <div><div class="row between u-small" style="margin-bottom:4px"><span class="chip mw">Mr. White</span><span>1 ván · <b>100%</b></span></div><div class="bar"><i style="width:100%;background:var(--wild)"></i></div></div>
+            </div>
+          </div>
+          <div class="card"><div class="row between"><div><div class="u-h3">Ván gần nhất</div><div class="row u-small" style="gap:6px;margin-top:4px"><span class="chip lose">Thua</span><span class="chip uc">Gián điệp</span></div></div><span class="coin"><i></i>+35</span></div></div>
+          <span class="btn ghost" style="margin-top:auto">Đăng xuất</span>
+        </div>
+        <div class="tabbar">
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12l7-7 7 7v8H5z"/></svg>Chơi</span>
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h16M7 20V9M12 20V4M17 20v-6"/></svg>Xếp hạng</span>
+          <span class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>Hồ sơ</span>
+        </div>
+        <div class="home-ind"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =============================================================== -->
+<section class="part" id="rank">
+  <h2>6 · Xếp hạng &amp; Xem lại ván</h2>
+  <p class="why">Bảng xếp hạng: hàng của tôi luôn ghim dưới cùng dù ở hạng 40. Cột nói rõ "thắng / ván", không phải "9/12". Xem lại ván: đầu là kết quả + ai là ai, sau là dòng thời gian theo vòng — manh mối là bong bóng có avatar, phán quyết là một dòng nổi bật.</p>
+  <div class="boards">
+    <div class="board"><div class="cap"><b>Desktop</b>Xếp hạng</div>
+      <div class="desk">
+        <div class="topnav"><div class="brand"><span class="mark">U</span>Undercover</div>
+          <div class="navlinks"><span>Chơi</span><span class="on">Xếp hạng</span><span>Hồ sơ</span></div>
+          <div class="userchip"><span class="avatar sm">🐼</span><span class="name">Minh Anh</span><span class="coin sm"><i></i>460</span></div></div>
+        <div class="page" style="max-width:760px">
+          <div class="row between"><div><div class="u-h1" style="font-size:30px">Xếp hạng</div><div class="u-dim">Theo xu tích luỹ · 38 người chơi</div></div><div class="tabs" style="width:220px"><span class="on">Tất cả</span><span>Tuần này</span></div></div>
+          <div class="card" style="padding:8px 14px">
+            <div class="row u-label" style="padding:8px 4px;gap:12px"><span style="width:26px">#</span><span class="grow">Người chơi</span><span style="width:110px">Thắng / ván</span><span style="width:90px;text-align:right">Xu</span></div>
+            <div class="list">
+              <div class="it"><span class="rank-n top">1</span><span class="avatar sm">🐸</span><span class="grow">Long <span class="tier gold" style="margin-left:6px"><b></b>Vàng</span></span><span style="width:110px">9 / 12</span><span class="coin" style="width:90px;justify-content:flex-end"><i></i>460</span></div>
+              <div class="it"><span class="rank-n top">2</span><span class="avatar sm">🐸</span><span class="grow">Yên yên</span><span style="width:110px">6 / 12</span><span class="coin" style="width:90px;justify-content:flex-end"><i></i>360</span></div>
+              <div class="it"><span class="rank-n top">3</span><span class="avatar sm">🐻</span><span class="grow">Ngọc dân thường luôn</span><span style="width:110px">6 / 12</span><span class="coin" style="width:90px;justify-content:flex-end"><i></i>355</span></div>
+              <div class="it me"><span class="rank-n">4</span><span class="avatar sm">🐼</span><span class="grow">Minh Anh <span class="u-dim u-small">· bạn</span></span><span style="width:110px">7 / 12</span><span class="coin" style="width:90px;justify-content:flex-end"><i></i>460</span></div>
+              <div class="it"><span class="rank-n">5</span><span class="avatar sm">🦊</span><span class="grow">Tuan</span><span style="width:110px">5 / 12</span><span class="coin" style="width:90px;justify-content:flex-end"><i></i>305</span></div>
+              <div class="it"><span class="rank-n">6</span><span class="avatar sm">🐱</span><span class="grow">Trang nè</span><span style="width:110px">3 / 11</span><span class="coin" style="width:90px;justify-content:flex-end"><i></i>265</span></div>
+              <div class="it"><span class="rank-n">7</span><span class="avatar sm">🐨</span><span class="grow">Phuong la dan</span><span style="width:110px">4 / 8</span><span class="coin" style="width:90px;justify-content:flex-end"><i></i>245</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="board"><div class="cap"><b>Mobile</b>Xếp hạng · hàng của tôi ghim</div>
+      <div class="phone"><div class="sb"></div>
+        <div class="mtop"><div class="ttl">Xếp hạng</div><div class="tabs" style="width:160px;padding:3px"><span class="on" style="padding:5px">Tất cả</span><span style="padding:5px">Tuần</span></div></div>
+        <div class="page" style="gap:0;position:relative">
+          <div class="list">
+            <div class="it"><span class="rank-n top">1</span><span class="avatar sm">🐸</span><span class="grow">Long<br><span class="u-dim u-small">9 thắng / 12 ván</span></span><span class="coin"><i></i>460</span></div>
+            <div class="it"><span class="rank-n top">2</span><span class="avatar sm">🐸</span><span class="grow">Yên yên<br><span class="u-dim u-small">6 / 12</span></span><span class="coin"><i></i>360</span></div>
+            <div class="it"><span class="rank-n top">3</span><span class="avatar sm">🐻</span><span class="grow">Ngọc dân thường luôn<br><span class="u-dim u-small">6 / 12</span></span><span class="coin"><i></i>355</span></div>
+            <div class="it"><span class="rank-n">4</span><span class="avatar sm">🦊</span><span class="grow">Tuan<br><span class="u-dim u-small">5 / 12</span></span><span class="coin"><i></i>305</span></div>
+            <div class="it"><span class="rank-n">5</span><span class="avatar sm">🐱</span><span class="grow">Trang nè<br><span class="u-dim u-small">3 / 11</span></span><span class="coin"><i></i>265</span></div>
+            <div class="it"><span class="rank-n">6</span><span class="avatar sm">🐨</span><span class="grow">Phuong la dan<br><span class="u-dim u-small">4 / 8</span></span><span class="coin"><i></i>245</span></div>
+            <div class="it"><span class="rank-n">7</span><span class="avatar sm">🐹</span><span class="grow">Ben<br><span class="u-dim u-small">1 / 1</span></span><span class="coin"><i></i>60</span></div>
+          </div>
+          <div class="list" style="position:absolute;left:16px;right:16px;bottom:10px"><div class="it me" style="background:var(--s2);box-shadow:0 10px 24px rgba(0,0,0,.5)"><span class="rank-n">23</span><span class="avatar sm">🐼</span><span class="grow">Bạn<br><span class="u-dim u-small">1 thắng / 1 ván</span></span><span class="coin"><i></i>35</span></div></div>
+        </div>
+        <div class="tabbar">
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12l7-7 7 7v8H5z"/></svg>Chơi</span>
+          <span class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h16M7 20V9M12 20V4M17 20v-6"/></svg>Xếp hạng</span>
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>Hồ sơ</span>
+        </div>
+        <div class="home-ind"></div>
+      </div>
+    </div>
+    <div class="board"><div class="cap"><b>Mobile</b>Xem lại ván (desktop: cùng nội dung trong drawer phải 480px)</div>
+      <div class="phone"><div class="sb"></div>
+        <div class="mtop"><span class="btn icon ghost">←</span><div class="ttl">Phòng YHXN</div><span class="u-dim u-small">Hôm nay 23:15</span></div>
+        <div class="page" style="overflow:hidden">
+          <div class="card paper">
+            <div class="row between"><div><div class="big-res lose" style="font-size:24px">Bạn thua</div><div class="u-dim u-small">Phe Dân thắng · gián điệp bị lộ vòng 3</div></div><span class="coin"><i></i>+35</span></div>
+            <div class="reveal" style="margin-top:12px">
+              <div class="uc"><span class="avatar sm">🐼</span><span>Bạn</span><span class="rl">Gián điệp</span><span class="u-dim">làm tóc</span></div>
+              <div class="civ"><span class="avatar sm">🐧</span><span>Linh</span><span class="rl">Dân</span><span class="u-dim">làm nail</span></div>
+              <div class="mw"><span class="avatar sm">🦝</span><span>Minh</span><span class="rl">Mr. White</span><span class="u-dim">—</span></div>
+              <div class="civ"><span class="avatar sm">🐻</span><span>Hà</span><span class="rl">Dân</span><span class="u-dim">làm nail</span></div>
+            </div>
+          </div>
+          <div class="clue-round">Vòng 1</div>
+          <div class="clue"><span class="avatar xs">🐧</span><div><div class="who">Linh</div><div class="t">mua ở chợ</div></div></div>
+          <div class="clue"><span class="avatar xs">🐻</span><div><div class="who">Hà</div><div class="t">nó màu vàng</div></div></div>
+          <div class="clue"><span class="avatar xs">🦝</span><div><div class="who">Minh</div><div class="t">ăn buổi sáng</div></div></div>
+          <div class="row" style="gap:8px;padding:6px 0"><span class="chip mw">Minh bị loại · Mr. White</span><span class="u-dim u-small">đoán "xoài" ✗</span></div>
+          <div class="clue-round">Vòng 2</div>
+          <div class="clue"><span class="avatar xs">🐻</span><div><div class="who">Hà</div><div class="t">ăn buổi sáng</div></div></div>
+          <div class="row" style="gap:8px;padding:6px 0"><span class="chip">Hoà phiếu · không ai bị loại</span></div>
+          <div class="clue-round">Vòng 3</div>
+          <div class="clue"><span class="avatar xs">🐼</span><div><div class="who">Bạn</div><div class="t">có gương to</div></div></div>
+          <div class="row" style="gap:8px;padding:6px 0"><span class="chip uc">Bạn bị loại · Gián điệp</span></div>
+        </div>
+        <div class="home-ind"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =============================================================== -->
+<section class="part" id="lobby">
+  <h2>7 · Sảnh chờ</h2>
+  <p class="why">Sân khấu giữ nguyên. HUD đổi thành ba vùng cố định: <b>top bar</b> (mã phòng · phase · menu), <b>banner</b> ngay dưới top bar cho mọi thông điệp (không bao giờ đặt ở tâm bàn), <b>dock</b> dưới cùng cho hành động của phase. Desktop có rail phải với 3 tab: Người chơi · Cài đặt · Chat. Mobile: rail thành bottom sheet, dock luôn hiện.</p>
+  <div class="boards">
+    <div class="board"><div class="cap"><b>Desktop</b>host, 4/10 người, tất cả sẵn sàng</div>
+      <div class="desk" style="flex-direction:row">
+        <div class="stage">
+          <div class="sky-hills"></div><div class="table"></div>
+          <div class="hud-top"><span class="roomchip"><span class="dot"></span>YHXN <span class="u-dim" style="font-weight:700;letter-spacing:0;font-size:12px">Sao chép link</span></span><span class="phase">Sảnh chờ <span class="sub">4 / 10</span></span><span class="menu">⋯</span></div>
+          <div class="banner"><span class="l">Đủ người.</span> Rung chuông để bắt đầu — hoặc mời thêm.</div>
+          <div class="seat" style="left:20%;top:44%"><div class="fig">🐧</div><span class="tag">Linh <span class="ok">✓</span></span></div>
+          <div class="seat" style="left:40%;top:30%"><div class="fig">🦝</div><span class="tag">Minh <span class="ok">✓</span></span></div>
+          <div class="seat" style="left:62%;top:30%"><div class="fig">🐻</div><span class="tag">Hà <span class="ok">✓</span></span></div>
+          <div class="seat ghost" style="left:82%;top:44%"><div class="fig">+</div><span class="tag">Mời</span></div>
+          <div class="seat" style="left:50%;top:74%"><div class="fig">🐼</div><span class="tag"><span class="host">★</span> Bạn</span></div>
+          <div class="dock"><span class="btn">Mời bạn bè</span><span class="status">Gián điệp <b>2</b> · Mr. White <b>1</b> · Từ <b>Tiếng Việt</b> · Thế giới <b>Ngẫu nhiên</b></span><span class="btn pri lg">Rung chuông bắt đầu</span><span class="mic">🎙</span></div>
+        </div>
+        <div class="rail">
+          <div class="rtabs"><span class="on">Người chơi 4</span><span>Cài đặt</span><span>Chat</span></div>
+          <div class="rbody">
+            <div class="player-row"><span class="avatar xs">🐼</span>Bạn <span class="chip" style="height:22px;font-size:11px">Chủ phòng</span><span class="st">—</span></div>
+            <div class="player-row"><span class="avatar xs">🐧</span>Linh<span class="st">Sẵn sàng</span></div>
+            <div class="player-row"><span class="avatar xs">🦝</span>Minh<span class="st">Sẵn sàng</span></div>
+            <div class="player-row"><span class="avatar xs">🐻</span>Hà<span class="st">Sẵn sàng</span></div>
+            <div class="player-row" style="opacity:.5"><span class="avatar xs">?</span>Ghế trống ×6<span class="st wait">Mời</span></div>
+            <div class="u-label" style="margin-top:8px">Cài đặt ván</div>
+            <div class="set-summary"><div><span class="k">Gián điệp</span><span class="v">2</span></div><div><span class="k">Mr. White</span><span class="v">1 · không đi đầu</span></div><div><span class="k">Bộ từ</span><span class="v">Tiếng Việt</span></div><div><span class="k">Thời gian mô tả</span><span class="v">30 giây</span></div></div>
+            <span class="btn sm">Chỉnh cài đặt</span>
+          </div>
+          <div class="rfoot"><div class="input ph" style="min-height:42px">Nhắn cả phòng…</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="board"><div class="cap"><b>Mobile</b>khách, 3/10, chưa đủ</div>
+      <div class="phone">
+        <div class="stage">
+          <div class="sky-hills"></div><div class="table" style="width:70%;top:46%"></div>
+          <div class="hud-top"><span class="roomchip"><span class="dot"></span>YHXN</span><span class="phase" style="padding-right:14px">Sảnh <span class="sub">3/10</span></span><span class="menu">⋯</span></div>
+          <div class="banner"><span class="l">Cần thêm 1 người.</span> Gửi link cho bạn bè.</div>
+          <div class="seat" style="left:22%;top:38%"><div class="fig">🐧</div><span class="tag">Linh <span class="ok">✓</span></span></div>
+          <div class="seat" style="left:78%;top:38%"><div class="fig">🦝</div><span class="tag"><span class="host">★</span> Minh</span></div>
+          <div class="seat ghost" style="left:50%;top:30%"><div class="fig">+</div><span class="tag">Mời</span></div>
+          <div class="seat" style="left:50%;top:66%"><div class="fig">🐼</div><span class="tag">Bạn</span></div>
+          <div class="sheet" style="bottom:0">
+            <div class="grab"></div>
+            <div class="tabs"><span class="on">Người chơi 3</span><span>Cài đặt</span><span>Chat</span></div>
+            <div class="player-row"><span class="avatar xs">🦝</span>Minh <span class="chip" style="height:22px;font-size:11px">Chủ phòng</span><span class="st">—</span></div>
+            <div class="player-row"><span class="avatar xs">🐧</span>Linh<span class="st">Sẵn sàng</span></div>
+            <div class="player-row"><span class="avatar xs">🐼</span>Bạn<span class="st wait">Chưa sẵn sàng</span></div>
+            <div class="row" style="gap:10px;margin-top:4px"><span class="btn grow">Mời bạn bè</span><span class="btn pri grow">Sẵn sàng</span><span class="mic" style="width:48px;height:48px;border-radius:14px;background:var(--s2);border:1.5px solid var(--line2);display:grid;place-items:center">🎙</span></div>
+          </div>
+        </div>
+        <div class="home-ind"></div>
+      </div>
+    </div>
+  </div>
+  <div class="notes">
+    <div class="note"><b>Menu ⋯</b>Cách chơi · Âm thanh · Chế độ yên tĩnh · Ngôn ngữ · Rời phòng (có xác nhận thật, không đếm giờ).</div>
+    <div class="note"><b>Sao chép link</b>Bấm mã phòng → toast "Đã sao chép link" 2 giây. Nút Mời bạn bè mở share sheet (native) hoặc hộp link + QR.</div>
+    <div class="note"><b>Tại sao dock chứa tóm tắt cài đặt</b>Khách biết luật ván trước khi bắt đầu mà không cần mở gì. Host bấm vào để chỉnh.</div>
+    <div class="note"><b>Fix kỹ thuật</b>Stage <code>position:fixed; inset:0; overflow:hidden</code>. Scene scale bằng <code>--scale: min(100vw/1280, 100vh/800)</code>. Không còn <code>.p-*</code> cuộn được.</div>
+  </div>
+</section>
+
+<!-- =============================================================== -->
+<section class="part" id="game">
+  <h2>8 · Trong ván — mô tả, thảo luận, bỏ phiếu</h2>
+  <p class="why">Phase + timer là một cụm duy nhất giữa top bar, luôn cùng chỗ, timer chuyển đỏ khi &lt;10s. Từ của bạn là pill giấy góc trái, ẩn mặc định, giữ để xem. Dock đổi theo phase: ô manh mối (lượt bạn) → trạng thái chờ → nút mở bỏ phiếu → nút bỏ qua. Bỏ phiếu vẫn chạm nhân vật.</p>
+  <div class="boards">
+    <div class="board"><div class="cap"><b>Desktop</b>Vòng 2 · Mô tả · lượt của bạn</div>
+      <div class="desk" style="flex-direction:row">
+        <div class="stage dusk">
+          <div class="sky-hills"></div><div class="table"></div>
+          <div class="hud-top"><span class="roomchip"><span class="dot"></span>YHXN</span><span class="phase">Vòng 2 · Mô tả <span class="sub">lượt của bạn</span><span class="timer">0:21</span></span><span class="menu">⋯</span></div>
+          <div class="wordpill"><span class="k">Từ của bạn</span><span class="mask">••••••</span><span>👁</span></div>
+          <div class="banner">Một câu về từ của bạn. Đừng lộ liễu quá.</div>
+          <div class="seat" style="left:20%;top:44%"><div class="fig">🐧</div><span class="tag">Linh</span></div>
+          <div class="seat dim" style="left:40%;top:30%"><div class="fig">🦝</div><span class="tag">Minh · bị loại</span></div>
+          <div class="seat" style="left:62%;top:30%"><div class="bubble">ăn buổi sáng</div><div class="fig">🐻</div><span class="tag">Hà</span></div>
+          <div class="seat spot" style="left:50%;top:74%"><div class="fig">🐼</div><span class="tag">Bạn</span></div>
+          <div class="dock"><div class="clue">Nhập từ mô tả của bạn…<span class="send">➤</span></div><span class="mic">🎙</span></div>
+        </div>
+        <div class="rail">
+          <div class="rtabs"><span class="on">Manh mối</span><span>Chat 2</span><span>Người chơi</span></div>
+          <div class="rbody">
+            <div class="clue-round">Vòng 1</div>
+            <div class="clue"><span class="avatar xs">🐧</span><div><div class="who">Linh</div><div class="t">mua ở chợ</div></div></div>
+            <div class="clue"><span class="avatar xs">🐻</span><div><div class="who">Hà</div><div class="t">nó màu vàng</div></div></div>
+            <div class="clue"><span class="avatar xs">🦝</span><div><div class="who">Minh</div><div class="t">ăn buổi sáng</div></div></div>
+            <div class="row" style="gap:8px"><span class="chip mw" style="height:24px;font-size:12px">Minh bị loại · Mr. White</span></div>
+            <div class="clue-round">Vòng 2</div>
+            <div class="clue"><span class="avatar xs">🐻</span><div><div class="who">Hà</div><div class="t">ăn buổi sáng</div></div></div>
+            <div class="clue" style="opacity:.5"><span class="avatar xs">🐼</span><div><div class="who">Bạn</div><div class="t" style="border-left-color:var(--line2);background:var(--s2);color:var(--dim)">đang gõ…</div></div></div>
+          </div>
+          <div class="rfoot"><div class="input ph" style="min-height:42px">Chat mở khi thảo luận</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="board"><div class="cap"><b>Mobile</b>Vòng 2 · Mô tả · lượt của bạn</div>
+      <div class="phone">
+        <div class="stage dusk">
+          <div class="sky-hills"></div><div class="table" style="width:70%;top:46%"></div>
+          <div class="hud-top"><span class="roomchip"><span class="dot"></span>YHXN</span><span class="phase">Mô tả<span class="timer">0:21</span></span><span class="menu">⋯</span></div>
+          <div class="wordpill"><span class="k">Từ</span><span class="mask">••••••</span><span>👁</span></div>
+          <div class="seat" style="left:22%;top:38%"><div class="fig">🐧</div><span class="tag">Linh</span></div>
+          <div class="seat" style="left:78%;top:38%"><div class="bubble">ăn buổi sáng</div><div class="fig">🐻</div><span class="tag">Hà</span></div>
+          <div class="seat dim" style="left:50%;top:28%"><div class="fig">🦝</div><span class="tag">Minh</span></div>
+          <div class="seat spot" style="left:50%;top:62%"><div class="fig">🐼</div><span class="tag">Bạn</span></div>
+          <div class="banner">Lượt của bạn — một câu về từ của bạn.</div>
+          <div class="dock"><span class="btn icon chatbtn">💬<span class="n">2</span></span><div class="clue">Từ mô tả…<span class="send">➤</span></div></div>
+        </div>
+        <div class="home-ind"></div>
+      </div>
+    </div>
+    <div class="board"><div class="cap"><b>Mobile</b>Bỏ phiếu · chạm nhân vật</div>
+      <div class="phone">
+        <div class="stage dusk">
+          <div class="sky-hills"></div><div class="table" style="width:70%;top:46%"></div>
+          <div class="hud-top"><span class="roomchip"><span class="dot"></span>YHXN</span><span class="phase">Bỏ phiếu<span class="timer hot">0:08</span></span><span class="menu">⋯</span></div>
+          <div class="banner">Chạm người bạn nghi ngờ. <span class="l">2/3 đã bỏ phiếu</span></div>
+          <div class="seat" style="left:22%;top:38%"><div class="fig">🐧</div><span class="tag">Linh <span class="ok">✓</span></span></div>
+          <div class="seat pick" style="left:78%;top:38%"><div class="fig">🐻</div><span class="tag">Hà <span class="ok">✓</span></span></div>
+          <div class="seat dim" style="left:50%;top:28%"><div class="fig">🦝</div><span class="tag">Minh</span></div>
+          <div class="seat" style="left:50%;top:62%"><div class="fig">🐼</div><span class="tag">Bạn</span></div>
+          <div class="dock"><span class="btn icon chatbtn">💬</span><span class="status">Bạn chọn: <b>Hà</b> — chạm lại để đổi</span><span class="btn">Bỏ qua</span></div>
+        </div>
+        <div class="home-ind"></div>
+      </div>
+    </div>
+    <div class="board"><div class="cap"><b>Mobile</b>Phán quyết · thẻ lật vai (giữ từ bản hiện tại)</div>
+      <div class="phone">
+        <div class="stage dusk">
+          <div class="sky-hills"></div><div class="table" style="width:70%;top:46%"></div><div class="veil"></div>
+          <div class="hud-top"><span class="roomchip"><span class="dot"></span>YHXN</span><span class="phase">Phán quyết</span><span class="menu">⋯</span></div>
+          <div class="banner">3 phiếu cho <span class="l">Bạn</span> · 1 cho Hà</div>
+          <div class="polaroid"><div class="ph">🐼<div class="stamp">GIÁN ĐIỆP</div></div><div class="n">Bạn</div><div class="u-small" style="color:var(--paper-dim)">bị loại · vòng 3</div></div>
+          <div class="dock"><span class="status" style="text-align:center">Chạm để tua nhanh</span></div>
+        </div>
+        <div class="home-ind"></div>
+      </div>
+    </div>
+  </div>
+  <div class="notes">
+    <div class="note"><b>Thảo luận</b>Dock: <span class="btn sm pri" style="min-height:30px">Mở bỏ phiếu 1/3</span> + mic + chat. Banner: "Bàn bạc rồi mở bỏ phiếu khi đa số sẵn sàng."</div>
+    <div class="note"><b>Mr. White đoán</b>Sheet giấy từ dưới lên: "Mr. White, đoán từ của phe Dân" + ô nhập + timer. Người khác thấy banner "Minh đang đoán…" và cả bàn tối đi.</div>
+    <div class="note"><b>Bị loại</b>Pill từ đổi thành "Bạn bị loại · xem tiếp". Dock chỉ còn chat (chỉ xem) + mic tắt.</div>
+    <div class="note"><b>Mất kết nối</b>Banner đỏ thay cho ConnectionBanner riêng: "Mất kết nối — đang thử lại". Cùng vùng, cùng kiểu.</div>
+  </div>
+</section>
+
+<!-- =============================================================== -->
+<section class="part" id="over">
+  <h2>9 · Kết thúc ván — result sheet</h2>
+  <p class="why">Khoảnh khắc đáng giá nhất của vòng chơi. Thứ tự: kết quả <em>của tôi</em> → xu nhận được (có breakdown) → ai là ai → hành động. Confetti giữ. Bảng vàng phòng đưa vào tab Người chơi của rail thay vì popup riêng.</p>
+  <div class="boards">
+    <div class="board"><div class="cap"><b>Desktop</b></div>
+      <div class="desk" style="flex-direction:row">
+        <div class="stage">
+          <div class="sky-hills"></div><div class="table"></div><div class="veil"></div>
+          <div class="hud-top"><span class="roomchip"><span class="dot"></span>YHXN</span><span class="phase">Kết thúc</span><span class="menu">⋯</span></div>
+          <div class="result"><div class="card paper stack" style="gap:16px;padding:24px">
+            <div class="row between"><div><div class="big-res lose">Bạn thua</div><div class="u-dim">Phe Dân thắng — gián điệp bị lộ ở vòng 3</div></div><div style="text-align:right"><div class="u-label">Nhận được</div><span class="coin lg"><i></i>+35</span></div></div>
+            <div class="earn"><div><span>Hoàn thành ván</span><span>+10</span></div><div><span>Sống sót đến vòng 3</span><span>+5</span></div><div><span>Thưởng ván đầu hôm nay</span><span>+20</span></div><div class="tot"><span>Tổng · số dư 495</span><span class="coin"><i></i>+35</span></div></div>
+            <div class="reveal">
+              <div class="uc"><span class="avatar">🐼</span><span>Bạn</span><span class="rl">Gián điệp</span><span class="u-dim">làm tóc</span></div>
+              <div class="civ"><span class="avatar">🐧</span><span>Linh</span><span class="rl">Dân</span><span class="u-dim">làm nail</span></div>
+              <div class="mw"><span class="avatar">🦝</span><span>Minh</span><span class="rl">Mr. White</span><span class="u-dim">đoán "xoài" ✗</span></div>
+              <div class="civ"><span class="avatar">🐻</span><span>Hà</span><span class="rl">Dân</span><span class="u-dim">làm nail</span></div>
+            </div>
+            <div class="row" style="gap:10px"><span class="btn pri lg grow" style="color:var(--lamp-ink)">Chơi lại · 3/4 sẵn sàng</span><span class="btn" style="background:transparent;color:var(--paper-ink);border-color:var(--paper-dim)">Rời phòng</span></div>
+          </div></div>
+        </div>
+        <div class="rail">
+          <div class="rtabs"><span class="on">Người chơi</span><span>Manh mối</span><span>Chat</span></div>
+          <div class="rbody">
+            <div class="u-label">Bảng vàng phòng · 3 ván</div>
+            <div class="player-row"><span class="rank-n top">1</span><span class="avatar xs">🐧</span>Linh<span class="st" style="color:var(--txt)">2 thắng</span></div>
+            <div class="player-row"><span class="rank-n top">2</span><span class="avatar xs">🐻</span>Hà<span class="st" style="color:var(--txt)">2 thắng</span></div>
+            <div class="player-row"><span class="rank-n">3</span><span class="avatar xs">🐼</span>Bạn<span class="st" style="color:var(--txt)">1 thắng</span></div>
+            <div class="player-row"><span class="rank-n">4</span><span class="avatar xs">🦝</span>Minh<span class="st" style="color:var(--txt)">0</span></div>
+          </div>
+          <div class="rfoot"><div class="input ph" style="min-height:42px">Nhắn cả phòng…</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="board"><div class="cap"><b>Mobile</b>sheet từ dưới, cuộn được</div>
+      <div class="phone">
+        <div class="stage">
+          <div class="sky-hills"></div><div class="table" style="width:70%;top:40%"></div><div class="veil"></div>
+          <div class="hud-top"><span class="roomchip"><span class="dot"></span>YHXN</span><span class="phase">Kết thúc</span><span class="menu">⋯</span></div>
+          <div class="result"><div class="card paper stack" style="gap:14px;padding:20px 18px 30px">
+            <div class="grab" style="width:44px;height:5px;border-radius:3px;background:var(--paper-dim);margin:0 auto;opacity:.5"></div>
+            <div class="row between"><div><div class="big-res lose">Bạn thua</div><div class="u-dim u-small">Phe Dân thắng · lộ ở vòng 3</div></div><span class="coin lg"><i></i>+35</span></div>
+            <div class="earn u-small"><div><span>Hoàn thành ván</span><span>+10</span></div><div><span>Sống sót đến vòng 3</span><span>+5</span></div><div><span>Ván đầu hôm nay</span><span>+20</span></div></div>
+            <div class="reveal">
+              <div class="uc"><span class="avatar sm">🐼</span><span>Bạn</span><span class="rl">Gián điệp</span></div>
+              <div class="civ"><span class="avatar sm">🐧</span><span>Linh</span><span class="rl">Dân</span></div>
+              <div class="mw"><span class="avatar sm">🦝</span><span>Minh</span><span class="rl">Mr. White</span></div>
+              <div class="civ"><span class="avatar sm">🐻</span><span>Hà</span><span class="rl">Dân</span></div>
+            </div>
+            <div class="row" style="gap:6px;justify-content:center"><span class="chip" style="background:var(--paper2);border-color:transparent;color:var(--paper-ink)">Dân: làm nail</span><span class="chip" style="background:var(--paper2);border-color:transparent;color:var(--signal)">Gián điệp: làm tóc</span></div>
+            <span class="btn pri lg wide">Chơi lại · 3/4 sẵn sàng</span>
+            <span class="btn wide" style="background:transparent;color:var(--paper-ink);border-color:var(--paper-dim)">Rời phòng</span>
+          </div></div>
+        </div>
+        <div class="home-ind"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =============================================================== -->
+<section class="part" id="flows">
+  <h2>10 · Các flow UX quan trọng</h2>
+  <div class="ds-grid">
+    <div>
+      <h3 class="u-h3" style="margin-bottom:8px">Người mới, nhận link /r/CODE</h3>
+      <pre class="mermaid">
+sequenceDiagram
+  participant U as Người mới
+  participant A as App
+  U->>A: mở /r/YHXN
+  A-->>U: Login (giữ nguyên đích /r/YHXN)
+  U->>A: nhập tên, Enter
+  A-->>U: vào thẳng sảnh YHXN (bỏ qua Home)
+  A-->>U: banner "Chào Minh Anh. Bấm Sẵn sàng khi xong."
+  U->>A: Sẵn sàng
+      </pre>
+      <h3 class="u-h3" style="margin:18px 0 8px">Sau ván</h3>
+      <pre class="mermaid">
+flowchart TD
+  O[Result sheet] -->|Chơi lại| L[Sảnh chờ · giữ ghế]
+  O -->|Rời phòng| C{Xác nhận}
+  C -->|Rời| H[Home · Ván gần nhất + xu đã cập nhật]
+  C -->|Ở lại| O
+  H -->|"Xem tất cả"| P[Hồ sơ · Lịch sử]
+      </pre>
+    </div>
+    <div>
+      <h3 class="u-h3" style="margin-bottom:8px">Một vòng chơi — vùng nào nói gì</h3>
+      <table class="tbl">
+        <tr><th>Phase</th><th>Top bar</th><th>Banner</th><th>Dock</th></tr>
+        <tr><td>Reveal</td><td>Vòng 1 · Nhận từ</td><td>—</td><td>Thẻ hồ sơ điệp vụ (giấy) che dock; host có "Đổi bộ từ ·2"</td></tr>
+        <tr><td>Mô tả</td><td>Vòng 1 · Mô tả · 0:30</td><td>Lượt của X / Lượt của bạn</td><td>Ô manh mối (lượt bạn) hoặc trạng thái chờ</td></tr>
+        <tr><td>Thảo luận</td><td>Thảo luận · 2:00</td><td>Bàn bạc, mở bỏ phiếu khi đa số sẵn sàng</td><td>Mở bỏ phiếu 1/3 · mic · chat</td></tr>
+        <tr><td>Bỏ phiếu</td><td>Bỏ phiếu · 0:20</td><td>Chạm người nghi ngờ · 2/3</td><td>Bạn chọn: Hà · Bỏ qua</td></tr>
+        <tr><td>Phán quyết</td><td>Phán quyết</td><td>3 phiếu cho Bạn</td><td>Chạm để tua nhanh</td></tr>
+        <tr><td>Mr. White</td><td>Mr. White đoán · 0:20</td><td>Minh đang đoán…</td><td>Sheet đoán (chỉ Mr. White)</td></tr>
+        <tr><td>Kết thúc</td><td>Kết thúc</td><td>—</td><td>Result sheet</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- =============================================================== -->
+<section class="part" id="decide">
+  <h2>11 · Những phần cần bạn quyết định</h2>
+  <div class="notes">
+    <div class="note ask"><b>A · Giữ diorama hay không?</b>Đề xuất này <b>giữ</b> sân khấu hoạt hình và chỉ thay lớp HUD + toàn bộ màn ngoài phòng. Phương án thay thế: bỏ diorama, thay bằng lưới ghế phẳng (rẻ hơn nhiều, mất bản sắc). Tôi khuyên giữ.</div>
+    <div class="note ask"><b>B · Rank là gì?</b>Hiện chỉ có xu. Đề xuất: giữ xu làm thước đo, thêm <b>tier</b> (Đồng / Bạc / Vàng) tính từ xu, hiển thị cạnh tên. Có làm "mùa" theo tuần/tháng không? Nếu có cần thêm bảng server.</div>
+    <div class="note ask"><b>C · Bảng vàng trong phòng</b>Đề xuất chuyển vào tab Người chơi của rail, bỏ popup và bỏ tấm bảng vẽ trên tường (không đọc được). Bạn có muốn giữ đồ vật trên tường như trang trí thuần tuý?</div>
+    <div class="note ask"><b>D · Từ của bạn ẩn mặc định?</b>Đề xuất ẩn, giữ ngón tay để xem (chống nhìn trộm khi chơi chung phòng). Hay hiện luôn và có nút ẩn?</div>
+    <div class="note ask"><b>E · Màu nút chính</b>Đổi từ đỏ sang amber (đèn bàn) để đỏ chỉ còn nghĩa "gián điệp / nguy hiểm". Đồng ý?</div>
+    <div class="note ask"><b>F · Routing</b>Thêm react-router (hoặc tự viết 5 route bằng <code>history</code>). Cần URL thật cho /rank, /me, /me/history/:id. Đồng ý thêm dependency?</div>
+    <div class="note ask"><b>G · Thứ tự triển khai</b>Đề xuất: (1) fix layout stage + HUD 3 vùng, (2) result sheet + refresh xu, (3) shell ngoài phòng (Login/Home/Hồ sơ/Rank + router + tab bar), (4) replay. Mỗi bước ship được riêng.</div>
+    <div class="note ask"><b>H · Google mode</b>Login mockup vẽ cho guest mode. Ở Google mode, có cho phép "chơi tạm không đăng nhập" không, hay bắt buộc Google?</div>
+  </div>
+</section>
+</div>

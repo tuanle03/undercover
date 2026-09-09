@@ -11,10 +11,12 @@ function Router() {
   const { me, loading } = useAuth()
   const { state } = useGame()
   if (loading) return null
-  if (!me) return <Login />
-  if (!state) return <Home />
-  // one stage carries the whole game, lobby included — exactly like the mockup
-  return <Stage />
+  return (
+    <>
+      {!state && <ConnectionBanner />}
+      {!me ? <Login /> : !state ? <Home /> : <Stage />}
+    </>
+  )
 }
 
 export default function App() {
@@ -22,7 +24,6 @@ export default function App() {
     <LangProvider>
       <AuthProvider>
         <GameProvider>
-          <ConnectionBanner />
           <VoiceProvider>
             <Router />
           </VoiceProvider>

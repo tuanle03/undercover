@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest'
-import { DEFAULT_SETTINGS } from '../../shared/types'
+import { DEFAULT_SETTINGS, MIN_PLAYERS, MAX_PLAYERS, maxUndercoversFor } from '../../shared/types'
 import {
   clampSettings, validateStart, assignRoles, tallyVotes, checkWin, deadlockWinner, normalizeGuess,
+  mrWhiteLastStand, lastStandWinner,
 } from '../src/rules'
 
 describe('clampSettings', () => {
@@ -30,28 +31,35 @@ describe('validateStart', () => {
     expect(validateStart(3, DEFAULT_SETTINGS)).toBe('NEED_MIN_PLAYERS')
     expect(validateStart(11, DEFAULT_SETTINGS)).toBe('TOO_MANY_PLAYERS')
   })
-  it('allows an even split under the new cap', () => {
-    // 4 players, 1 UC + 1 MrW = 2 bad vs 2 good -> now valid with floor(n/2) cap
-    expect(validateStart(4, { ...DEFAULT_SETTINGS, mrWhites: 0 })).toBeNull()
-    expect(validateStart(5, DEFAULT_SETTINGS)).toBeNull()
-    expect(validateStart(7, { ...DEFAULT_SETTINGS, undercovers: 3, mrWhites: 0 })).toBeNull()
-    expect(validateStart(6, { ...DEFAULT_SETTINGS, undercovers: 3, mrWhites: 0 })).toBeNull()
-  })
 
-  it('allows up to floor(n/2) bad players', () => {
-    expect(validateStart(6, { ...DEFAULT_SETTINGS, undercovers: 3, mrWhites: 0 })).toBeNull()
+  it('3/2/1 at six players is legal again — Mr. White no longer eats into the cap', () => {
     expect(validateStart(6, { ...DEFAULT_SETTINGS, undercovers: 2, mrWhites: 1 })).toBeNull()
-    expect(validateStart(4, { ...DEFAULT_SETTINGS, undercovers: 1, mrWhites: 1 })).toBeNull()
-    expect(validateStart(10, { ...DEFAULT_SETTINGS, undercovers: 3, mrWhites: 2 })).toBeNull()
   })
 
-  it('rejects more than floor(n/2) bad players', () => {
-    expect(validateStart(5, { ...DEFAULT_SETTINGS, undercovers: 3, mrWhites: 0 })).toBe('TOO_MANY_BAD')
-    expect(validateStart(7, { ...DEFAULT_SETTINGS, undercovers: 3, mrWhites: 2 })).toBe('TOO_MANY_BAD')
+  it('the default settings are always startable at the floor', () => {
+    expect(validateStart(4, DEFAULT_SETTINGS)).toBeNull()
+  })
+
+  it('rejects undercovers at or above the civilian count', () => {
+    expect(validateStart(6, { ...DEFAULT_SETTINGS, undercovers: 3, mrWhites: 1 })).toBe('TOO_MANY_BAD')
   })
 
   it('rejects a game with no bad player at all', () => {
     expect(validateStart(6, { ...DEFAULT_SETTINGS, undercovers: 0, mrWhites: 0 })).toBeTruthy()
+  })
+
+  it('a wrong first vote never ends the match at the cap', () => {
+    for (let n = MIN_PLAYERS; n <= MAX_PLAYERS; n++) {
+      const uc = maxUndercoversFor(n, 0)
+      expect(validateStart(n, { ...DEFAULT_SETTINGS, undercovers: uc, mrWhites: 0 })).toBeNull()
+      /* one civilian gone: still no winner */
+      const table = [
+        ...Array.from({ length: uc }, () => ({ alive: true, role: 'undercover' as const })),
+        ...Array.from({ length: n - uc - 1 }, () => ({ alive: true, role: 'civilian' as const })),
+        { alive: false, role: 'civilian' as const },
+      ]
+      expect(checkWin(table)).toBeNull()
+    }
   })
 })
 
@@ -105,22 +113,80 @@ describe('tallyVotes', () => {
 
 describe('checkWin', () => {
   const p = (alive: boolean, role: 'civilian' | 'undercover' | 'mrwhite') => ({ alive, role })
-  it('civilians win when all bad are dead', () => {
+
+  it('civilians win once undercover and Mr. White are both dead', () => {
     expect(checkWin([p(true, 'civilian'), p(true, 'civilian'), p(false, 'undercover'), p(false, 'mrwhite')]))
       .toBe('civilian')
   })
-  it('bad team wins once it outnumbers the civilians', () => {
-    expect(checkWin([p(true, 'undercover'), p(true, 'mrwhite'), p(true, 'civilian'), p(false, 'civilian')]))
+
+  it('Mr. White wins alone if they outlive everyone else', () => {
+    expect(checkWin([p(true, 'mrwhite'), p(false, 'civilian'), p(false, 'undercover')])).toBe('mrwhite')
+  })
+
+  it('undercover wins once it outnumbers the civilians', () => {
+    expect(checkWin([p(true, 'undercover'), p(true, 'undercover'), p(true, 'civilian'), p(false, 'civilian')]))
       .toBe('undercover')
   })
-  it('an even split keeps playing — the vote decides it', () => {
-    expect(checkWin([p(true, 'civilian'), p(true, 'civilian'), p(true, 'undercover'), p(true, 'mrwhite')]))
-      .toBeNull()
-    expect(checkWin([p(true, 'civilian'), p(true, 'undercover'), p(false, 'civilian')])).toBeNull()
+
+  it('1 civilian + 1 undercover + 1 Mr. White keeps playing', () => {
+    expect(checkWin([p(true, 'civilian'), p(true, 'undercover'), p(true, 'mrwhite')])).toBeNull()
   })
+
+  it('2 civilians + 2 undercover + 1 Mr. White keeps playing', () => {
+    expect(
+      checkWin([p(true, 'civilian'), p(true, 'civilian'), p(true, 'undercover'), p(true, 'undercover'), p(true, 'mrwhite')]),
+    ).toBeNull()
+  })
+
+  it('1 civilian + 2 undercover + 1 Mr. White: undercover wins', () => {
+    expect(
+      checkWin([p(true, 'civilian'), p(true, 'undercover'), p(true, 'undercover'), p(true, 'mrwhite')]),
+    ).toBe('undercover')
+  })
+
+  it('unplayable 1-v-1 with no Mr. White in play ends it for undercover', () => {
+    expect(checkWin([p(true, 'civilian'), p(true, 'undercover'), p(false, 'civilian')])).toBe('undercover')
+  })
+
   it('game continues otherwise', () => {
     expect(checkWin([p(true, 'civilian'), p(true, 'civilian'), p(true, 'undercover'), p(false, 'civilian')]))
       .toBeNull()
+  })
+
+  it('no undercovers left, Mr. Whites overrun the lone civilian: Mr. White wins (no livelock)', () => {
+    expect(checkWin([p(true, 'civilian'), p(true, 'mrwhite'), p(true, 'mrwhite')])).toBe('mrwhite')
+  })
+
+  it('two civilians can still out-vote two Mr. Whites: game continues', () => {
+    expect(checkWin([p(true, 'civilian'), p(true, 'civilian'), p(true, 'mrwhite'), p(true, 'mrwhite')]))
+      .toBeNull()
+  })
+
+  it('1 civilian + 1 Mr. White stays a last stand, not an overrun', () => {
+    const table = [p(true, 'civilian'), p(true, 'mrwhite')]
+    expect(checkWin(table)).toBeNull()
+    expect(mrWhiteLastStand(table)).toBe(true)
+  })
+})
+
+describe('mrWhiteLastStand / lastStandWinner', () => {
+  const p = (alive: boolean, role: 'civilian' | 'undercover' | 'mrwhite') => ({ alive, role })
+
+  it('from a 1 civ + 1 uc + 1 mw table, eliminating the civilian is a last stand the undercover wins', () => {
+    const table = [p(false, 'civilian'), p(true, 'undercover'), p(true, 'mrwhite')]
+    expect(mrWhiteLastStand(table)).toBe(true)
+    expect(lastStandWinner(table)).toBe('undercover')
+  })
+
+  it('from a 1 civ + 1 uc + 1 mw table, eliminating the undercover is a last stand the civilian wins', () => {
+    const table = [p(true, 'civilian'), p(false, 'undercover'), p(true, 'mrwhite')]
+    expect(mrWhiteLastStand(table)).toBe(true)
+    expect(lastStandWinner(table)).toBe('civilian')
+  })
+
+  it('is false whenever more than one survivor stands opposite Mr. White', () => {
+    const table = [p(true, 'civilian'), p(true, 'undercover'), p(true, 'mrwhite')]
+    expect(mrWhiteLastStand(table)).toBe(false)
   })
 })
 

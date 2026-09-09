@@ -11,6 +11,9 @@ npm install
 npm run dev        # server :3001 + vite :5173
 ```
 
+Need players? `node scripts/bots.mjs CODE` seats three guest bots in room CODE
+that ready up, describe, vote and guess on a timer (server on $PORT, default 3001).
+
 ## Test
 
 ```bash

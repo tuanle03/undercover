@@ -61,6 +61,7 @@ type EngineOpts = {
   /** tapped a ghost chair — share the invite link */
   onInvite?: () => void
   onScoreboardToggle?: (open: boolean) => void
+  onNote?: (text: string | null, o: { ms: number; kind: string }) => void
 }
 
 type P = StagePlayer & { color: string; _x: number; _y: number; _sc: number; _w: number; _near: number; _pose: string }
@@ -178,7 +179,6 @@ export class StageEngine {
   private idleTimer: number | undefined
   private silenceInt: number | undefined
   private thunderT: number | undefined
-  private noteT: number | undefined
   private demoTimers: number[] = []
   private bubbles: { id: string; el: HTMLElement }[] = []
   private phaseSeq = 0
@@ -187,12 +187,25 @@ export class StageEngine {
   private ballots: Record<string, HTMLElement> = {}
   private notes: HTMLElement[] = []
   private ro: ResizeObserver
+  /** the .dock node currently under observation — re-checked each layoutSeats(),
+      since Dock.tsx unmounts/remounts it across reveal/mrwhite_guess/game_over */
+  private dockEl: Element | null = null
   private wctx: CanvasRenderingContext2D
   private parts: any[] = []
   private pMode: string | null = null
   private pRAF = 0
   private destroyed = false
   verdictSkip = false
+  /* stored (not inline) so destroy() can remove the exact same listener reference */
+  private onRoomTransitionEnd = (e: TransitionEvent) => {
+    if (e.propertyName === 'right') this.restage()
+  }
+  private onSurfacePointerDown = (e: PointerEvent) => this.knock(e)
+  private onScoreboardClick = (e: MouseEvent) => {
+    e.stopPropagation()
+    this.toggleScoreboard()
+  }
+  private onSbdimClick = () => this.toggleScoreboard(false)
 
   constructor(stage: HTMLElement, opts: EngineOpts) {
     this.stage = stage
@@ -207,14 +220,12 @@ export class StageEngine {
     })
     this.ro.observe(stage)
     /* the composition band stops above the docked chrome, so when the dock
-       changes height (tier switch, lobby ↔ game) the circle must re-solve */
-    for (const sel of ['#actionbar', '#lobbyui']) {
-      const el = stage.querySelector(sel)
-      if (el) this.ro.observe(el)
-    }
-    this.room.addEventListener('transitionend', (e) => {
-      if ((e as TransitionEvent).propertyName === 'right') this.restage()
-    })
+       changes height (tier switch, lobby ↔ game) the circle must re-solve.
+       Dock unmounts to null at reveal/mrwhite_guess/game_over and remounts as
+       a brand-new node after, so the observed element is re-checked on every
+       layoutSeats() rather than captured once here. */
+    this.observeDock()
+    this.room.addEventListener('transitionend', this.onRoomTransitionEnd)
     this.dio = new Diorama(stage, { onPropTap: (_k, x) => this.roomLooks(x) })
     this.ix = new Interactions({
       stage,
@@ -232,12 +243,9 @@ export class StageEngine {
       onExpress: (key) => this.opts.onExpress?.(key),
       label: (k) => this.t(k),
     })
-    this.q('#surface').addEventListener('pointerdown', (e) => this.knock(e as PointerEvent))
-    this.q('#scoreboard').addEventListener('click', (e) => {
-      e.stopPropagation()
-      this.toggleScoreboard()
-    })
-    this.q('#sbdim').addEventListener('click', () => this.toggleScoreboard(false))
+    this.q('#surface').addEventListener('pointerdown', this.onSurfacePointerDown)
+    this.q('#scoreboard').addEventListener('click', this.onScoreboardClick)
+    this.q('#sbdim').addEventListener('click', this.onSbdimClick)
     this.syncViewport()
     this.setEnv('meadow')
     this.setWeather('sunny')
@@ -254,15 +262,22 @@ export class StageEngine {
   destroy() {
     this.destroyed = true
     this.ro.disconnect()
+    this.dockEl = null
     clearTimeout(this.idleTimer)
     clearInterval(this.silenceInt)
     clearTimeout(this.thunderT)
-    clearTimeout(this.noteT)
     this.clearDemo()
     cancelAnimationFrame(this.pRAF)
     this.ix.destroy()
     this.dio.destroy()
     setAmbience(null)
+    /* undo the constructor's direct addEventListener calls — otherwise a StrictMode
+       double-mount (or an HMR remount) leaves this instance's handlers live on the
+       shared DOM alongside the new engine's, and every click double-fires */
+    this.room.removeEventListener('transitionend', this.onRoomTransitionEnd)
+    this.q('#surface').removeEventListener('pointerdown', this.onSurfacePointerDown)
+    this.q('#scoreboard').removeEventListener('click', this.onScoreboardClick)
+    this.q('#sbdim').removeEventListener('click', this.onSbdimClick)
   }
 
   private q<T extends HTMLElement = HTMLElement>(sel: string): T {
@@ -468,7 +483,20 @@ export class StageEngine {
     }
   }
 
+  /* re-point the ResizeObserver at whatever .dock node is live right now — it
+     gets swapped for a new element whenever Dock.tsx crosses the null phases
+     (reveal/mrwhite_guess/game_over), which would otherwise leave the observer
+     watching a detached node forever */
+  private observeDock() {
+    const el = this.stage.querySelector('.dock')
+    if (el === this.dockEl) return
+    if (this.dockEl) this.ro.unobserve(this.dockEl)
+    this.dockEl = el
+    if (el) this.ro.observe(el)
+  }
+
   layoutSeats() {
+    this.observeDock()
     const W = this.RW(),
       H = this.RH()
     const phone = handheld()
@@ -564,9 +592,8 @@ export class StageEngine {
   private bottomReserve() {
     const st = this.stage.getBoundingClientRect()
     let top = st.bottom
-    for (const sel of ['#actionbar', '#lobbyui']) {
-      const el = this.stage.querySelector(sel) as HTMLElement | null
-      if (!el || !el.offsetParent) continue
+    const el = this.stage.querySelector('.dock') as HTMLElement | null
+    if (el && el.offsetParent) {
       const r = el.getBoundingClientRect()
       if (r.height > 0) top = Math.min(top, r.top)
     }
@@ -1109,6 +1136,7 @@ export class StageEngine {
   }
   toggleScoreboard(force?: boolean) {
     const sb = this.q('#scoreboard')
+    const sbdim = this.q('#sbdim')
     const want = force !== undefined ? force : !this.sbOpen
     if (want === this.sbOpen) return
     this.sbOpen = want
@@ -1116,9 +1144,21 @@ export class StageEngine {
     this.renderScoreboard()
     this.opts.onScoreboardToggle?.(this.sbOpen)
     if (!this.sbOpen) {
+      sb.style.transition = ''
       sb.style.transform = ''
+      this.room.appendChild(sb)
+      this.room.appendChild(sbdim)
       return
     }
+    /* escape #room's stacking context so the popup — and its dim — can sit above every card */
+    this.stage.appendChild(sb)
+    this.stage.appendChild(sbdim)
+    /* a mid-flight transition from the last toggle would still be rendering when we
+       measure — freeze to the untransformed rest box first, or the read (and the
+       absolute move computed from it) inherits whatever offset was live at that instant */
+    sb.style.transition = 'none'
+    sb.style.transform = ''
+    void sb.offsetWidth /* flush layout so the rect below reflects the rest box */
     /* slide it off the wall to the middle of the room and scale it up */
     const r = sb.getBoundingClientRect(),
       room = this.room.getBoundingClientRect()
@@ -1128,6 +1168,7 @@ export class StageEngine {
     const k = Math.min(4.2, kW, kH)
     const dx = room.left + room.width / 2 - (r.left + r.width / 2)
     const dy = room.top + room.height * 0.46 - (r.top + r.height / 2)
+    sb.style.transition = ''
     sb.style.transform = `translate(${dx}px,${dy}px) scale(${k}) rotate(0deg)`
     pop()
   }
@@ -1135,38 +1176,18 @@ export class StageEngine {
   /* ================= table announcements ================= */
   tableNote(
     text: string,
-    { kick = '', ms = 2600, kind = '', big = false, dots }: { kick?: string; ms?: number; kind?: string; big?: boolean; dots?: boolean[] } = {},
+    { ms = 2600, kind = '' }: { kick?: string; ms?: number; kind?: string; big?: boolean; dots?: boolean[] } = {},
   ) {
-    const n = this.q('#tablenote')
-    clearTimeout(this.noteT)
-    n.className = ''
-    if (kind) n.classList.add(kind)
-    if (big) n.classList.add('big')
-    const kickEl = n.querySelector('.tnkick') as HTMLElement
-    kickEl.textContent = kick
-    kickEl.style.display = kick ? '' : 'none'
-    ;(n.querySelector('.tnbody') as HTMLElement).textContent = text
-    /* ready progress: little lamps under the note, one per expected ready (proto-v3) */
-    const dotsEl = n.querySelector('#readydots') as HTMLElement | null
-    if (dotsEl) dotsEl.innerHTML = (dots ?? []).map((d) => `<i class="${d ? 'on' : ''}"></i>`).join('')
-    void n.offsetWidth
-    n.classList.add('on', 'pop')
-    if (ms > 0) this.noteT = window.setTimeout(() => n.classList.remove('on'), ms)
+    this.opts.onNote?.(text, { ms, kind })
   }
   clearNote() {
-    clearTimeout(this.noteT)
-    this.q('#tablenote').classList.remove('on')
+    this.opts.onNote?.(null, { ms: 0, kind: '' })
   }
   /* small confirmation toast under the HUD (proto-v3 "invite link copied") */
   private toastT: number | undefined
   toast(msg: string) {
-    const el = this.stage.querySelector('#toast') as HTMLElement | null
-    if (!el) return
-    el.textContent = msg
-    el.classList.add('on')
+    window.dispatchEvent(new CustomEvent('uc:toast', { detail: msg }))
     pop()
-    clearTimeout(this.toastT)
-    this.toastT = window.setTimeout(() => el.classList.remove('on'), 1800)
   }
   flashHint(txt: string, ms = 2600) {
     this.tableNote(txt, { ms })

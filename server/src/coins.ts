@@ -29,7 +29,7 @@ export type CoinInput = {
 
 const isWinner = (winner: Winner, role: Role): boolean =>
   winner === 'civilian' ? role === 'civilian'
-  : winner === 'undercover' ? role === 'undercover' || role === 'mrwhite'
+  : winner === 'undercover' ? role === 'undercover'
   : role === 'mrwhite'
 
 export function awardCoins(input: CoinInput): Record<string, number> {

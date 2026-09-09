@@ -1,4 +1,4 @@
-import type { Role, RoomSettings, VoteRecord } from '../../shared/types'
+import type { Role, RoomSettings, VoteRecord, Winner } from '../../shared/types'
 import {
   MAX_PLAYERS,
   MIN_PLAYERS,
@@ -6,6 +6,7 @@ import {
   SETTINGS_LIMITS,
   WEATHER_THEMES,
   WORD_PACKS,
+  maxUndercoversFor,
 } from '../../shared/types'
 
 export function clampSettings(patch: Partial<RoomSettings>, base: RoomSettings): RoomSettings {
@@ -38,10 +39,11 @@ export function clampSettings(patch: Partial<RoomSettings>, base: RoomSettings):
 export function validateStart(playerCount: number, s: RoomSettings): string | null {
   if (playerCount < MIN_PLAYERS) return 'NEED_MIN_PLAYERS'
   if (playerCount > MAX_PLAYERS) return 'TOO_MANY_PLAYERS'
-  const bad = s.undercovers + s.mrWhites
-  if (bad < 1) return 'NEED_ONE_BAD'
-  const maxBad = Math.floor(playerCount / 2)
-  if (bad > maxBad || playerCount - bad < 1) {
+  if (s.undercovers + s.mrWhites < 1) return 'NEED_ONE_BAD'
+  if (
+    s.undercovers > maxUndercoversFor(playerCount, s.mrWhites) ||
+    playerCount - s.undercovers - s.mrWhites < 1
+  ) {
     return 'TOO_MANY_BAD'
   }
   return null
@@ -96,33 +98,56 @@ export function tallyVotes(votes: VoteRecord[]): {
   return { eliminatedId: leaders[0], counts }
 }
 
-/** The only two numbers the win rules care about. */
-export function aliveSides(players: { alive: boolean; role?: Role }[]): { bad: number; good: number } {
+/** The three faction counts the win rules care about, alive only. */
+export function aliveSides(players: { alive: boolean; role?: Role }[]): { uc: number; civ: number; mw: number } {
   const alive = players.filter((p) => p.alive)
-  const bad = alive.filter((p) => p.role === 'undercover' || p.role === 'mrwhite').length
-  return { bad, good: alive.length - bad }
+  return {
+    uc: alive.filter((p) => p.role === 'undercover').length,
+    civ: alive.filter((p) => p.role === 'civilian').length,
+    mw: alive.filter((p) => p.role === 'mrwhite').length,
+  }
 }
 
-export function checkWin(players: { alive: boolean; role?: Role }[]): 'civilian' | 'undercover' | null {
-  const { bad, good } = aliveSides(players)
-  if (bad === 0) return 'civilian'
-  if (bad > good) return 'undercover'
+/**
+ * Two players left and one of them is Mr. White: no vote can resolve that, so
+ * Mr. White spends a final guess instead. Correct wins outright; wrong hands
+ * the match to whichever faction the other survivor belongs to.
+ */
+export function mrWhiteLastStand(players: { alive: boolean; role?: Role }[]): boolean {
+  const { uc, civ, mw } = aliveSides(players)
+  return mw === 1 && uc + civ === 1
+}
+
+/** The faction that takes a last stand Mr. White got wrong. */
+export function lastStandWinner(players: { alive: boolean; role?: Role }[]): 'civilian' | 'undercover' {
+  return aliveSides(players).uc > 0 ? 'undercover' : 'civilian'
+}
+
+export function checkWin(players: { alive: boolean; role?: Role }[]): Winner | null {
+  const { uc, civ, mw } = aliveSides(players)
+  if (uc === 0 && mw === 0) return 'civilian' /* no impostor of any kind left */
+  if (uc === 0 && civ === 0) return 'mrwhite' /* Mr. White outlived everyone */
+  if (mrWhiteLastStand(players)) return null /* the final guess decides it */
+  if (uc === 0 && mw > civ) return 'mrwhite' /* the Mr. Whites overran the table */
+  if (uc > civ) return 'undercover' /* Mr. White counts for neither side */
+  if (uc === 1 && civ === 1 && mw === 0) return 'undercover' /* unplayable 1-v-1 */
   return null
 }
 
 /**
- * A vote that sent nobody home, at a table the impostors already match in
- * number: the round can only repeat, so the ballots themselves decide it.
- * Every non-skip vote counts for the faction it was aimed at — if the table
- * pointed at its own as hard as at the impostors, the impostors take it.
+ * A vote that sent nobody home, at a table where the undercovers already
+ * match the civilians in number: the round can only repeat, so the ballots
+ * themselves decide it. Every non-skip vote counts for the faction it was
+ * aimed at — a ballot aimed at Mr. White still reads as the table spotting
+ * the impostors, so it counts alongside undercover votes for attribution.
  * Returns null when the table still has the numbers to play another round.
  */
 export function deadlockWinner(
   players: { id: string; alive: boolean; role?: Role }[],
   votes: VoteRecord[],
 ): 'civilian' | 'undercover' | null {
-  const { bad, good } = aliveSides(players)
-  if (bad === 0 || bad < good) return null
+  const { uc, civ } = aliveSides(players)
+  if (uc === 0 || uc < civ) return null
   const badIds = new Set(players.filter((p) => p.role === 'undercover' || p.role === 'mrwhite').map((p) => p.id))
   let vsBad = 0
   let vsCiv = 0
