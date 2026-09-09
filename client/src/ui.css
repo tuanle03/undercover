@@ -159,7 +159,7 @@ html[data-vw="wide"] .sheet .grab{display:none}
 .result{position:absolute;inset:0;z-index:58;display:grid;place-items:center;padding:20px}
 .result .card{width:min(560px,100%);max-height:100%;overflow-y:auto}
 html[data-vw="phone"] .result{align-items:end;padding:0}
-html[data-vw="phone"] .result .card{width:100%;border-radius:22px 22px 0 0;max-height:88%}
+html[data-vw="phone"] #stage .result .card{width:100%;border-radius:22px 22px 0 0;max-height:88%}
 .big-res{font-family:var(--disp);font-weight:800;font-size:30px;line-height:1}
 .big-res.win{color:var(--safe)} .big-res.lose{color:var(--signal)}
 .earn{display:flex;flex-direction:column;gap:6px;font-size:14px}
