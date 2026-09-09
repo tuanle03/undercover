@@ -803,8 +803,12 @@ export class Room {
     const aliveUndercovers = [...this.players.values()].filter((p) => p.alive && p.role === 'undercover').length
     this.winReason =
       this.mrWhiteGuess?.correct ? 'guessed'
-      : this.lastStandMiss ? 'misguessed'
+      /* mrwhite can only win here because the other last-stand survivor quit
+         mid-guess (a failed last stand never produces winner === 'mrwhite' —
+         lastStandWinner only returns 'civilian' | 'undercover') — the flag is
+         stale in that case, so this check must come before it. */
       : winner === 'mrwhite' ? 'outnumbered'
+      : this.lastStandMiss ? 'misguessed'
       : winner === 'undercover' ? (aliveUndercovers > aliveCivilians ? 'outnumbered' : 'survived')
       : !this.lastResult || this.lastResultRound !== this.round ? undefined
       : this.lastResult.eliminatedId ? 'exposed' : 'deadlock'

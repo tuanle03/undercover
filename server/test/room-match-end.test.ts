@@ -505,6 +505,29 @@ describe('mr white last stand win reason', () => {
     expect(room.winner).toBe('civilian')
     expect(room.snapshotFor(ids[0]).winReason).toBe('misguessed')
   })
+
+  /* the entry-set flag is true for the whole mrwhite_guess phase, including
+     endings that have nothing to do with the guess: the OTHER last-stand
+     survivor can quit instead. That resolves via checkWin's uc===0&&civ===0
+     'mrwhite' case, a win Mr. White never guessed for and never failed at —
+     the stale flag must not override it into 'misguessed'. */
+  it('calls it "outnumbered", not "misguessed", when the other last-stand survivor leaves', () => {
+    vi.useFakeTimers()
+    const room = new Room('QUIT', () => {})
+    const ids = ['A', 'B', 'C', 'D'].map((n, i) => {
+      const r = room.addPlayer(n, i, `user-${n}`)
+      if ('error' in r) throw new Error(r.error)
+      return r.id
+    })
+    const mrwhite = toLastStand(room, ids)
+    const other = ids.filter((id) => room.players.get(id)!.alive && id !== mrwhite)[0]
+    room.removePlayer(other) // the survivor beside Mr. White quits instead of Mr. White guessing
+    vi.useRealTimers()
+
+    expect(room.phase).toBe('game_over')
+    expect(room.winner).toBe('mrwhite')
+    expect(room.snapshotFor(ids[0]).winReason).toBe('outnumbered')
+  })
 })
 
 /* Fix: checkWin awards the undercover a win at uc > civ — outnumbered civilians
