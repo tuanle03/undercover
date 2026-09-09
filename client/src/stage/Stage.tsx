@@ -560,15 +560,7 @@ function StageModals({
     else if (picking) closePicker()
     else if (howOpen) closeHow()
   }
-  /* Escape closes whichever card is open, as in the prototype */
-  useEffect(() => {
-    if (!open) return
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') dismiss()
-    }
-    addEventListener('keydown', onKey)
-    return () => removeEventListener('keydown', onKey)
-  }) // eslint-disable-line react-hooks/exhaustive-deps
+  /* Escape is owned by Modal now — it calls this same dismiss */
   return (
     <Modal open={open} dismiss={dismiss} scrimClass="cardscrim-compat">
       {setupOpen && <SetupCard close={closeSetup} convoMode={convoMode} pickConvo={pickConvo} />}
