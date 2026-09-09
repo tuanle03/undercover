@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Phase, RoomSettings } from '../../../shared/types'
 import { DEFAULT_SETTINGS, MIN_PLAYERS, SETTINGS_LIMITS, WORD_PACKS, PLACES, WEATHER_THEMES, maxUndercoversFor } from '../../../shared/types'
 import { useGame } from '../game'
@@ -6,11 +6,12 @@ import { useT } from '../i18n'
 import { useCountdown, usePrevious } from '../hooks'
 import { useVoice } from '../voice-context'
 import { StageEngine, CONVO_MODES, type ConvoMode, type StagePlayer } from './engine'
-import { agentSVG, agentColor, CHARACTERS } from './rig'
+import { agentSVG, CHARACTERS } from './rig'
 import { primeAudio, tick, isSoundOn, toggleSound } from './sound'
 import { Banner, HudTop, MenuSheet, WordPill, toast } from './Hud'
-import { Composer, Dock, useTier } from './Dock'
+import { Dock } from './Dock'
 import { Modal } from './Modal'
+import { ConvoRail } from './Rail'
 
 /* server phase -> the mockup's stage class */
 const PHASE_CLASS: Record<Phase, string> = {
@@ -474,7 +475,7 @@ export default function Stage() {
 
       <Dock myTurn={myTurn} unread={unread} openChat={() => setSheetOpen(true)} openSetup={() => setSetupOpen(true)} />
 
-      <ConvoRail open={sheetOpen} close={() => setSheetOpen(false)} myTurn={myTurn} />
+      <ConvoRail open={sheetOpen} close={() => setSheetOpen(false)} myTurn={myTurn} openSetup={() => setSetupOpen(true)} />
       <div id="convoscrim" className={sheetOpen ? 'on' : ''} onClick={() => setSheetOpen(false)} />
 
       <StageModals
@@ -876,86 +877,6 @@ function SetupCard({ close, convoMode, pickConvo }: { close: () => void; convoMo
         <span className="hostnote">{canEdit ? t('foot_host') : t('foot_guest')}</span>
       </div>
     </div>
-  )
-}
-
-/* ================= conversation rail ================= */
-function ConvoRail({ open, close, myTurn }: { open: boolean; close: () => void; myTurn: boolean }) {
-  const tier = useTier()
-  const { state, chat } = useGame()
-  const { t } = useT()
-  const listRef = useRef<HTMLDivElement>(null)
-
-  /* a round owns its conversation: chat from earlier rounds does not carry over */
-  const roundStartTs = useRef(0)
-  const seenRound = useRef<number | undefined>(undefined)
-  if (state && seenRound.current !== state.round) {
-    seenRound.current = state.round
-    /* round 0 is the lobby: keep the whole waiting-room conversation, including
-       what was said before you joined */
-    roundStartTs.current = state.round === 0 ? 0 : Date.now()
-  }
-
-  const entries = useMemo(() => {
-    if (!state) return []
-    /* clues persist across rounds; a divider marks each round's group */
-    const clues: Array<
-      | { kind: 'clue'; id: string; playerId: string; text: string }
-      | { kind: 'round'; id: string; n: number }
-    > = []
-    let lastRound = 0
-    for (const c of state.clues ?? []) {
-      if (c.round !== lastRound) {
-        lastRound = c.round
-        clues.push({ kind: 'round', id: `round-${c.round}`, n: c.round })
-      }
-      clues.push({ kind: 'clue', id: `clue-${c.round}-${c.playerId}`, playerId: c.playerId, text: c.text })
-    }
-    const msgs = chat
-      .filter((m) => m.playerId !== 'system' && m.ts >= roundStartTs.current)
-      .map((m) => ({ kind: 'chat' as const, id: m.id, playerId: m.playerId, text: m.text }))
-    return [...clues, ...msgs]
-  }, [state?.clues, state?.round, chat, state?.players]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(() => {
-    listRef.current?.scrollTo({ top: listRef.current.scrollHeight })
-  }, [entries.length])
-
-  if (!state) return null
-  const avatarIdx = (pid: string) => state.players.find((p) => p.id === pid)?.avatarIdx ?? 0
-  const nameOf = (pid: string) => (pid === state.you.id ? t('you') : (state.players.find((p) => p.id === pid)?.nickname ?? '?'))
-
-  return (
-    <aside id="convo" className={open ? 'open' : ''}>
-      <div id="convograb" onClick={close} role="button" tabIndex={0} aria-label={t('close')}>
-        <i />
-      </div>
-      <div id="convohead" className="railhead">
-        <b>{t('chat_header')}</b>
-      </div>
-      <div id="convolist" ref={listRef}>
-        {entries.map((e) => e.kind === 'round' ? (
-          <div key={e.id} className="crounddiv">{t('round_n', { n: e.n })}</div>
-        ) : (
-          <div
-            key={e.id}
-            className={`centry ${e.kind === 'clue' ? 'cluecard' : ''} ${e.playerId === state.you.id ? 'me' : ''}`}
-            style={{ ['--pc' as string]: agentColor(avatarIdx(e.playerId)) }}
-          >
-            <div className="cface" dangerouslySetInnerHTML={{ __html: agentSVG(avatarIdx(e.playerId), { coat: false }) }} />
-            <div className="cbody">
-              <div className="cname" data-clue={e.kind === 'clue' ? t('clue_label') : undefined}>
-                {nameOf(e.playerId)}
-              </div>
-              <div className="ctext">{e.text}</div>
-            </div>
-          </div>
-        ))}
-      </div>
-      {/* the chat input lives at the rail's foot (proto-v3 #chatrow); during your
-          clue turn the clue box takes over in the thumb dock instead */}
-      {!myTurn && <Composer myTurn={false} autoFocus={open && tier !== 'wide'} />}
-    </aside>
   )
 }
 

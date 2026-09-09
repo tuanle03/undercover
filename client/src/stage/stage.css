@@ -293,17 +293,8 @@ button:focus-visible{outline:2px solid var(--lamp);outline-offset:2px}
 #convo{position:absolute;top:0;bottom:0;right:0;width:var(--rail);z-index:47;display:flex;flex-direction:column}
 html[data-vw="wide"] #convo{background:linear-gradient(90deg,rgba(8,10,20,0),rgba(8,10,20,.62) 18%,rgba(8,10,20,.82))}
 
-.railhead{display:flex;align-items:center;justify-content:space-between;gap:8px;
-  padding:calc(14px + env(safe-area-inset-top)) 18px 8px;flex:0 0 auto;opacity:.8}
-.railhead b{font-family:var(--disp);font-weight:800;font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--txt-dim)}
-
-
-#convoclose{width:30px;height:30px;border-radius:8px;color:var(--txt-dim);font-size:16px;display:none;align-items:center;justify-content:center}
-#convolist{flex:1;overflow-y:auto;padding:6px 18px 18px;display:flex;flex-direction:column;gap:14px;scrollbar-width:thin}
-#convolist::-webkit-scrollbar{width:5px}
 .crounddiv{display:flex;align-items:center;gap:10px;color:var(--txt-dim);font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;opacity:.8}
 .crounddiv::before,.crounddiv::after{content:"";flex:1;height:1px;background:currentColor;opacity:.3}
-#convolist::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:3px}
 .centry{display:flex;gap:10px;align-items:flex-start;animation:centryin .4s cubic-bezier(.3,1.3,.4,1)}
 @keyframes centryin{0%{opacity:0;transform:translateY(10px)}100%{opacity:1;transform:translateY(0)}}
 .centry .cface{position:relative;width:34px;height:34px;border-radius:50%;overflow:hidden;flex:0 0 auto;background:#242C48;border:2px solid var(--pc,#888)}
@@ -349,8 +340,6 @@ html[data-vw="wide"] #convo{background:linear-gradient(90deg,rgba(8,10,20,0),rgb
 
 @keyframes roundin{0%{opacity:0;transform:translate(-50%,-50%) scale(.86)}18%{opacity:1;transform:translate(-50%,-50%) scale(1)}
  70%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1.04)}}
-#convohead .roundtag{font-family:var(--disp);font-weight:700;font-size:11px;color:var(--lamp);letter-spacing:.1em}
-
 /* ============ GAME FEEL ============ */
 #props{position:absolute;inset:0;pointer-events:none;z-index:5}
 .cupprop{position:absolute;width:24px;height:24px;transition:transform .35s cubic-bezier(.4,1.4,.5,1)}
@@ -410,8 +399,6 @@ html[data-vw="wide"][data-convo="float"] #convo{
 html[data-vw="wide"][data-convo="float"] #convo::before{display:none}
 html[data-vw="wide"][data-convo="float"] #convo::after{content:"";position:absolute;inset:0;z-index:-1;
   background:linear-gradient(90deg,transparent,rgba(6,8,16,.5) 26%,rgba(6,8,16,.72))}
-html[data-vw="wide"][data-convo="float"] .railhead{border-bottom:none;padding:6px 18px 8px;opacity:.75}
-html[data-vw="wide"][data-convo="float"] #convolist{pointer-events:auto;padding:4px 18px 14px}
 html[data-vw="wide"][data-convo="float"] .centry .ctext{text-shadow:0 1px 6px rgba(0,0,0,.75)}
 /* keep characters out from under the text column */
 html[data-vw="wide"][data-convo="float"] #actionbar{right:var(--rail)}
@@ -423,7 +410,6 @@ html[data-vw="wide"][data-convo="band"] #convo{width:min(900px,92%);left:50%;rig
   top:auto;height:var(--convo-h);bottom:var(--bar-h);border-left:1px solid rgba(255,255,255,.07);
   border-right:1px solid rgba(255,255,255,.07);border-top:1px solid rgba(255,255,255,.09);border-radius:16px 16px 0 0}
 html[data-vw="wide"][data-convo="band"] #convo::before{display:none}
-html[data-vw="wide"][data-convo="band"] #convolist{padding:10px 18px 14px}
 
 /* ============ LAYOUT TIERS (driven by measured stage width) ============
    wide : symmetric proscenium — case file | ROOM | conversation, room dead centre
@@ -450,8 +436,6 @@ html:not([data-vw="wide"]) #convo{
   transform:translateY(106%);transition:transform .4s cubic-bezier(.3,1.05,.4,1)}
 html:not([data-vw="wide"]) #convo.open{transform:translateY(0)}
 html:not([data-vw="wide"]) #convo::before{display:none}
-html:not([data-vw="wide"]) #convolist{padding:10px max(16px,var(--sa-l)) var(--sheet-b) max(16px,var(--sa-r))}
-html:not([data-vw="wide"]) #convohead{padding:4px max(18px,var(--sa-r)) 6px max(18px,var(--sa-l))}
 /* the grab handle doubles as the close affordance */
 #convograb{display:none;width:100%;padding:10px 0 0;justify-content:center;flex:0 0 auto;cursor:pointer}
 #convograb i{width:38px;height:4px;border-radius:2px;background:rgba(255,255,255,.22)}
