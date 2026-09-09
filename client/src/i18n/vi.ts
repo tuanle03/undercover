@@ -196,7 +196,8 @@ export const vi = {
   ava_pick: "Chọn nhân vật này",
   ava_yours: "Đây là bạn",
   ava_taken: "Đã có người chọn",
-  skip_vote: 'Bỏ qua lượt bầu',
+  skip_vote: 'Bỏ qua',
+  dock_voted: 'Đã bỏ phiếu',
 
   // ---- lobby (proto-v3): game plan · setup card · ready flow · ghost seats
   plan_imp: 'gián điệp',

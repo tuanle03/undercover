@@ -190,7 +190,8 @@ export const en: Record<MsgKey, string> = {
   ava_pick: "Play as this one",
   ava_yours: "This is you",
   ava_taken: "Already taken",
-  skip_vote: 'Skip vote',
+  skip_vote: 'Skip',
+  dock_voted: 'Vote cast',
 
   plan_imp: 'impostors',
   plan_tip: 'Game setup',
