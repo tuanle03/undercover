@@ -1,12 +1,14 @@
 import { describe, it, expect, vi } from 'vitest'
 import { Room, type MatchEndRecord } from '../src/room'
-import { DEFAULT_SETTINGS } from '../../shared/types'
+import { DEFAULT_SETTINGS, type CoinLine } from '../../shared/types'
 import { isRecordable } from '../src/match'
 
+type Payouts = Record<string, { lines: CoinLine[]; balance: number }>
+
 /** Drives a room to game over by having civilians vote the undercover out. */
-function playToEnd(onEnd: (r: MatchEndRecord) => void) {
+function playToEnd(onEnd: (r: MatchEndRecord) => Payouts | void) {
   vi.useFakeTimers()
-  const room = new Room('ABCD', () => {}, onEnd)
+  const room = new Room('ABCD', () => {}, (r) => onEnd(r) ?? {})
   const ids = ['A', 'B', 'C', 'D'].map((n, i) => {
     const r = room.addPlayer(n, i, `user-${n}`)
     if ('error' in r) throw new Error(r.error)
@@ -32,7 +34,7 @@ function playToEnd(onEnd: (r: MatchEndRecord) => void) {
 describe('match end hook', () => {
   it('reports the seats, the roles and who survived', () => {
     const seen: MatchEndRecord[] = []
-    const { bad } = playToEnd((r) => seen.push(r))
+    const { bad } = playToEnd((r) => { seen.push(r); return {} })
     expect(seen).toHaveLength(1)
     const rec = seen[0]
     expect(rec.code).toBe('ABCD')
@@ -47,7 +49,7 @@ describe('match end hook', () => {
 
   it('keeps a per-round history of clues and votes', () => {
     const seen: MatchEndRecord[] = []
-    const { bad } = playToEnd((r) => seen.push(r))
+    const { bad } = playToEnd((r) => { seen.push(r); return {} })
     const round = seen[0].history[0]
     expect(round.round).toBe(1)
     expect(round.clues).toHaveLength(4)
@@ -65,7 +67,7 @@ describe('match end hook', () => {
   it('keeps the final round in the history when a forfeit ends the match', () => {
     const seen: MatchEndRecord[] = []
     vi.useFakeTimers()
-    const room = new Room('IJKL', () => {}, (r) => seen.push(r))
+    const room = new Room('IJKL', () => {}, (r) => { seen.push(r); return {} })
     const ids = ['A', 'B', 'C', 'D'].map((n, i) => {
       const r = room.addPlayer(n, i)
       if ('error' in r) throw new Error(r.error)
@@ -92,6 +94,9 @@ describe('match end hook', () => {
     expect(last.votes).toEqual([])
     expect(last.eliminatedId).toBeNull()
     expect(last.clues.length).toBeGreaterThan(0)
+    // an unrecordable match (no accounts here) still reaches game over cleanly
+    // when the hook returns {} — no payout, no throw
+    expect(room.snapshotFor(ids[0]).payout).toBeUndefined()
   })
 
   /* merge guard: the living-world start rule (host need not ready up) must not
@@ -99,7 +104,7 @@ describe('match end hook', () => {
   it('records a match the host started without readying up', () => {
     const seen: MatchEndRecord[] = []
     vi.useFakeTimers()
-    const room = new Room('MNOP', () => {}, (r) => seen.push(r))
+    const room = new Room('MNOP', () => {}, (r) => { seen.push(r); return {} })
     const ids = ['A', 'B', 'C', 'D'].map((n, i) => {
       const r = room.addPlayer(n, i, `user-${n}`)
       if ('error' in r) throw new Error(r.error)
@@ -131,7 +136,7 @@ describe('match end hook', () => {
   it('records the deciding ballot when a deadlock ends the match', () => {
     const seen: MatchEndRecord[] = []
     vi.useFakeTimers()
-    const room = new Room('QRST', () => {}, (r) => seen.push(r))
+    const room = new Room('QRST', () => {}, (r) => { seen.push(r); return {} })
     const ids = ['A', 'B', 'C', 'D', 'E'].map((n, i) => {
       const r = room.addPlayer(n, i, `user-${n}`)
       if ('error' in r) throw new Error(r.error)
@@ -172,8 +177,52 @@ describe('match end hook', () => {
 
   it('does not duplicate a round that the vote already recorded', () => {
     const seen: MatchEndRecord[] = []
-    playToEnd((r) => seen.push(r))
+    playToEnd((r) => { seen.push(r); return {} })
     const rounds = seen[0].history.map((r) => r.round)
     expect(new Set(rounds).size).toBe(rounds.length)
+  })
+
+  it('gives each player their own payout at game over, and nobody else\'s', () => {
+    const onEnd = (r: MatchEndRecord): Payouts => {
+      const out: Payouts = {}
+      r.players.forEach((p, i) => {
+        out[p.playerId] = { lines: [{ key: 'finish', n: 10 + i }], balance: 100 + i }
+      })
+      return out
+    }
+    const { room, ids } = playToEnd(onEnd)
+    const [playerA, playerB] = ids
+    const a = room.snapshotFor(playerA)
+    const b = room.snapshotFor(playerB)
+    expect(a.payout).toBeDefined()
+    expect(b.payout).toBeDefined()
+    expect(a.payout).not.toEqual(b.payout) // keyed by playerId — each seat sees only its own line
+    expect(a.payout!.lines.reduce((s, l) => s + l.n, 0)).toBeGreaterThan(0)
+    expect(a.payout!.balance).toBeGreaterThanOrEqual(a.payout!.lines.reduce((s, l) => s + l.n, 0))
+  })
+
+  it('has no payout before game over', () => {
+    const room = new Room('WXYZ', () => {})
+    const r = room.addPlayer('Solo', 0)
+    if ('error' in r) throw new Error(r.error)
+    expect(room.snapshotFor(r.id).payout).toBeUndefined()
+  })
+
+  it('records a win reason at game over', () => {
+    const { room, ids } = playToEnd(() => ({}))
+    expect(room.snapshotFor(ids[0]).winReason).toBe('exposed')
+  })
+
+  it('clears the payout and win reason on rematch', () => {
+    const onEnd = (r: MatchEndRecord): Payouts => {
+      const out: Payouts = {}
+      for (const p of r.players) out[p.playerId] = { lines: [{ key: 'finish', n: 10 }], balance: 10 }
+      return out
+    }
+    const { room, ids } = playToEnd(onEnd)
+    expect(room.playAgain(ids[0])).toBeNull()
+    const snap = room.snapshotFor(ids[0])
+    expect(snap.payout).toBeUndefined()
+    expect(snap.winReason).toBeUndefined()
   })
 })

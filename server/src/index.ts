@@ -16,9 +16,10 @@ import { EXPRESSIONS, REACTION_EMOJI, THROW_ITEMS } from '../../shared/types'
 import { openDb } from './db'
 import { mountRoutes } from './routes'
 import { assertAuthConfig, authMode } from './auth'
-import { awardCoins } from './coins'
+import { awardCoinLines } from './coins'
 import { buildMatchRecord, buildMatchSummary, isRecordable } from './match'
-import { claimDailyBonus, createDevUser, recordMatch, resolveSession, type User } from './store'
+import { claimDailyBonus, createDevUser, getUser, recordMatch, resolveSession, type User } from './store'
+import type { CoinLine } from '../../shared/types'
 
 type Ctx = { playerId?: string; room?: Room; user?: User }
 type AckFn = (res: { ok: boolean; error?: string; [k: string]: unknown }) => void
@@ -85,29 +86,41 @@ export function createApp() {
   }, 60_000)
   gc.unref()
 
-  const onMatchEnd = (end: MatchEndRecord) => {
+  const onMatchEnd = (end: MatchEndRecord): Record<string, { lines: CoinLine[]; balance: number }> => {
     // This runs synchronously inside a phase timer (Room.gameOver). A SQLite
     // error here (full disk, locked file, constraint) must not take the whole
     // process — and every other room in it — down with it.
     try {
-      if (!isRecordable(end)) return
-      // history[].votes carry room-player ids; awardCoins compares voterId
+      if (!isRecordable(end)) return {}
+      // history[].votes carry room-player ids; awardCoinLines compares voterId
       // against userId, so it needs the same user-id-space votes the summary
       // is built from — reuse that mapping instead of hand-rolling it again.
       const summary = buildMatchSummary(end)
       const ids = end.players.map((p) => p.userId!)
       const dailyBonusFor = ids.filter((id) => claimDailyBonus(db, id, end.endedAt))
-      const awards = awardCoins({
+      const input = {
         winner: end.winner,
         players: end.players.map((p) => ({ userId: p.userId!, role: p.role, survived: p.survived })),
         rounds: summary.rounds.map((r) => ({
           votes: r.votes, eliminatedId: r.eliminatedId, revealedRole: r.revealedRole,
         })),
         dailyBonusFor,
-      })
+      }
+      const lines = awardCoinLines(input)
+      const awards: Record<string, number> = {}
+      for (const id of Object.keys(lines)) awards[id] = lines[id].reduce((s, l) => s + l.n, 0)
       recordMatch(db, buildMatchRecord(end, awards, randomUUID()))
+      // recordMatch is what credits the coins (via addCoins), so the balance
+      // must be read back after it, not derived from the award alone.
+      const out: Record<string, { lines: CoinLine[]; balance: number }> = {}
+      for (const p of end.players) {
+        if (!p.userId) continue
+        out[p.playerId] = { lines: lines[p.userId] ?? [], balance: getUser(db, p.userId)?.coins ?? 0 }
+      }
+      return out
     } catch (err) {
       console.error(`onMatchEnd failed for room ${end.code}:`, err)
+      return {}
     }
   }
 

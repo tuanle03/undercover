@@ -122,6 +122,9 @@ export type LastResult = {
 
 export type Winner = 'civilian' | 'undercover' | 'mrwhite'
 
+/** Why the match ended, decided by the server where the facts are. */
+export type WinReason = 'exposed' | 'survived' | 'guessed' | 'outnumbered'
+
 /** One earned line on the result sheet: which entry in the server's COIN_TABLE, and how much. */
 export type CoinLine = { key: string; n: number }
 
@@ -154,6 +157,10 @@ export type ClientRoomState = {
   guesserId?: string
   winner?: Winner
   revealAll?: { playerId: string; role: Role; word?: string }[]
+  /** why `winner` won — game over only */
+  winReason?: WinReason
+  /** the requesting player's own coins for this match — game over only, never anyone else's */
+  payout?: { lines: CoinLine[]; balance: number }
 }
 
 export const REACTION_EMOJI = ['😂', '😱', '🤔', '❤️', '🔥', '🍅'] as const

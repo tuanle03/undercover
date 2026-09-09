@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type {
-  ChatMessage, ClientRoomState, ClueEntry, LastResult, Phase, Place, Role, RoomSettings, VoteRecord, WeatherTheme,
-  Winner,
+  ChatMessage, ClientRoomState, ClueEntry, CoinLine, LastResult, Phase, Place, Role, RoomSettings, VoteRecord,
+  WeatherTheme, WinReason, Winner,
 } from '../../shared/types'
 import { AVATAR_COUNT, DEFAULT_SETTINGS, MAX_PLAYERS, PLACES, WEATHER_THEMES } from '../../shared/types'
 import {
@@ -61,7 +61,7 @@ export type MatchEndRecord = {
   mrWhiteGuess?: { playerId: string; word: string; correct: boolean }
 }
 
-export type MatchEndFn = (rec: MatchEndRecord) => void
+export type MatchEndFn = (rec: MatchEndRecord) => Record<string, { lines: CoinLine[]; balance: number }>
 
 export class Room {
   phase: Phase = 'lobby'
@@ -74,6 +74,8 @@ export class Room {
   place?: Place
   lastResult?: LastResult
   winner?: Winner
+  private winReason?: WinReason
+  private payouts: Record<string, { lines: CoinLine[]; balance: number }> = {}
   turnOrder: string[] = []
   turnIndex = 0
   descriptions: Record<string, string> = {}
@@ -273,6 +275,8 @@ export class Room {
       guesserId: this.phase === 'mrwhite_guess' ? this.guesserId ?? undefined : undefined,
       winner: this.winner,
       revealAll: this.phase === 'game_over' ? this.revealAll : undefined,
+      winReason: this.phase === 'game_over' ? this.winReason : undefined,
+      payout: this.phase === 'game_over' ? this.payouts[id] : undefined,
     }
   }
 
@@ -776,6 +780,12 @@ export class Room {
   protected gameOver(winner: Winner): void {
     this.flushRound()
     this.winner = winner
+    const aliveCivilians = [...this.players.values()].filter((p) => p.alive && p.role === 'civilian').length
+    this.winReason =
+      winner === 'civilian' ? 'exposed'
+      : this.mrWhiteGuess?.correct ? 'guessed'
+      : aliveCivilians === 0 ? 'outnumbered'
+      : 'survived'
     for (const player of this.players.values()) {
       if (
         (winner === 'civilian' && player.role === 'civilian') ||
@@ -788,8 +798,7 @@ export class Room {
     this.revealAll = [...this.players.values()]
       .sort((a, b) => a.joinOrder - b.joinOrder)
       .map((p) => ({ playerId: p.id, role: p.role!, word: p.word }))
-    this.setPhase('game_over', null)
-    this.onMatchEnd?.({
+    this.payouts = this.onMatchEnd?.({
       code: this.code,
       startedAt: this.startedAt,
       endedAt: Date.now(),
@@ -810,7 +819,8 @@ export class Room {
         })),
       history: this.roundHistory,
       mrWhiteGuess: this.mrWhiteGuess,
-    })
+    }) ?? {}
+    this.setPhase('game_over', null)
   }
 
   playAgain(byId: string): string | null {
@@ -834,6 +844,8 @@ export class Room {
     this.round = 0
     this.winner = undefined
     this.revealAll = undefined
+    this.winReason = undefined
+    this.payouts = {}
     this.lastResult = undefined
     this.guesserId = null
     this.chat = []
