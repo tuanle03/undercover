@@ -18,6 +18,7 @@ export function resultReason(st: ClientRoomState, t: T): string {
     st.winReason === 'exposed' ? t('res_exposed', { n: st.round })
     : st.winReason === 'survived' ? t('res_survived')
     : st.winReason === 'guessed' ? t('res_guessed')
+    : st.winReason === 'misguessed' ? t('res_misguessed')
     : st.winReason === 'outnumbered' ? t('res_outnumbered')
     : st.winReason === 'deadlock' ? t('res_deadlock')
     : ''

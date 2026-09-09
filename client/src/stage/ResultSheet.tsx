@@ -46,12 +46,13 @@ export function ResultSheet() {
         <div className="reveal">
           {(state.revealAll ?? []).map((r) => {
             const p = state.players.find((x) => x.id === r.playerId)
+            const guess = state.mrWhiteGuess?.playerId === r.playerId ? state.mrWhiteGuess.word : undefined
             return (
               <div key={r.playerId} className={roleClass(r.role)}>
                 <span className="face" dangerouslySetInnerHTML={{ __html: agentSVG(p?.avatarIdx ?? 0, { coat: false }) }} />
                 <span>{r.playerId === state.you.id ? t('you') : (p?.nickname ?? '?')}</span>
                 <span className="rl">{t(`role_${r.role}`)}</span>
-                {r.word && <span className="u-dim">{r.word}</span>}
+                {(r.word ?? guess) && <span className="u-dim">{r.word ?? guess}</span>}
               </div>
             )
           })}

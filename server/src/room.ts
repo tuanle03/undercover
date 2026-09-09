@@ -99,6 +99,9 @@ export class Room {
   protected mrWhiteGuess?: { playerId: string; word: string; correct: boolean }
   /** who owes the table a guess right now — the eliminated Mr. White, or the last one standing */
   protected guesserId: string | null = null
+  /** a last-stand guess that lost it — wrong, or the clock ran out — so the
+      derivation below can't mistake the deciding vote for an exposure */
+  protected lastStandMiss = false
 
   constructor(
     public code: string,
@@ -280,6 +283,10 @@ export class Room {
       revealAll: this.phase === 'game_over' ? this.revealAll : undefined,
       winReason: this.phase === 'game_over' ? this.winReason : undefined,
       payout: this.phase === 'game_over' ? this.payouts[id] : undefined,
+      mrWhiteGuess:
+        this.phase === 'game_over' && this.mrWhiteGuess
+          ? { playerId: this.mrWhiteGuess.playerId, word: this.mrWhiteGuess.word }
+          : undefined,
     }
   }
 
@@ -470,6 +477,7 @@ export class Room {
     this.startedSeats = players.length
     this.roundHistory = []
     this.mrWhiteGuess = undefined
+    this.lastStandMiss = false
     this.guesserId = null
     /* scores are the room's running scoreboard, not the match's — they carry
        across matches. Coins and the match record are derived from `winner`, not
@@ -729,9 +737,10 @@ export class Room {
       : undefined
     if (lastStandMw && this.mrWhiteGuess?.playerId !== lastStandMw.id) {
       this.guesserId = lastStandMw.id
-      this.setPhase('mrwhite_guess', this.settings.guessSecs, () =>
-        this.gameOver(lastStandWinner([...this.players.values()])),
-      )
+      this.setPhase('mrwhite_guess', this.settings.guessSecs, () => {
+        this.lastStandMiss = true
+        this.gameOver(lastStandWinner([...this.players.values()]))
+      })
       return true
     }
     const w = checkWin(players)
@@ -755,6 +764,7 @@ export class Room {
     if (correct) {
       this.gameOver('mrwhite')
     } else if (isLastStandGuesser) {
+      this.lastStandMiss = true
       this.gameOver(lastStandWinner([...this.players.values()]))
     } else {
       this.afterElimination()
@@ -786,10 +796,12 @@ export class Room {
     this.flushRound()
     this.winner = winner
     const aliveCivilians = [...this.players.values()].filter((p) => p.alive && p.role === 'civilian').length
+    const aliveUndercovers = [...this.players.values()].filter((p) => p.alive && p.role === 'undercover').length
     this.winReason =
       this.mrWhiteGuess?.correct ? 'guessed'
+      : this.lastStandMiss ? 'misguessed'
       : winner === 'mrwhite' ? 'outnumbered'
-      : winner === 'undercover' ? (aliveCivilians === 0 ? 'outnumbered' : 'survived')
+      : winner === 'undercover' ? (aliveUndercovers > aliveCivilians ? 'outnumbered' : 'survived')
       : !this.lastResult || this.lastResultRound !== this.round ? undefined
       : this.lastResult.eliminatedId ? 'exposed' : 'deadlock'
     for (const player of this.players.values()) {
@@ -851,6 +863,7 @@ export class Room {
     this.winner = undefined
     this.revealAll = undefined
     this.winReason = undefined
+    this.lastStandMiss = false
     this.payouts = {}
     this.lastResult = undefined
     this.lastResultRound = undefined

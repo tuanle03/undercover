@@ -36,6 +36,7 @@ describe('resultReason', () => {
   it('covers every reason', () => {
     expect(resultReason(base({ winner: 'undercover', winReason: 'survived' }), t)).toContain('res_survived')
     expect(resultReason(base({ winner: 'mrwhite', winReason: 'guessed' }), t)).toContain('res_guessed')
+    expect(resultReason(base({ winner: 'undercover', winReason: 'misguessed' }), t)).toContain('res_misguessed')
     expect(resultReason(base({ winner: 'mrwhite', winReason: 'outnumbered' }), t)).toContain('res_outnumbered')
     expect(resultReason(base({ winReason: 'deadlock' }), t)).toContain('res_deadlock')
     // an unknown future reason must fall back to the bare side line, never borrow another reason's words

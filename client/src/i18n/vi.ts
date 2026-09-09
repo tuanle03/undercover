@@ -413,6 +413,7 @@ export const vi = {
   res_exposed: 'loại hết kẻ giả mạo ở vòng {n}',
   res_survived: 'gián điệp sống sót',
   res_guessed: 'Mr. White đoán đúng từ',
+  res_misguessed: 'Mr. White trượt cú đoán cuối',
   res_outnumbered: 'phe Dân bị áp đảo',
   res_deadlock: 'bỏ phiếu bế tắc',
   res_earned: 'Nhận được',

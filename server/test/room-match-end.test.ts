@@ -330,3 +330,169 @@ describe('match end hook', () => {
     expect(snap.winReason).toBeUndefined()
   })
 })
+
+function walkDescribing(room: Room) {
+  while (room.phase === 'describing') {
+    room.submitDescription(room.turnOrder[room.turnIndex], 'clue')
+  }
+}
+
+/** Casts a vote from every currently-alive seat, aimed at `target` (who skips). */
+function voteOut(room: Room, ids: string[], target: string) {
+  for (const id of ids) {
+    const p = room.players.get(id)!
+    if (!p.alive) continue
+    room.castVote(id, id === target ? 'skip' : target)
+  }
+}
+
+/* Fix: a living last-stand Mr. White who guesses wrong — or times out — was
+   never voted out. The old derivation fell through to `winner === 'civilian'`
+   and found that round's own eliminatedId (the vote that triggered the last
+   stand) truthy, so it always reported 'exposed' with a living impostor still
+   shown in the reveal grid. */
+describe('mr white last stand win reason', () => {
+  function toLastStand(room: Room, ids: string[]) {
+    for (const id of ids) room.setReady(id, true)
+    expect(room.start(ids[0])).toBeNull()
+    vi.runOnlyPendingTimers() // reveal -> describing
+    walkDescribing(room)
+    vi.runOnlyPendingTimers() // discussion -> voting
+    const civs = ids.filter((id) => room.players.get(id)!.role === 'civilian')
+    voteOut(room, ids.filter((id) => room.players.get(id)!.alive), civs[0])
+    vi.runOnlyPendingTimers() // result -> round 2
+    walkDescribing(room)
+    vi.runOnlyPendingTimers() // discussion -> voting
+    voteOut(room, ids.filter((id) => room.players.get(id)!.alive), civs[1]) // last civilian gone -> last stand
+    vi.runOnlyPendingTimers() // result -> mrwhite_guess
+    expect(room.phase).toBe('mrwhite_guess')
+    const mrwhite = ids.find((id) => room.players.get(id)!.role === 'mrwhite')!
+    return mrwhite
+  }
+
+  it('gives a last-stand wrong guess the "misguessed" reason, not "exposed"', () => {
+    vi.useFakeTimers()
+    const room = new Room('MISG', () => {})
+    const ids = ['A', 'B', 'C', 'D'].map((n, i) => {
+      const r = room.addPlayer(n, i, `user-${n}`)
+      if ('error' in r) throw new Error(r.error)
+      return r.id
+    })
+    const mrwhite = toLastStand(room, ids)
+    expect(room.guess(mrwhite, 'definitely wrong')).toBeNull()
+    vi.useRealTimers()
+
+    expect(room.phase).toBe('game_over')
+    expect(room.snapshotFor(ids[0]).winReason).toBe('misguessed')
+  })
+
+  it('gives a last-stand timeout the "misguessed" reason too', () => {
+    vi.useFakeTimers()
+    const room = new Room('MISG2', () => {})
+    const ids = ['A', 'B', 'C', 'D'].map((n, i) => {
+      const r = room.addPlayer(n, i, `user-${n}`)
+      if ('error' in r) throw new Error(r.error)
+      return r.id
+    })
+    toLastStand(room, ids)
+    vi.advanceTimersByTime(room.settings.guessSecs * 1000) // guess clock runs out
+    vi.useRealTimers()
+
+    expect(room.phase).toBe('game_over')
+    expect(room.snapshotFor(ids[0]).winReason).toBe('misguessed')
+  })
+
+  it('still calls an eliminated Mr. White\'s wrong guess "exposed" when the match ends as an ordinary civilian win', () => {
+    vi.useFakeTimers()
+    const room = new Room('EXPD', () => {})
+    const ids = ['A', 'B', 'C', 'D', 'E'].map((n, i) => {
+      const r = room.addPlayer(n, i, `user-${n}`)
+      if ('error' in r) throw new Error(r.error)
+      return r.id
+    })
+    for (const id of ids) room.setReady(id, true)
+    expect(room.start(ids[0])).toBeNull()
+    vi.runOnlyPendingTimers() // reveal -> describing
+    walkDescribing(room)
+    vi.runOnlyPendingTimers() // discussion -> voting
+    const undercover = ids.find((id) => room.players.get(id)!.role === 'undercover')!
+    voteOut(room, ids, undercover)
+    vi.runOnlyPendingTimers() // result -> round 2 (3 civilians + mr white left)
+    expect(room.phase).toBe('describing')
+    walkDescribing(room)
+    vi.runOnlyPendingTimers() // discussion -> voting
+    const mrwhite = ids.find((id) => room.players.get(id)!.role === 'mrwhite')!
+    voteOut(room, ids.filter((id) => room.players.get(id)!.alive), mrwhite)
+    vi.runOnlyPendingTimers() // result -> mrwhite_guess
+    expect(room.phase).toBe('mrwhite_guess')
+    expect(room.players.get(mrwhite)!.alive).toBe(false) // eliminated, not the last-stand guesser
+    expect(room.guess(mrwhite, 'definitely wrong')).toBeNull()
+    vi.useRealTimers()
+
+    expect(room.phase).toBe('game_over')
+    expect(room.winner).toBe('civilian')
+    expect(room.snapshotFor(ids[0]).winReason).toBe('exposed')
+  })
+})
+
+/* Fix: checkWin awards the undercover a win at uc > civ — outnumbered civilians
+   with survivors still at the table, the common case — but the reason used
+   the total-wipeout proxy instead, so an ordinary majority win reported the
+   vague "the undercover survived". */
+describe('undercover win reason: outnumbered vs survived', () => {
+  it('calls an undercover majority win "outnumbered" while civilians are still alive', () => {
+    vi.useFakeTimers()
+    const room = new Room('OUTN', () => {})
+    const ids = ['A', 'B', 'C', 'D', 'E'].map((n, i) => {
+      const r = room.addPlayer(n, i, `user-${n}`)
+      if ('error' in r) throw new Error(r.error)
+      return r.id
+    })
+    room.updateSettings(ids[0], { undercovers: 2, mrWhites: 0 })
+    for (const id of ids) room.setReady(id, true)
+    expect(room.start(ids[0])).toBeNull()
+    vi.runOnlyPendingTimers() // reveal -> describing
+    walkDescribing(room)
+    vi.runOnlyPendingTimers() // discussion -> voting
+    const civs = ids.filter((id) => room.players.get(id)!.role === 'civilian')
+    voteOut(room, ids, civs[0])
+    vi.runOnlyPendingTimers() // result -> round 2
+    walkDescribing(room)
+    vi.runOnlyPendingTimers() // discussion -> voting
+    voteOut(room, ids.filter((id) => room.players.get(id)!.alive), civs[1]) // 2 undercovers now outnumber the 1 remaining civilian
+    vi.runOnlyPendingTimers() // result -> game over
+    vi.useRealTimers()
+
+    expect(room.phase).toBe('game_over')
+    expect(room.winner).toBe('undercover')
+    expect(room.snapshotFor(ids[0]).winReason).toBe('outnumbered')
+  })
+
+  it('still calls the unplayable 1-v-1 stalemate "survived"', () => {
+    vi.useFakeTimers()
+    const room = new Room('SURV', () => {})
+    const ids = ['A', 'B', 'C', 'D'].map((n, i) => {
+      const r = room.addPlayer(n, i, `user-${n}`)
+      if ('error' in r) throw new Error(r.error)
+      return r.id
+    })
+    room.updateSettings(ids[0], { undercovers: 1, mrWhites: 0 })
+    for (const id of ids) room.setReady(id, true)
+    expect(room.start(ids[0])).toBeNull()
+    vi.runOnlyPendingTimers() // reveal -> describing
+    walkDescribing(room)
+    vi.runOnlyPendingTimers() // discussion -> voting
+    const civs = ids.filter((id) => room.players.get(id)!.role === 'civilian')
+    voteOut(room, ids, civs[0])
+    vi.runOnlyPendingTimers() // result -> round 2 (1 undercover vs 2 civilians)
+    walkDescribing(room)
+    vi.runOnlyPendingTimers() // discussion -> voting
+    voteOut(room, ids.filter((id) => room.players.get(id)!.alive), civs[1]) // down to 1 undercover vs 1 civilian
+    vi.runOnlyPendingTimers() // result -> game over
+    vi.useRealTimers()
+
+    expect(room.phase).toBe('game_over')
+    expect(room.winner).toBe('undercover')
+    expect(room.snapshotFor(ids[0]).winReason).toBe('survived')
+  })
+})

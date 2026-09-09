@@ -392,6 +392,7 @@ export const en: Record<MsgKey, string> = {
   res_exposed: 'the impostors were all voted out by round {n}',
   res_survived: 'the undercover survived',
   res_guessed: 'Mr. White guessed the word',
+  res_misguessed: 'Mr. White failed the final guess',
   res_outnumbered: 'the civilians were outnumbered',
   res_deadlock: 'the vote deadlocked',
   res_earned: 'Earned',
