@@ -257,22 +257,6 @@ button:focus-visible{outline:2px solid var(--lamp);outline-offset:2px}
 @keyframes caretblink{50%{opacity:0}}
 #whitetimer{margin-top:14px;font-variant-numeric:tabular-nums;font-family:var(--disp);font-weight:800;font-size:15px;color:var(--wild)}
 
-/* ============ GAME OVER ============ */
-#gameoverui{position:absolute;left:50%;top:-60%;transform:translateX(-50%);z-index:58;display:flex;flex-direction:column;align-items:center;gap:14px;transition:top .9s cubic-bezier(.3,1.3,.4,1);visibility:hidden}
-.p-gameover #gameoverui{top:13%;visibility:visible}
-#gobanner{position:relative;background:linear-gradient(180deg,#4A382C,#31251C);border:3px solid #241C15;border-radius:14px;padding:16px 34px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.6)}
-#gobanner::before,#gobanner::after{content:"";position:absolute;top:-46px;width:3px;height:46px;background:#241C15}
-#gobanner::before{left:22%}#gobanner::after{right:22%}
-#gobanner h2{font-family:var(--disp);font-weight:800;font-size:clamp(24px,5vw,34px);color:var(--safe);letter-spacing:.05em;text-shadow:0 3px 0 rgba(0,0,0,.4)}
-#gobanner p{font-size:13.5px;color:#D9C9A8;font-weight:700;margin-top:4px}
-#replaybtn{background:linear-gradient(180deg,var(--lamp),#E89A3C);color:#33220C;font-family:var(--disp);font-weight:800;font-size:14.5px;padding:10px 24px;border-radius:12px;box-shadow:0 8px 20px rgba(255,180,84,.35),0 3px 0 #B57427}
-
-/* word chips revealed at game over */
-#wordreveal{display:flex;gap:10px}
-.wchip{background:var(--paper);color:#241C15;font-family:var(--disp);font-weight:800;font-size:13.5px;padding:7px 14px;border-radius:10px;box-shadow:0 6px 14px rgba(0,0,0,.5);transform:rotate(-2deg)}
-.wchip.und{background:#FFD9DD;color:#8A1F2B;transform:rotate(2deg)}
-.wchip small{display:block;font-size:9px;letter-spacing:.12em;text-transform:uppercase;opacity:.6;font-family:var(--body);font-weight:800}
-
 /* ============ TURN SPOTLIGHT ============ */
 .seat.turnlit .nameplate{background:linear-gradient(180deg,#7A5A2E,#4C381C);border-color:rgba(255,196,110,.6);box-shadow:0 3px 10px rgba(0,0,0,.5),0 0 14px rgba(255,180,84,.4);color:#FFF0CE}
 .seat.turnlit .agent{animation:breath 2.4s ease-in-out infinite}
@@ -454,8 +438,7 @@ html[data-vw="phone"] .trface{width:42px}
 /* full-screen moments must centre on the WORLD, not the stage, or the dock pulls them off-axis */
 html[data-vw="wide"][data-convo="dock"] #dossier,
 html[data-vw="wide"][data-convo="dock"] #whiteui,
-html[data-vw="wide"][data-convo="dock"] .modalcard,
-html[data-vw="wide"][data-convo="dock"] #gameoverui{left:calc(50% - var(--rail)/2)}
+html[data-vw="wide"][data-convo="dock"] .modalcard{left:calc(50% - var(--rail)/2)}
 html[data-vw="wide"][data-convo="dock"] #verdictwrap{right:var(--rail)}
 /* band + phone: keep them inside the world box above the conversation */
 html[data-vw="mid"] #verdictwrap,html[data-vw="phone"] #verdictwrap,
@@ -464,11 +447,11 @@ html[data-vw="mid"] #dossier,html[data-vw="phone"] #dossier,
 html[data-vw="mid"] #whiteui,html[data-vw="phone"] #whiteui{top:calc(50% - (var(--convo-h) + var(--bar-h))/2)}
 
 /* ---------- phone: cards become bottom sheets, clear of the cutout ---------- */
-html[data-vw="phone"] #dossier,html[data-vw="phone"] #whiteui,html[data-vw="phone"] #gameoverui{
+html[data-vw="phone"] #dossier,html[data-vw="phone"] #whiteui{
   left:0;right:0;top:auto;bottom:0;width:auto;max-width:none;
   max-height:calc(100% - var(--sa-t) - 10px);padding-bottom:var(--sheet-b)}
-html[data-vw="phone"] #dossier,html[data-vw="phone"] #whiteui,html[data-vw="phone"] #gameoverui{transform:translateY(106%)}
-html[data-vw="phone"] .p-reveal #dossier,html[data-vw="phone"] .p-mrwhite #whiteui,html[data-vw="phone"] .p-gameover #gameoverui{transform:translateY(0)}
+html[data-vw="phone"] #dossier,html[data-vw="phone"] #whiteui{transform:translateY(106%)}
+html[data-vw="phone"] .p-reveal #dossier,html[data-vw="phone"] .p-mrwhite #whiteui{transform:translateY(0)}
 
 /* forced device frame: renders the game at a real phone surface size on any window */
 html.deviceframe,html.deviceframe body{background:#05060C}
