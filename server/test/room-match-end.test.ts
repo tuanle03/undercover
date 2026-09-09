@@ -433,6 +433,42 @@ describe('mr white last stand win reason', () => {
     expect(room.winner).toBe('civilian')
     expect(room.snapshotFor(ids[0]).winReason).toBe('exposed')
   })
+
+  /* the Critical case: civilians win the last stand. Pre-fix this is the
+     pairing that actually said "the impostors were all voted out by round N"
+     while a living Mr. White sat in the reveal grid two lines below — the
+     undercover-side pairing above only ever fell through to 'outnumbered'. */
+  it('gives a civilian-side last-stand wrong guess "misguessed", not "exposed"', () => {
+    vi.useFakeTimers()
+    const room = new Room('MISG3', () => {})
+    const ids = ['A', 'B', 'C', 'D'].map((n, i) => {
+      const r = room.addPlayer(n, i, `user-${n}`)
+      if ('error' in r) throw new Error(r.error)
+      return r.id
+    })
+    for (const id of ids) room.setReady(id, true)
+    expect(room.start(ids[0])).toBeNull()
+    vi.runOnlyPendingTimers() // reveal -> describing
+    walkDescribing(room)
+    vi.runOnlyPendingTimers() // discussion -> voting
+    const undercover = ids.find((id) => room.players.get(id)!.role === 'undercover')!
+    voteOut(room, ids, undercover)
+    vi.runOnlyPendingTimers() // result -> round 2 (2 civilians + mr white left)
+    walkDescribing(room)
+    vi.runOnlyPendingTimers() // discussion -> voting
+    const civs = ids.filter((id) => room.players.get(id)!.role === 'civilian')
+    voteOut(room, ids.filter((id) => room.players.get(id)!.alive), civs[0]) // 1 civilian left with mr white -> last stand
+    vi.runOnlyPendingTimers() // result -> mrwhite_guess
+    expect(room.phase).toBe('mrwhite_guess')
+    const mrwhite = ids.find((id) => room.players.get(id)!.role === 'mrwhite')!
+    expect(room.players.get(mrwhite)!.alive).toBe(true) // the last-stand guesser, not eliminated
+    expect(room.guess(mrwhite, 'definitely wrong')).toBeNull()
+    vi.useRealTimers()
+
+    expect(room.phase).toBe('game_over')
+    expect(room.winner).toBe('civilian')
+    expect(room.snapshotFor(ids[0]).winReason).toBe('misguessed')
+  })
 })
 
 /* Fix: checkWin awards the undercover a win at uc > civ — outnumbered civilians
