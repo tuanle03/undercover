@@ -1136,7 +1136,30 @@ git commit -m "feat(stage): phase-aware dock replaces action bar, lobby stack an
 Copy `ConvoRail` verbatim, then:
 
 1. Split `entries` into two memos: `clueEntries` (kinds `round` | `clue`) and `chatEntries` (kind `chat`). Keep the existing round-scoped chat filter.
-2. Add `const [tab, setTab] = useState<'players' | 'settings' | 'chat' | 'clues'>(state.phase === 'lobby' ? 'players' : 'clues')` and an effect that resets to `'clues'` when the phase leaves the lobby and to `'players'` when it returns.
+2. Tab selection is real state logic, so it lives as pure functions in
+   `client/src/stage/hud-format.ts` (tested there, matching how the rest of this
+   phase handles logic) and the component only calls them:
+
+```ts
+export type RailTab = 'players' | 'settings' | 'chat' | 'clues'
+
+export const railTabsFor = (phase: Phase): readonly RailTab[] =>
+  phase === 'lobby' ? ['players', 'settings', 'chat'] : ['clues', 'chat', 'players']
+
+/** The tab to show after a phase change. `prev` is undefined before the first
+    room snapshot arrives — mounting mid-match must still land on that phase's
+    default rather than stranding the lobby's. */
+export function nextRailTab(prev: Phase | undefined, phase: Phase, tab: RailTab): RailTab {
+  const tabs = railTabsFor(phase)
+  if (prev === undefined || !tabs.includes(tab)) return tabs[0]
+  const crossed = (prev === 'lobby') !== (phase === 'lobby')
+  return crossed ? tabs[0] : tab
+}
+```
+
+   In `Rail.tsx`: `const [tab, setTab] = useState<RailTab>(() => railTabsFor(state?.phase ?? 'lobby')[0])`,
+   a `prevPhase` ref, and one effect that calls `setTab((t) => nextRailTab(prevPhase.current, state.phase, t))`
+   then updates the ref.
 3. Replace `<div id="convohead" className="railhead">…</div>` with:
 
 ```tsx
