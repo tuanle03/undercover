@@ -41,7 +41,7 @@ The spec's §7 also describes a `GET /api/leaderboard` change adding a `me` row.
 | `server/test/coins.test.ts` | extended for the itemised lines |
 | `server/src/room.ts` | `gameOver()` calls `onMatchEnd` before `setPhase`, stores payouts and a win reason; `snapshotFor` exposes both |
 | `shared/types.ts` | `CoinLine`, `WinReason`, `ClientRoomState.payout`, `ClientRoomState.winReason` |
-| `server/src/index.ts` | `onMatchEnd` returns the payout map and each player's new balance |
+| `server/src/index.ts` | `onMatchEnd` returns the payout map and each player's new balance, read back with the existing `getUser` |
 | `server/test/room-match-end.test.ts` | payout reaches the snapshot, and only the owner's |
 | `client/src/game.tsx` | refresh the auth context when the phase becomes `game_over` |
 | `client/src/ui.css` | the result-sheet classes from the mockup |
@@ -238,7 +238,9 @@ In `server/src/room.ts`, `gameOver(winner)` already knows everything needed. Add
       : 'survived'
 ```
 
-Reset it to `undefined` wherever `this.winner` is reset for a rematch — find that in `playAgain` and follow whatever it already does for `winner` and `revealAll`.
+Reset it to `undefined` for a rematch in `playAgain`, on the two lines that already do
+`this.winner = undefined` and `this.revealAll = undefined` — I checked, they sit together
+about twenty lines into that method.
 
 - [ ] **Step 3: Reorder `gameOver` so the payout exists before the snapshot goes out**
 
@@ -279,7 +281,10 @@ In `server/src/index.ts`, the `onMatchEnd` handler currently returns nothing and
       return out
 ```
 
-`recordMatch` credits the coins via `addCoins`, so the balance must be read **after** it. If `server/src/store.ts` has no single-user balance reader, add a small one beside `addCoins` — `export function coinBalance(db: DatabaseSync, userId: string): number` — and export it. Check first; do not duplicate an existing helper.
+`recordMatch` credits the coins via `addCoins`, so the balance must be read **after** it.
+Do not add a new balance helper — `store.ts` already exports `getUser(db, id)`, whose
+`User` carries `coins`. Use `getUser(db, p.userId)?.coins ?? 0` and import it alongside
+the other store functions `index.ts` already brings in.
 
 - [ ] **Step 6: Write the tests**
 
@@ -708,4 +713,4 @@ git commit -m "feat(stage): result sheet replaces the game-over banner"
 | `auth.refresh()` on entering game over | 3 |
 | Leaderboard `me` row | deliberately deferred to phase 3 |
 
-Names used across tasks: `CoinLine`, `WinReason` (shared/types.ts); `awardCoinLines` (coins.ts); `payouts`, `winReason` (Room); `coinBalance` (store.ts, if absent); `youWon`, `resultHeadline`, `resultReason`, `coinLineLabel`, `payoutTotal` (result-format.ts); `ResultSheet` (ResultSheet.tsx).
+Names used across tasks: `CoinLine`, `WinReason` (shared/types.ts); `awardCoinLines` (coins.ts); `payouts`, `winReason` (Room); `youWon`, `resultHeadline`, `resultReason`, `coinLineLabel`, `payoutTotal` (result-format.ts); `ResultSheet` (ResultSheet.tsx).
