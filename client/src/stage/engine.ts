@@ -1160,13 +1160,8 @@ export class StageEngine {
   /* small confirmation toast under the HUD (proto-v3 "invite link copied") */
   private toastT: number | undefined
   toast(msg: string) {
-    const el = this.stage.querySelector('#toast') as HTMLElement | null
-    if (!el) return
-    el.textContent = msg
-    el.classList.add('on')
+    window.dispatchEvent(new CustomEvent('uc:toast', { detail: msg }))
     pop()
-    clearTimeout(this.toastT)
-    this.toastT = window.setTimeout(() => el.classList.remove('on'), 1800)
   }
   flashHint(txt: string, ms = 2600) {
     this.tableNote(txt, { ms })

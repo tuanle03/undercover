@@ -9,6 +9,7 @@ import { useVoice } from '../voice-context'
 import { StageEngine, CONVO_MODES, type ConvoMode, type StagePlayer } from './engine'
 import { agentSVG, agentColor, CHARACTERS } from './rig'
 import { primeAudio, tick, isSoundOn, toggleSound } from './sound'
+import { HudTop, PHASE_KEY, toast } from './Hud'
 
 /* server phase -> the mockup's stage class */
 const PHASE_CLASS: Record<Phase, string> = {
@@ -21,19 +22,6 @@ const PHASE_CLASS: Record<Phase, string> = {
   mrwhite_guess: 'mrwhite',
   game_over: 'gameover',
 }
-
-const PHASE_KEY: Record<Phase, string> = {
-  lobby: 'phase_lobby',
-  reveal: 'phase_reveal',
-  describing: 'phase_discussion',
-  discussion: 'phase_discussion',
-  voting: 'phase_voting',
-  result: 'phase_result',
-  mrwhite_guess: 'phase_mrwhite',
-  game_over: 'phase_gameover',
-}
-
-const ARC = 91
 
 export default function Stage() {
   const game = useGame()
@@ -66,9 +54,9 @@ export default function Stage() {
   const openPickerRef = useRef<() => void>(() => {})
   openPickerRef.current = () => setPicking(true)
   /* below the wide tier the conversation is a bottom sheet, not a rail */
-  const [wordOpen, setWordOpen] = useState(false)
   const [sheetOpen, setSheetOpen] = useState(false)
   const [unread, setUnread] = useState(0)
+  const [menuOpen, setMenuOpen] = useState(false)
 
   const phase = state?.phase ?? 'lobby'
   const prevPhase = usePrevious(phase)
@@ -122,7 +110,7 @@ export default function Stage() {
         } catch {
           /* clipboard unavailable */
         }
-        eng.toast(t('copied_link'))
+        toast(t('copied_link'))
       },
     })
     engineRef.current = eng
@@ -399,32 +387,6 @@ export default function Stage() {
   const you = state.you
   const me = state.players.find((p) => p.id === you.id)
 
-  /* ================= HUD data ================= */
-  const totalSecs =
-    phase === 'reveal'
-      ? state.settings.revealSecs
-      : phase === 'describing'
-        ? state.settings.describeSecs
-        : phase === 'discussion'
-          ? state.settings.discussionSecs
-          : phase === 'voting'
-            ? state.settings.votingSecs
-            : phase === 'mrwhite_guess'
-              ? state.settings.guessSecs
-              : 60
-  const frac = state.phaseEndsAt ? Math.max(0, Math.min(1, left / Math.max(1, totalSecs))) : 0
-  const speaker = state.players.find((p) => p.id === speakerId)
-
-
-  const shareRoom = async () => {
-    const url = `${location.origin}/r/${state.code}`
-    if (navigator.share) await navigator.share({ title: 'Undercover', text: t('share_text'), url }).catch(() => {})
-    else {
-      await navigator.clipboard.writeText(url)
-      engineRef.current?.tableNote(t('copied'), { kind: 'good', ms: 1500 })
-    }
-  }
-
   const pickConvo = (m: ConvoMode) => {
     setConvoMode(m)
     engineRef.current?.setConvoMode(m)
@@ -528,116 +490,13 @@ export default function Stage() {
 
       <GameOverCard />
 
-      {/* HUD */}
-      <div id="hud">
-        <button className="roomtag" onClick={shareRoom} style={{ border: 'none' }} title={t('code_tip')} aria-label={t('room_code')}>
-          <i />
-          <span>{state.code}</span>
-          <svg viewBox="0 0 24 24">
-            <rect x="9" y="9" width="11" height="11" rx="2" />
-            <path d="M5 15V6a2 2 0 0 1 2-2h9" />
-          </svg>
-        </button>
-        {phase !== 'lobby' && phase !== 'reveal' && phase !== 'game_over' && (
-          /* the word stays covered on the table: tap to peek, tap to hide again */
-          <button id="wordchip" className={wordOpen ? 'open' : ''} onClick={() => setWordOpen((v) => !v)} title={t('word_peek')}>
-            <span>{t('your_word')}</span>
-            <b>{wordOpen ? (you.role === 'mrwhite' ? t('mrwhite_card') : (you.word ?? '…')) : '••••••'}</b>
-          </button>
-        )}
-        <div id="phasechip">
-          <span id="phasename">{t(PHASE_KEY[phase])}</span>
-          <div id="turnchip" className={speaker ? 'on' : ''}>
-            <span className="tface" dangerouslySetInnerHTML={{ __html: speaker ? agentSVG(speaker.avatarIdx, { coat: false }) : '' }} />
-            <b>{speaker ? (speaker.id === you.id ? t('you') : speaker.nickname) : ''}</b>
-            <span>{t('turn_now')}</span>
-          </div>
-        </div>
-        <div className="hudbtns">
-          <button className="hudbtn" id="helpbtn" aria-label={t('how_title')} onClick={() => setHowOpen(true)}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-              <path d="M9 9a3 3 0 1 1 4.6 2.5c-1 .7-1.6 1.3-1.6 2.5" />
-              <circle cx="12" cy="18" r=".6" fill="currentColor" />
-            </svg>
-          </button>
-          <button
-            className={`hudbtn ${calmOn ? 'on' : ''}`}
-            id="calmbtn"
-            aria-label={t('calm_mode')}
-            aria-pressed={calmOn}
-            title={t('calm_mode')}
-            onClick={() =>
-              setCalmOn((c) => {
-                engineRef.current?.setCalm(!c)
-                return !c
-              })
-            }
-          >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-              <path d="M3 12h4l3-8 4 16 3-8h4" />
-            </svg>
-          </button>
-          <div id="timerwrap">
-            <svg viewBox="0 0 34 34" width="34" height="34">
-              <circle cx="17" cy="17" r="14.5" fill="rgba(11,14,26,.6)" stroke="rgba(255,255,255,.12)" strokeWidth="2.5" />
-              <circle
-                id="timerarc"
-                cx="17"
-                cy="17"
-                r="14.5"
-                fill="none"
-                stroke={left <= 10 ? '#FF4D5E' : '#FFB454'}
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeDasharray={ARC}
-                strokeDashoffset={ARC * (1 - frac)}
-              />
-            </svg>
-            <span id="timertext">{left}</span>
-          </div>
-          <button className="hudbtn text" id="langbtn" aria-label="Language" onClick={() => setLang(lang === 'vi' ? 'en' : 'vi')}>
-            {lang === 'vi' ? 'EN' : 'VI'}
-          </button>
-          <button
-            className="hudbtn"
-            id="soundbtn"
-            aria-label="Sound"
-            onClick={() => {
-              primeAudio()
-              setSoundOn(toggleSound())
-            }}
-          >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-              <path d="M11 5 6 9H3v6h3l5 4V5z" fill="currentColor" stroke="none" />
-              <path id="soundwaves" d="M15.5 8.5a5 5 0 0 1 0 7 M18 6a8.5 8.5 0 0 1 0 12" opacity={soundOn ? 1 : 0.25} />
-            </svg>
-          </button>
-          <MicButton />
-          <button
-            className="hudbtn"
-            aria-label={confirmLeave ? t('leave_confirm') : t('leave_room')}
-            title={confirmLeave ? t('leave_confirm') : t('leave_room')}
-            style={confirmLeave ? { color: '#FF4D5E', borderColor: 'rgba(255,77,94,.5)' } : undefined}
-            onClick={() => {
-              if (confirmLeave) return leave()
-              setConfirmLeave(true)
-              engineRef.current?.flashHint(t('leave_confirm'), 3000)
-            }}
-          >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
-            </svg>
-          </button>
-        </div>
-      </div>
+      <HudTop left={left} onMenu={() => setMenuOpen(true)} connected={game.connected} />
 
       <div id="tablenote">
         <div className="tnkick" />
         <div className="tnbody" />
         <div id="readydots" />
       </div>
-
-      <div id="toast" />
 
       <CallVote />
 

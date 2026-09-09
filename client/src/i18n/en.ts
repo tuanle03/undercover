@@ -386,4 +386,5 @@ export const en: Record<MsgKey, string> = {
   set_time: 'Describe time',
   set_secs: '{n}s',
   set_mw_never_first: '{n} · never first',
+  menu: 'Menu',
 }

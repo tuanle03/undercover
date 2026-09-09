@@ -211,27 +211,6 @@ button:focus-visible{outline:2px solid var(--lamp);outline-offset:2px}
 @keyframes confall{0%{transform:translateY(-6vh) rotate(0) rotateY(0)}100%{transform:translateY(108vh) rotate(720deg) rotateY(540deg)}}
 
 /* ============ HUD ============ */
-#hud{position:absolute;top:0;left:0;right:0;z-index:50;display:flex;align-items:flex-start;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 14px 0;pointer-events:none}
-#hud>*{pointer-events:auto}
-#wordchip{position:absolute;left:var(--edge-l);top:calc(var(--hud-t) + 44px);display:flex;align-items:center;gap:6px;background:rgba(20,16,40,.78);border:1px solid rgba(217,185,110,.35);border-radius:999px;padding:5px 12px;font-size:12px;color:var(--txt-dim);max-width:min(60vw,280px)}
-#wordchip b{color:#D9B96E;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#wordchip:not(.open) b{letter-spacing:.12em;color:rgba(217,185,110,.5)}
-.roomtag{display:flex;align-items:center;gap:8px;background:linear-gradient(180deg,#4A382C,#31251C);border-radius:10px;padding:6px 12px;font-family:var(--disp);font-weight:700;font-size:13px;color:#F0E2C4;box-shadow:0 4px 12px rgba(0,0,0,.5);letter-spacing:.06em;cursor:pointer;transition:transform .15s}
-.roomtag:active{transform:scale(.96)}
-.roomtag i{width:8px;height:8px;border-radius:50%;background:var(--safe);box-shadow:0 0 6px var(--safe)}
-.roomtag svg{width:13px;height:13px;stroke:#D9C9A8;stroke-width:2;fill:none;stroke-linecap:round;opacity:.8}
-#phasechip{position:absolute;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:3px}
-#phasename{font-family:var(--disp);font-weight:800;font-size:15px;letter-spacing:.14em;text-transform:uppercase;color:var(--paper);text-shadow:0 2px 10px rgba(0,0,0,.7);background:rgba(11,14,26,.55);border:1px solid rgba(255,255,255,.09);padding:4px 16px;border-radius:999px;backdrop-filter:blur(6px);transition:color .5s}
-.p-voting #phasename{color:#C9CFFF}.p-verdict #phasename{color:var(--signal)}.p-mrwhite #phasename{color:var(--wild)}.p-gameover #phasename{color:var(--safe)}
-#timerwrap{width:34px;height:34px;position:relative;display:none}
-.p-discussion #timerwrap,.p-voting #timerwrap,.p-reveal #timerwrap{display:block}
-#timerwrap svg{transform:rotate(-90deg)}
-#timertext{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--disp);font-weight:800;font-size:11px;font-variant-numeric:tabular-nums}
-.hudbtns{display:flex;gap:8px}
-.hudbtn{width:38px;height:38px;border-radius:10px;background:rgba(20,26,46,.75);border:1px solid rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;color:var(--txt-dim);backdrop-filter:blur(6px);transition:.2s}
-.hudbtn:hover{color:var(--paper);border-color:rgba(255,180,84,.4)}
-.hudbtn svg{width:19px;height:19px}
-.hudbtn.text{width:auto;padding:0 12px;font-family:var(--disp);font-weight:700;font-size:12.5px}
 /* the mic is a HUD icon the size of the sound icon, never a control of its own.
    Three modes read off the icon alone: off (slash) · push-to-talk (the hold pip)
    · open (lit green). Transmitting adds the live ring on top of any of them. */
@@ -349,12 +328,6 @@ button:focus-visible{outline:2px solid var(--lamp);outline-offset:2px}
 /* ============ TURN SPOTLIGHT ============ */
 .seat.turnlit .nameplate{background:linear-gradient(180deg,#7A5A2E,#4C381C);border-color:rgba(255,196,110,.6);box-shadow:0 3px 10px rgba(0,0,0,.5),0 0 14px rgba(255,180,84,.4);color:#FFF0CE}
 .seat.turnlit .agent{animation:breath 2.4s ease-in-out infinite}
-#turnchip{display:flex;align-items:center;gap:7px;background:rgba(11,14,26,.6);border:1px solid rgba(255,180,84,.35);padding:3px 12px 3px 4px;border-radius:999px;backdrop-filter:blur(6px);opacity:0;transform:translateY(-6px);transition:.35s;pointer-events:none}
-#turnchip.on{opacity:1;transform:translateY(0)}
-#turnchip .tface{position:relative;width:24px;height:24px;border-radius:50%;overflow:hidden;background:#2B3765;flex:0 0 auto}
-#turnchip .tface svg{position:absolute;left:50%;top:50%;width:152%;transform:translate(-50%,-50%) translateY(21.9%)}
-#turnchip b{font-family:var(--disp);font-weight:700;font-size:12.5px;color:var(--paper)}
-#turnchip span{font-size:11px;color:var(--txt-dim);font-weight:700}
 
 /* ============ VOTE TARGETING ============
    Aim mode is gone (the radial replaced it). During voting the ring marks who
@@ -541,7 +514,6 @@ html[data-vw="phone"] #callvote .cvlabel{display:none}
 /* ---- A: dock ---- */
 html[data-vw="wide"][data-convo="dock"]{--rail:clamp(268px,23vw,340px)}
 html[data-vw="wide"][data-convo="dock"] #room,
-html[data-vw="wide"][data-convo="dock"] #hud,
 html[data-vw="wide"][data-convo="dock"] #actionbar{right:var(--rail)}
 html[data-vw="wide"][data-convo="dock"] #convo{width:var(--rail)}
 
@@ -626,22 +598,6 @@ html[data-vw="phone"] .centry .ctext{font-size:14.5px}
 html[data-vw="phone"] .cluetext{font-size:16.5px}
 html[data-vw="phone"] .centry .cface{width:30px;height:30px}
 html[data-vw="phone"] #actionbar{gap:7px;flex-wrap:wrap;justify-content:center}
-html[data-vw="phone"] .roomtag{padding:5px 8px;font-size:11px;gap:5px}
-html[data-vw="phone"] .roomtag span{max-width:52px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-html[data-vw="phone"] #phasename{font-size:11.5px;letter-spacing:.1em;padding:3px 10px}
-/* the top centre belongs to the camera cutout: the phase chip drops below it,
-   and the word chip drops below the phase chip so they can never collide */
-html[data-vw="phone"] #phasechip{top:calc(var(--hud-t) + 44px)}
-html[data-vw="phone"] #wordchip{top:calc(var(--hud-t) + 88px);max-width:52vw;font-size:11px}
-html[data-vw="phone"] #turnchip{padding:2px 9px 2px 3px}
-html[data-vw="phone"] #turnchip .tface{width:20px;height:20px}
-html[data-vw="phone"] #turnchip b{font-size:11px}
-html[data-vw="phone"] .hudbtn{width:34px;height:34px}
-/* compact visuals, full-size touch: invisible 44px hit area, centred on the control */
-html[data-vw="phone"] .hudbtn{position:relative}
-html[data-vw="phone"] .hudbtn::before{
-  content:"";position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%)}
-html[data-vw="phone"] #timerwrap{width:30px;height:30px}
 html[data-vw="phone"] .seat .nameplate{font-size:10.5px;padding:1px 7px 2px}
 html[data-vw="phone"] #scoreboard{width:30%;min-width:88px;right:var(--edge-r);top:max(12%,calc(var(--sa-t) + 46px))}
 html[data-vw="phone"] .sbtitle{font-size:7px;letter-spacing:.14em}
@@ -1134,12 +1090,6 @@ html[data-vw="phone"] .modalcard-foot{padding-left:max(18px,var(--sa-l));padding
 #readydots:empty{display:none}
 #readydots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.14);transition:background .3s,box-shadow .3s}
 #readydots i.on{background:var(--safe);box-shadow:0 0 8px rgba(61,220,151,.7)}
-#toast{position:absolute;left:50%;top:calc(var(--hud-t) + 54px);transform:translateX(-50%) translateY(-8px);z-index:65;
-  background:linear-gradient(180deg,#1E4B3A,#14332A);border:1.5px solid rgba(61,220,151,.5);color:#BFF5DC;
-  font-family:var(--disp);font-weight:700;font-size:12.5px;border-radius:10px;padding:7px 14px;
-  opacity:0;pointer-events:none;transition:.3s}
-#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
-html[data-vw="wide"][data-convo="dock"] #toast{left:calc(50% - var(--rail)/2)}
 
 /* ============ CALM MODE (proto-v4): kill all idle motion ============ */
 html.calm .seat .agent,html.calm .seat .eyes,html.calm .sway,html.calm .swaying,

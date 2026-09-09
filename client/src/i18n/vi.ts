@@ -407,6 +407,7 @@ export const vi = {
   set_time: 'Thời gian mô tả',
   set_secs: '{n} giây',
   set_mw_never_first: '{n} · không đi đầu',
+  menu: 'Menu',
 }
 
 export type MsgKey = keyof typeof vi
