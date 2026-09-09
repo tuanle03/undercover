@@ -3,7 +3,7 @@ import type { DatabaseSync } from 'node:sqlite'
 import { authMode, bearer, loginGuest, loginWithGoogle } from './auth'
 import {
   deleteSession, getLeaderboard, getMatchSummary, getUserMatches, getUserStats,
-  rankOf, resolveSession, updateProfile, type User,
+  rankOf, resolveSession, updateProfile, type LeaderboardResult, type User,
 } from './store'
 
 type AuthedRequest = Request & { user?: User }
@@ -80,11 +80,15 @@ export function mountRoutes(app: Express, db: DatabaseSync): void {
     const sort = req.query.sort === 'wins' ? 'wins' : 'coins'
     const rows = getLeaderboard(db, sort)
     const user = resolveSession(db, bearer(req))
-    if (!user) return res.json({ rows })
+    if (!user) return res.json({ rows } satisfies LeaderboardResult)
     const rank = rankOf(db, sort, user.id)
-    const mine = rows.find((r) => r.userId === user.id)
-      ?? { userId: user.id, displayName: user.displayName, avatarIdx: user.avatarIdx,
-           coins: user.coins, wins: 0, played: 0 }
-    res.json({ rows, me: rank === null ? undefined : { ...mine, rank } })
+    // Only a player outside `rows` needs the lookup — the common (in-list) path skips it.
+    const mine = rows.find((r) => r.userId === user.id) ?? (() => {
+      const stats = getUserStats(db, user.id)
+      return { userId: user.id, displayName: user.displayName, avatarIdx: user.avatarIdx,
+               coins: user.coins, wins: stats.won, played: stats.played }
+    })()
+    const result: LeaderboardResult = { rows, me: rank === null ? undefined : { ...mine, rank } }
+    res.json(result)
   })
 }

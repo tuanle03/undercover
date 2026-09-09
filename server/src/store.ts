@@ -288,7 +288,7 @@ export type LeaderRow = {
 }
 
 export function getLeaderboard(db: DatabaseSync, sort: 'coins' | 'wins', limit = 50): LeaderRow[] {
-  const order = sort === 'wins' ? 'wins DESC, u.coins DESC' : 'u.coins DESC, wins DESC'
+  const order = sort === 'wins' ? 'wins DESC, u.coins DESC, u.id' : 'u.coins DESC, wins DESC, u.id'
   const rows = db.prepare(
     `SELECT u.id, u.display_name, u.avatar_idx, u.coins,
             COALESCE(SUM(mp.won), 0) wins, COUNT(mp.match_id) played
@@ -313,10 +313,16 @@ export function rankOf(db: DatabaseSync, sort: 'coins' | 'wins', userId: string)
   ).all() as { id: string; coins: number; wins: number }[]
   const mine = rows.find((r) => r.id === userId)
   if (!mine) return null
+  // Same three-key ordering as getLeaderboard's ORDER BY, id ascending last,
+  // so a fully-tied group still gets one distinct rank per row.
   const ahead = rows.filter((r) =>
     sort === 'wins'
-      ? r.wins > mine.wins || (r.wins === mine.wins && r.coins > mine.coins)
-      : r.coins > mine.coins || (r.coins === mine.coins && r.wins > mine.wins),
+      ? r.wins > mine.wins
+        || (r.wins === mine.wins && r.coins > mine.coins)
+        || (r.wins === mine.wins && r.coins === mine.coins && r.id < mine.id)
+      : r.coins > mine.coins
+        || (r.coins === mine.coins && r.wins > mine.wins)
+        || (r.coins === mine.coins && r.wins === mine.wins && r.id < mine.id),
   ).length
   return ahead + 1
 }
