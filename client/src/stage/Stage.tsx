@@ -8,7 +8,7 @@ import { useVoice } from '../voice-context'
 import { StageEngine, CONVO_MODES, type ConvoMode, type StagePlayer } from './engine'
 import { agentSVG, CHARACTERS } from './rig'
 import { primeAudio, tick, isSoundOn, toggleSound } from './sound'
-import { Banner, HudTop, MenuSheet, WordPill, toast } from './Hud'
+import { Banner, HudTop, MenuSheet, WordPill, copyInvite, toast } from './Hud'
 import { Dock } from './Dock'
 import { Modal } from './Modal'
 import { ConvoRail } from './Rail'
@@ -108,12 +108,7 @@ export default function Stage() {
       onInvite: () => {
         const st = stateRef.current
         if (!st) return
-        try {
-          void navigator.clipboard?.writeText(`${location.origin}/r/${st.code}`)
-        } catch {
-          /* clipboard unavailable */
-        }
-        toast(t('copied_link'))
+        void copyInvite(st.code, t)
       },
       onNote: (text, { ms, kind }) => {
         clearTimeout(noteT.current)
@@ -477,7 +472,15 @@ export default function Stage() {
 
       <Dock myTurn={myTurn} unread={unread} openChat={() => setSheetOpen(true)} openSetup={() => setSetupOpen(true)} />
 
-      <ConvoRail open={sheetOpen} close={() => setSheetOpen(false)} myTurn={myTurn} openSetup={() => setSetupOpen(true)} />
+      <ConvoRail
+        open={sheetOpen}
+        close={() => setSheetOpen(false)}
+        myTurn={myTurn}
+        openSetup={() => {
+          setSheetOpen(false)
+          setSetupOpen(true)
+        }}
+      />
       <div id="convoscrim" className={sheetOpen ? 'on' : ''} onClick={() => setSheetOpen(false)} />
 
       <StageModals
@@ -522,9 +525,6 @@ function StageModals({
   pickConvo: (m: ConvoMode) => void
 }) {
   const open = setupOpen || picking || howOpen
-  useEffect(() => {
-    document.documentElement.dataset.modal = open ? 'on' : ''
-  }, [open])
   const dismiss = () => {
     if (setupOpen) closeSetup()
     else if (picking) closePicker()

@@ -380,6 +380,7 @@ export const vi = {
   sub_players: '{n} / {max}',
   sub_voted: '{a}/{b} đã bỏ phiếu',
   banner_need_more: 'Cần thêm {n} người. Gửi link cho bạn bè.',
+  too_many_bad_for: 'Quá nhiều gián điệp cho {n} người — tối đa {max}.',
   banner_ready_count: '{a}/{b} đã sẵn sàng. Bấm Sẵn sàng khi xong.',
   banner_all_ready_host: 'Đủ người. Rung chuông để bắt đầu.',
   banner_all_ready_guest: 'Đủ người. Chờ chủ phòng rung chuông.',

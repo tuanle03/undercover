@@ -218,10 +218,8 @@ export class StageEngine {
     this.ro.observe(stage)
     /* the composition band stops above the docked chrome, so when the dock
        changes height (tier switch, lobby ↔ game) the circle must re-solve */
-    for (const sel of ['#actionbar', '#lobbyui']) {
-      const el = stage.querySelector(sel)
-      if (el) this.ro.observe(el)
-    }
+    const dockEl = stage.querySelector('.dock')
+    if (dockEl) this.ro.observe(dockEl)
     this.room.addEventListener('transitionend', this.onRoomTransitionEnd)
     this.dio = new Diorama(stage, { onPropTap: (_k, x) => this.roomLooks(x) })
     this.ix = new Interactions({
@@ -575,9 +573,8 @@ export class StageEngine {
   private bottomReserve() {
     const st = this.stage.getBoundingClientRect()
     let top = st.bottom
-    for (const sel of ['#actionbar', '#lobbyui']) {
-      const el = this.stage.querySelector(sel) as HTMLElement | null
-      if (!el || !el.offsetParent) continue
+    const el = this.stage.querySelector('.dock') as HTMLElement | null
+    if (el && el.offsetParent) {
       const r = el.getBoundingClientRect()
       if (r.height > 0) top = Math.min(top, r.top)
     }

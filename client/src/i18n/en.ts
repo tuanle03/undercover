@@ -359,6 +359,7 @@ export const en: Record<MsgKey, string> = {
   sub_players: '{n} / {max}',
   sub_voted: '{a}/{b} voted',
   banner_need_more: 'Need {n} more. Send the link to friends.',
+  too_many_bad_for: 'Too many undercovers for {n} players — {max} max.',
   banner_ready_count: '{a}/{b} ready. Tap Ready when you are.',
   banner_all_ready_host: 'Everyone is here. Ring the bell to start.',
   banner_all_ready_guest: 'Everyone is here. Waiting for the host.',

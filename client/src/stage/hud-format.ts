@@ -1,5 +1,5 @@
 import type { ClientRoomState, Phase, RoomSettings } from '../../../shared/types'
-import { MIN_PLAYERS, MAX_PLAYERS } from '../../../shared/types'
+import { MIN_PLAYERS, MAX_PLAYERS, maxUndercoversFor } from '../../../shared/types'
 
 type T = (key: string, params?: Record<string, string | number>) => string
 
@@ -33,6 +33,9 @@ export function bannerFor(st: ClientRoomState, t: T): { text: string; alert?: bo
       const guests = st.players.filter((p) => !p.isHost)
       const readyN = guests.filter((p) => p.ready).length
       if (st.players.length < MIN_PLAYERS) return { text: t('banner_need_more', { n: MIN_PLAYERS - st.players.length }) }
+      const n = Math.max(st.players.length, MIN_PLAYERS)
+      const badMax = maxUndercoversFor(n, st.settings.mrWhites)
+      if (st.settings.undercovers > badMax) return { text: t('too_many_bad_for', { n, max: badMax }), alert: true }
       if (readyN < guests.length) return { text: t('banner_ready_count', { a: readyN, b: guests.length }) }
       return { text: t(st.you.isHost ? 'banner_all_ready_host' : 'banner_all_ready_guest') }
     }

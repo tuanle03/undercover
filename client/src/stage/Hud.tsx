@@ -141,7 +141,7 @@ export function WordPill() {
   return (
     <button
       className="wordpill"
-      aria-label={t('word_peek')}
+      title={t('word_peek')}
       aria-pressed={held || pinned}
       onPointerDown={() => touch && setHeld(true)}
       onPointerUp={() => touch && setHeld(false)}

@@ -50,6 +50,17 @@ describe('bannerFor', () => {
     expect(bannerFor(base({ players: ready }), t)?.text).toBe('banner_all_ready_guest')
     expect(bannerFor(base({ players: ready, you: { id: 'host', alive: true, isHost: true } }), t)?.text).toBe('banner_all_ready_host')
   })
+  it('warns when the undercover count exceeds the cap, before the ready check and even when all-ready', () => {
+    // 4 players, mrWhites=1 -> maxUndercoversFor(4, 1) = 1, so 2 undercovers is over the cap
+    const four = [player('host'), player('me'), player('a'), player('b')]
+    const overCap = base({ players: four, settings: { ...DEFAULT_SETTINGS, undercovers: 2, mrWhites: 1 } })
+    expect(bannerFor(overCap, t)).toEqual({ text: 'too_many_bad_for{n=4,max=1}', alert: true })
+    const readyOverCap = base({ players: four.map((p) => ({ ...p, ready: true })), settings: { ...DEFAULT_SETTINGS, undercovers: 2, mrWhites: 1 } })
+    expect(bannerFor(readyOverCap, t)).toEqual({ text: 'too_many_bad_for{n=4,max=1}', alert: true })
+    // below MIN_PLAYERS still wins over the cap warning
+    const tooFew = base({ players: [player('host'), player('me')], settings: { ...DEFAULT_SETTINGS, undercovers: 2, mrWhites: 1 } })
+    expect(bannerFor(tooFew, t)?.text).toBe(`banner_need_more{n=${MIN_PLAYERS - 2}}`)
+  })
   it('describes turns, voting state and Mr. White', () => {
     const d = base({ phase: 'describing', turnOrder: ['host', 'me'], turnIndex: 1 })
     expect(bannerFor(d, t)?.text).toBe('banner_your_turn')
