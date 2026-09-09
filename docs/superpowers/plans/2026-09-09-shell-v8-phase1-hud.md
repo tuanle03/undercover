@@ -327,12 +327,16 @@ Append to `client/src/i18n/vi.ts` (inside the `vi` object):
   set_uc: 'Gián điệp',
   set_mw: 'Mr. White',
   set_pack: 'Bộ từ',
-  set_describe: 'Thời gian mô tả',
+  set_time: 'Thời gian mô tả',
   set_secs: '{n} giây',
   set_mw_never_first: '{n} · không đi đầu',
-  pack_vi: 'Tiếng Việt',
-  pack_en: 'English',
 ```
+
+`pack_vi` and `pack_en` are NOT in this list: they already exist (`'🇻🇳 Tiếng Việt'`
+/ `'🇬🇧 English'`), the setup card renders them with the same `t(\`pack_${wp}\`)` call,
+and one label for one word pack is the right amount. The new describe-time label is
+`set_time`, not `set_describe`, because `set_describe` already exists as the setup
+card's section heading for the describing phase ('✍️ Mô tả') and means something else.
 
 Append the English equivalents to `client/src/i18n/en.ts`:
 
@@ -359,11 +363,9 @@ Append the English equivalents to `client/src/i18n/en.ts`:
   set_uc: 'Undercover',
   set_mw: 'Mr. White',
   set_pack: 'Word pack',
-  set_describe: 'Describe time',
+  set_time: 'Describe time',
   set_secs: '{n}s',
   set_mw_never_first: '{n} · never first',
-  pack_vi: 'Vietnamese',
-  pack_en: 'English',
 ```
 
 - [ ] **Step 2: Write the failing tests**
@@ -463,7 +465,7 @@ describe('settingsSummary', () => {
       { k: 'set_uc', v: '2' },
       { k: 'set_mw', v: 'set_mw_never_first{n=1}' },
       { k: 'set_pack', v: 'pack_vi' },
-      { k: 'set_describe', v: 'set_secs{n=30}' },
+      { k: 'set_time', v: 'set_secs{n=30}' },
     ])
   })
 })
@@ -547,7 +549,7 @@ export function settingsSummary(s: RoomSettings, t: T): { k: string; v: string }
     { k: t('set_uc'), v: String(s.undercovers) },
     { k: t('set_mw'), v: s.whiteNeverFirst ? t('set_mw_never_first', { n: s.mrWhites }) : String(s.mrWhites) },
     { k: t('set_pack'), v: t(`pack_${s.wordPack}`) },
-    { k: t('set_describe'), v: t('set_secs', { n: s.describeSecs }) },
+    { k: t('set_time'), v: t('set_secs', { n: s.describeSecs }) },
   ]
 }
 ```
