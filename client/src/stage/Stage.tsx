@@ -8,7 +8,7 @@ import { useVoice } from '../voice-context'
 import { StageEngine, CONVO_MODES, type ConvoMode, type StagePlayer } from './engine'
 import { agentSVG, agentColor, CHARACTERS } from './rig'
 import { primeAudio, tick, isSoundOn, toggleSound } from './sound'
-import { HudTop, MenuSheet, PHASE_KEY, toast } from './Hud'
+import { HudTop, MenuSheet, WordPill, PHASE_KEY, toast } from './Hud'
 import { Modal } from './Modal'
 
 /* server phase -> the mockup's stage class */
@@ -484,6 +484,8 @@ export default function Stage() {
       <GameOverCard />
 
       <HudTop left={left} onMenu={() => setMenuOpen(true)} connected={game.connected} />
+      <WordPill />
+
 
       <MenuSheet
         open={menuOpen}

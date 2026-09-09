@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { Phase } from '../../../shared/types'
 import { useGame } from '../game'
 import { useT } from '../i18n'
-import { fmtClock, phaseSub } from './hud-format'
+import { fmtClock, phaseSub, wordPillText } from './hud-format'
 import { Modal } from './Modal'
 
 export const PHASE_KEY: Record<Phase, string> = {
@@ -117,5 +117,34 @@ export function MenuSheet(p: {
         </div>
       </Modal>
     </>
+  )
+}
+
+export function WordPill() {
+  const { state } = useGame()
+  const { t } = useT()
+  const [held, setHeld] = useState(false)
+  const [pinned, setPinned] = useState(false)
+  useEffect(() => { setPinned(false); setHeld(false) }, [state?.phase, state?.round])
+  if (!state) return null
+  const txt = wordPillText(state, t, held || pinned)
+  if (!txt) return null
+  const touch = matchMedia('(hover: none)').matches
+  return (
+    <button
+      className="wordpill"
+      aria-label={t('word_peek')}
+      aria-pressed={held || pinned}
+      onPointerDown={() => touch && setHeld(true)}
+      onPointerUp={() => touch && setHeld(false)}
+      onPointerCancel={() => setHeld(false)}
+      onPointerLeave={() => setHeld(false)}
+      onClick={() => !touch && setPinned((v) => !v)}
+      onContextMenu={(e) => e.preventDefault()}
+    >
+      {txt.k && <span className="k">{txt.k}</span>}
+      <span className={`w ${txt.masked ? 'mask' : ''}`}>{txt.w}</span>
+      {txt.masked && <svg viewBox="0 0 24 24"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>}
+    </button>
   )
 }
