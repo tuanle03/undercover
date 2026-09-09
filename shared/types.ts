@@ -122,6 +122,9 @@ export type LastResult = {
 
 export type Winner = 'civilian' | 'undercover' | 'mrwhite'
 
+/** One earned line on the result sheet: which entry in the server's COIN_TABLE, and how much. */
+export type CoinLine = { key: string; n: number }
+
 /** One pinned clue on the evidence board (non-empty describing submissions). */
 export type ClueEntry = { round: number; playerId: string; text: string }
 
