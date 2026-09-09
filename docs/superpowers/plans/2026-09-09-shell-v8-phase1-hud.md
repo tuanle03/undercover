@@ -158,8 +158,10 @@ git commit -m "fix(stage): clip the fixed stage so input focus can't scroll it"
   display:grid;place-items:center;font-variant-numeric:tabular-nums;font-size:15px;flex:none}
 .phasepill .timer.hot{background:var(--signal);color:#fff}
 .phasepill>span:not(:has(.timer)){padding-right:16px}
-.menubtn{width:40px;height:40px;border-radius:12px;background:rgba(11,14,26,.8);border:1px solid var(--line2);display:grid;place-items:center;
+.menubtn{position:relative;width:40px;height:40px;border-radius:12px;background:rgba(11,14,26,.8);border:1px solid var(--line2);display:grid;place-items:center;
   color:var(--txt);font-family:var(--disp);font-weight:800;font-size:18px;letter-spacing:.05em;cursor:pointer;flex:none}
+/* 40px reads right beside the 38px room chip, but the touch target must be 44px */
+.menubtn::before{content:"";position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%)}
 html[data-vw="phone"] .hud-top{height:calc(52px + var(--sa-t));padding-left:10px;padding-right:10px}
 html[data-vw="phone"] .phasepill>span{font-size:14px;padding-left:12px}
 html[data-vw="phone"] .phasepill .sub{display:none}
@@ -599,7 +601,9 @@ export const PHASE_KEY: Record<Phase, string> = {
   mrwhite_guess: 'phase_mrwhite',
   game_over: 'phase_gameover',
 }
-const TIMED: Phase[] = ['describing', 'discussion', 'voting', 'mrwhite_guess']
+/* reveal is on a real server timer too (settings.revealSecs) and the dossier has no
+   clock of its own; mrwhite_guess is absent because MrWhiteCard draws #whitetimer. */
+const TIMED: Phase[] = ['reveal', 'describing', 'discussion', 'voting']
 
 /* one toast for the whole stage; anything may raise it */
 export const toast = (msg: string) => window.dispatchEvent(new CustomEvent('uc:toast', { detail: msg }))
