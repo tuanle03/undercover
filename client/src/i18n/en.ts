@@ -17,7 +17,12 @@ export const en: Record<MsgKey, string> = {
   leave_body: 'You can come back with the room link while the match is still running.',
   leave_stay: 'Stay',
 
+  login_eyebrow: 'A deduction game for 4–10 players',
   login_pitch: 'Sign in to keep your profile, match history and coins',
+  login_or_guest: 'or play with a temporary name',
+  login_storage_note: 'Your account lives in this browser. Clearing site data or switching devices loses your history and coins.',
+  login_enter: 'Play',
+  login_name_short: 'Name needs at least 2 characters',
   login_failed: 'Sign-in failed, try again',
   login_guest: 'Play now',
   login_guest_hint: 'Your account lives on this device. Clearing browser data loses it.',
@@ -288,6 +293,9 @@ export const en: Record<MsgKey, string> = {
   role_civilian: 'Civilian 🧑‍🌾',
   role_undercover: 'Undercover 🕵️',
   role_mrwhite: 'Mr. White 🎭',
+  role_civ_blurb: "Knows the shared word. Find the outsider.",
+  role_uc_blurb: "A slightly different word. Don't get caught.",
+  role_mw_blurb: 'No word at all. Bluff well.',
 
   mrw_watch_title: 'Mr. White is guessing…',
   mrw_watch_sub: 'A correct guess steals the whole game!',

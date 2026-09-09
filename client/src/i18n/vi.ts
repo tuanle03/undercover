@@ -17,7 +17,12 @@ export const vi = {
   leave_stay: 'Ở lại',
 
   // ---- auth / login
+  login_eyebrow: 'Trò chơi suy luận cho 4–10 người',
   login_pitch: 'Đăng nhập để giữ hồ sơ, lịch sử trận và xu của bạn',
+  login_or_guest: 'hoặc chơi với tên tạm',
+  login_storage_note: 'Tài khoản lưu trên trình duyệt này. Xoá dữ liệu trang hoặc đổi máy là mất lịch sử và xu.',
+  login_enter: 'Vào chơi',
+  login_name_short: 'Tên cần ít nhất 2 ký tự',
   login_failed: 'Đăng nhập thất bại, thử lại',
   login_guest: 'Chơi ngay',
   login_guest_hint: 'Tài khoản gắn với thiết bị này. Xoá dữ liệu trình duyệt là mất.',
@@ -304,6 +309,9 @@ export const vi = {
   role_civilian: 'Dân thường 🧑‍🌾',
   role_undercover: 'Undercover 🕵️',
   role_mrwhite: 'Mr. White 🎭',
+  role_civ_blurb: 'Biết từ chung. Tìm kẻ lạ.',
+  role_uc_blurb: 'Từ hơi khác. Đừng để lộ.',
+  role_mw_blurb: 'Không có từ nào. Đoán bừa cho khéo.',
 
   // ---- mr white
   mrw_watch_title: 'Mr. White đang đoán từ…',
