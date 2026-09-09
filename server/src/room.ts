@@ -73,6 +73,9 @@ export class Room {
   weather?: WeatherTheme
   place?: Place
   lastResult?: LastResult
+  /** the round lastResult was produced in — a stale lastResult from an earlier
+      round must not be read as if it decided the current one */
+  private lastResultRound?: number
   winner?: Winner
   private winReason?: WinReason
   private payouts: Record<string, { lines: CoinLine[]; balance: number }> = {}
@@ -474,6 +477,7 @@ export class Room {
     this.winner = undefined
     this.revealAll = undefined
     this.lastResult = undefined
+    this.lastResultRound = undefined
     this.clueLog = []
     this.threads.clear()
     this.rerollsLeft = 2
@@ -665,6 +669,7 @@ export class Room {
       eliminatedId,
       revealedRole: eliminatedId ? this.players.get(eliminatedId)?.role : undefined,
     }
+    this.lastResultRound = this.round
     this.roundHistory.push({
       round: this.round,
       clues: this.clueLog
@@ -785,7 +790,7 @@ export class Room {
       this.mrWhiteGuess?.correct ? 'guessed'
       : winner === 'mrwhite' ? 'outnumbered'
       : winner === 'undercover' ? (aliveCivilians === 0 ? 'outnumbered' : 'survived')
-      : !this.lastResult ? undefined
+      : !this.lastResult || this.lastResultRound !== this.round ? undefined
       : this.lastResult.eliminatedId ? 'exposed' : 'deadlock'
     for (const player of this.players.values()) {
       if (
@@ -848,6 +853,7 @@ export class Room {
     this.winReason = undefined
     this.payouts = {}
     this.lastResult = undefined
+    this.lastResultRound = undefined
     this.guesserId = null
     this.chat = []
     this.turnOrder = []

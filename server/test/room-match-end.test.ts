@@ -240,6 +240,45 @@ describe('match end hook', () => {
     expect(room.snapshotFor(ids[0]).winReason).toBeUndefined()
   })
 
+  /* lastResult is written once per concluded vote and never cleared between
+     rounds. A round-1 vote that wrongly eliminates a civilian must not leak
+     into a round-2 win reached by forfeit before round 2's own vote — that
+     stale result would falsely claim round 2 "exposed" someone. */
+  it('leaves the win reason undefined when the match ends by forfeit after a stale round from an earlier round', () => {
+    vi.useFakeTimers()
+    const room = new Room('STAL', () => {})
+    const ids = ['A', 'B', 'C', 'D', 'E', 'F'].map((n, i) => {
+      const r = room.addPlayer(n, i, `user-${n}`)
+      if ('error' in r) throw new Error(r.error)
+      return r.id
+    })
+    room.updateSettings(ids[0], { undercovers: 1, mrWhites: 0 })
+    for (const id of ids) room.setReady(id, true)
+    expect(room.start(ids[0])).toBeNull()
+    vi.runOnlyPendingTimers() // reveal -> describing (round 1)
+    while (room.phase === 'describing') {
+      room.submitDescription(room.turnOrder[room.turnIndex], 'clue')
+    }
+    vi.runOnlyPendingTimers() // discussion -> voting
+    // round 1's vote goes wrong: the table votes out a civilian, not the
+    // undercover — checkWin doesn't end the match (4 civ vs 1 undercover left)
+    const ucId = ids.find((id) => room.players.get(id)!.role === 'undercover')!
+    const victim = ids.find((id) => room.players.get(id)!.role === 'civilian')!
+    for (const id of ids) room.castVote(id, id === victim ? 'skip' : victim)
+    expect(room.phase).toBe('result')
+    vi.runOnlyPendingTimers() // result -> resolveResult: no win yet, round 2 begins
+    expect(room.round).toBe(2)
+    expect(room.phase).toBe('describing')
+    // before round 2's vote ever tallies, the undercover leaves — checkWin
+    // ends the match on a forfeit, with round 1's lastResult still sitting there
+    room.removePlayer(ucId)
+    vi.useRealTimers()
+
+    expect(room.winner).toBe('civilian')
+    expect(room.round).toBe(2)
+    expect(room.snapshotFor(ids[0]).winReason).toBeUndefined()
+  })
+
   it('does not duplicate a round that the vote already recorded', () => {
     const seen: MatchEndRecord[] = []
     playToEnd((r) => { seen.push(r); return {} })
