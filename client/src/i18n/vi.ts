@@ -410,7 +410,7 @@ export const vi = {
   res_you_won: 'Bạn thắng',
   res_you_lost: 'Bạn thua',
   res_side_won: 'Phe {side} thắng',
-  res_exposed: 'gián điệp bị lộ ở vòng {n}',
+  res_exposed: 'loại hết kẻ giả mạo ở vòng {n}',
   res_survived: 'gián điệp sống sót',
   res_guessed: 'Mr. White đoán đúng từ',
   res_outnumbered: 'phe Dân bị áp đảo',
@@ -426,7 +426,9 @@ export const vi = {
   coin_mrWhiteWin: 'Mr. White thắng',
   coin_mrWhiteEndgame: 'Trụ tới cuối',
   coin_daily: 'Ván đầu hôm nay',
-  play_again_ready: 'Chơi lại · {a}/{b} sẵn sàng',
+  side_civilian: 'Dân',
+  side_undercover: 'Gián điệp',
+  side_mrwhite: 'Mr. White',
 }
 
 export type MsgKey = keyof typeof vi

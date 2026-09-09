@@ -389,7 +389,7 @@ export const en: Record<MsgKey, string> = {
   res_you_won: 'You win',
   res_you_lost: 'You lose',
   res_side_won: '{side} win',
-  res_exposed: 'the undercover was exposed in round {n}',
+  res_exposed: 'the impostors were all voted out by round {n}',
   res_survived: 'the undercover survived',
   res_guessed: 'Mr. White guessed the word',
   res_outnumbered: 'the civilians were outnumbered',
@@ -405,5 +405,7 @@ export const en: Record<MsgKey, string> = {
   coin_mrWhiteWin: 'Mr. White win',
   coin_mrWhiteEndgame: 'Last one standing',
   coin_daily: 'First match today',
-  play_again_ready: 'Play again · {a}/{b} ready',
+  side_civilian: 'Civilians',
+  side_undercover: 'Undercover',
+  side_mrwhite: 'Mr. White',
 }

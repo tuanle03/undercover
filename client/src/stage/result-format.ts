@@ -12,7 +12,7 @@ export function resultHeadline(st: ClientRoomState, t: T): { text: string; won: 
 }
 
 export function resultReason(st: ClientRoomState, t: T): string {
-  const side = t('res_side_won', { side: t(`role_${st.winner}`) })
+  const side = t('res_side_won', { side: t(`side_${st.winner}`) })
   if (!st.winReason) return side
   const why =
     st.winReason === 'exposed' ? t('res_exposed', { n: st.round })

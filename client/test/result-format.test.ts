@@ -30,8 +30,8 @@ describe('resultHeadline', () => {
 })
 
 describe('resultReason', () => {
-  it('names the round the undercover was exposed', () => {
-    expect(resultReason(base(), t)).toBe('res_side_won{side=role_civilian} — res_exposed{n=3}')
+  it('names the round the impostors were voted out', () => {
+    expect(resultReason(base(), t)).toBe('res_side_won{side=side_civilian} — res_exposed{n=3}')
   })
   it('covers every reason', () => {
     expect(resultReason(base({ winner: 'undercover', winReason: 'survived' }), t)).toContain('res_survived')
@@ -39,10 +39,13 @@ describe('resultReason', () => {
     expect(resultReason(base({ winner: 'mrwhite', winReason: 'outnumbered' }), t)).toContain('res_outnumbered')
     expect(resultReason(base({ winReason: 'deadlock' }), t)).toContain('res_deadlock')
     // an unknown future reason must fall back to the bare side line, never borrow another reason's words
-    expect(resultReason(base({ winReason: 'nonesuch' as never }), t)).toBe('res_side_won{side=role_civilian}')
+    expect(resultReason(base({ winReason: 'nonesuch' as never }), t)).toBe('res_side_won{side=side_civilian}')
   })
   it('falls back to the side alone when the server sent no reason', () => {
-    expect(resultReason(base({ winReason: undefined }), t)).toBe('res_side_won{side=role_civilian}')
+    expect(resultReason(base({ winReason: undefined }), t)).toBe('res_side_won{side=side_civilian}')
+  })
+  it('pins the new role-neutral res_exposed wording', () => {
+    expect(resultReason(base(), t)).toContain('res_exposed{n=3}')
   })
 })
 
