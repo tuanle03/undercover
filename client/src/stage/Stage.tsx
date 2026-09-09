@@ -144,6 +144,7 @@ export default function Stage() {
       removeEventListener('keydown', onKey)
       eng.destroy()
       engineRef.current = null
+      clearTimeout(noteT.current)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
