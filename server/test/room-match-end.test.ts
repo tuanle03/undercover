@@ -469,6 +469,42 @@ describe('mr white last stand win reason', () => {
     expect(room.winner).toBe('civilian')
     expect(room.snapshotFor(ids[0]).winReason).toBe('misguessed')
   })
+
+  /* a third way out of the last stand: Mr. White just leaves instead of
+     guessing. removePlayer -> forfeit sets p.alive = false and calls
+     settleOrContinue(), which by then sees mw === 0 and skips the last-stand
+     branch entirely — the flag has to already be set from when the last
+     stand began, not from a guess/timeout exit that never runs here. */
+  it('gives an abandoned last-stand guess (Mr. White leaves) "misguessed" too', () => {
+    vi.useFakeTimers()
+    const room = new Room('MISG4', () => {})
+    const ids = ['A', 'B', 'C', 'D'].map((n, i) => {
+      const r = room.addPlayer(n, i, `user-${n}`)
+      if ('error' in r) throw new Error(r.error)
+      return r.id
+    })
+    for (const id of ids) room.setReady(id, true)
+    expect(room.start(ids[0])).toBeNull()
+    vi.runOnlyPendingTimers() // reveal -> describing
+    walkDescribing(room)
+    vi.runOnlyPendingTimers() // discussion -> voting
+    const undercover = ids.find((id) => room.players.get(id)!.role === 'undercover')!
+    voteOut(room, ids, undercover)
+    vi.runOnlyPendingTimers() // result -> round 2 (2 civilians + mr white left)
+    walkDescribing(room)
+    vi.runOnlyPendingTimers() // discussion -> voting
+    const civs = ids.filter((id) => room.players.get(id)!.role === 'civilian')
+    voteOut(room, ids.filter((id) => room.players.get(id)!.alive), civs[0]) // 1 civilian left with mr white -> last stand
+    vi.runOnlyPendingTimers() // result -> mrwhite_guess
+    expect(room.phase).toBe('mrwhite_guess')
+    const mrwhite = ids.find((id) => room.players.get(id)!.role === 'mrwhite')!
+    room.removePlayer(mrwhite) // leaves instead of guessing
+    vi.useRealTimers()
+
+    expect(room.phase).toBe('game_over')
+    expect(room.winner).toBe('civilian')
+    expect(room.snapshotFor(ids[0]).winReason).toBe('misguessed')
+  })
 })
 
 /* Fix: checkWin awards the undercover a win at uc > civ — outnumbered civilians

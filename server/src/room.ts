@@ -737,10 +737,14 @@ export class Room {
       : undefined
     if (lastStandMw && this.mrWhiteGuess?.playerId !== lastStandMw.id) {
       this.guesserId = lastStandMw.id
-      this.setPhase('mrwhite_guess', this.settings.guessSecs, () => {
-        this.lastStandMiss = true
-        this.gameOver(lastStandWinner([...this.players.values()]))
-      })
+      /* set at entry, not at the guess/timeout exits: a last-stand Mr. White
+         can also just leave (forfeit, via room:leave or the disconnect grace
+         timer), which skips both exits and would otherwise reach gameOver
+         with the flag never set. Entry covers every way out. */
+      this.lastStandMiss = true
+      this.setPhase('mrwhite_guess', this.settings.guessSecs, () =>
+        this.gameOver(lastStandWinner([...this.players.values()])),
+      )
       return true
     }
     const w = checkWin(players)
@@ -762,9 +766,9 @@ export class Room {
     const isLastStandGuesser = p.alive && mrWhiteLastStand([...this.players.values()])
     this.mrWhiteGuess = { playerId: p.id, word, correct }
     if (correct) {
+      this.lastStandMiss = false // disproved — the flag was speculative, set at entry
       this.gameOver('mrwhite')
     } else if (isLastStandGuesser) {
-      this.lastStandMiss = true
       this.gameOver(lastStandWinner([...this.players.values()]))
     } else {
       this.afterElimination()
