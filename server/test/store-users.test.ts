@@ -4,6 +4,7 @@ import {
   SESSION_MS, addCoins, claimDailyBonus, createDevUser, createSession, deleteSession,
   getUser, resolveSession, updateProfile, upsertGoogleUser,
 } from '../src/store'
+import { AVATAR_COUNT } from '../../shared/types'
 
 const fresh = () => openDb(':memory:')
 
@@ -21,7 +22,7 @@ describe('users', () => {
     const db = fresh()
     const u = upsertGoogleUser(db, { sub: 'g-2', name: 'X' })
     expect(u.avatarIdx).toBeGreaterThanOrEqual(0)
-    expect(u.avatarIdx).toBeLessThan(12)
+    expect(u.avatarIdx).toBeLessThan(AVATAR_COUNT)
     expect(u.coins).toBe(0)
   })
 
