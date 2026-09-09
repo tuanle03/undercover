@@ -8,7 +8,7 @@ import { useVoice } from '../voice-context'
 import { StageEngine, CONVO_MODES, type ConvoMode, type StagePlayer } from './engine'
 import { agentSVG, agentColor, CHARACTERS } from './rig'
 import { primeAudio, tick, isSoundOn, toggleSound } from './sound'
-import { HudTop, MenuSheet, WordPill, PHASE_KEY, toast } from './Hud'
+import { Banner, HudTop, MenuSheet, WordPill, toast } from './Hud'
 import { Modal } from './Modal'
 
 /* server phase -> the mockup's stage class */
@@ -56,6 +56,8 @@ export default function Stage() {
   const [sheetOpen, setSheetOpen] = useState(false)
   const [unread, setUnread] = useState(0)
   const [menuOpen, setMenuOpen] = useState(false)
+  const [note, setNote] = useState<{ text: string; alert?: boolean } | null>(null)
+  const noteT = useRef(0)
 
   const phase = state?.phase ?? 'lobby'
   const prevPhase = usePrevious(phase)
@@ -81,7 +83,7 @@ export default function Stage() {
            than a joke, so the ballot wins over the radial */
         if (st.phase === 'voting' && you.alive && pid !== you.id) {
           void send('vote:cast', { target: pid }).then(
-            () => eng.tableNote(t('you_voted'), { kind: 'good', ms: 2200 }),
+            () => toast(t('you_voted')),
             () => {},
           )
           return
@@ -110,6 +112,12 @@ export default function Stage() {
           /* clipboard unavailable */
         }
         toast(t('copied_link'))
+      },
+      onNote: (text, { ms, kind }) => {
+        clearTimeout(noteT.current)
+        if (!text) return setNote(null)
+        setNote({ text, alert: kind === 'alert' })
+        if (ms > 0) noteT.current = window.setTimeout(() => setNote(null), ms)
       },
     })
     engineRef.current = eng
@@ -199,16 +207,10 @@ export default function Stage() {
     const eng = engineRef.current
     if (!eng || !state || prevPhase === phase) return
     eng.setPhase(PHASE_CLASS[phase], phase)
-    if (phase === 'lobby') {
-      /* the lobby-status effect below owns the felt note */
-    } else if (phase === 'reveal') {
-      eng.clearNote() /* the dossier's own label carries the hint, as in the mockup */
+    if (phase === 'reveal') {
+      /* the dossier's own label carries the hint, as in the mockup */
       /* the bell was rung: confetti, cheering, GAME ON (proto-v3) */
       if (prevPhase === 'lobby') eng.startCelebration()
-    } else if (phase === 'discussion') {
-      eng.flashHint(t('hint_discussion'), 4200)
-    } else if (phase === 'voting') {
-      eng.tableNote(t('hint_voting'), { kick: t(PHASE_KEY.voting), ms: 4200 })
     } else if (phase === 'result' && state.lastResult) {
       eng.runVerdict(state.lastResult, {
         stampFor: (role) => t(role === 'civilian' ? 'stamp_civ' : role === 'undercover' ? 'stamp_und' : 'stamp_white'),
@@ -218,7 +220,6 @@ export default function Stage() {
     } else if (phase === 'mrwhite_guess') {
       const whiteId = state.guesserId
       if (whiteId) eng.enterMrWhite(whiteId)
-      eng.tableNote(t('hint_mrwhite'), { ms: 0 })
     } else if (phase === 'game_over') {
       eng.clearNote()
       const winner = state.winner
@@ -238,33 +239,6 @@ export default function Stage() {
     }
   }, [phase]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  /* lobby status lives on the felt — the room's single voice (proto-v3):
-     invite kick → ready count with progress lamps → everyone's ready */
-  useEffect(() => {
-    if (phase !== 'lobby' || !state) return
-    const eng = engineRef.current
-    if (!eng) return
-    const players = state.players
-    const guests = players.filter((p) => !p.isHost)
-    const readyN = guests.filter((p) => p.ready).length
-    const allReady = players.length >= MIN_PLAYERS && guests.every((p) => p.ready)
-    if (players.length < MIN_PLAYERS) {
-      eng.tableNote(t('need_more', { n: MIN_PLAYERS - players.length }), { kick: t('invite_kick'), ms: 0 })
-    } else if (!allReady) {
-      eng.tableNote(t('ready_count', { a: readyN, b: guests.length }), {
-        kick: t('ready_kick'),
-        ms: 0,
-        dots: guests.map((p) => !!p.ready),
-      })
-    } else {
-      eng.tableNote(state.you.isHost ? t('allready_host') : t('allready_guest'), {
-        kick: t('allready_kick'),
-        kind: 'good',
-        ms: 0,
-      })
-    }
-  }, [phase, state?.players, state?.settings, lang]) // eslint-disable-line react-hooks/exhaustive-deps
-
   /* round ritual */
   const prevRound = usePrevious(state?.round)
   useEffect(() => {
@@ -272,7 +246,6 @@ export default function Stage() {
     if (!eng || !state) return
     if (prevRound !== undefined && state.round > (prevRound ?? 0) && state.round > 1) {
       eng.startRoundSweep()
-      eng.tableNote(t('round_n', { n: state.round }), { big: true, ms: 1900 })
     }
   }, [state?.round]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -281,7 +254,6 @@ export default function Stage() {
     const eng = engineRef.current
     if (!eng) return
     eng.setTurn(speakerId ?? null)
-    if (myTurn) eng.flashHint(t('your_turn'))
   }, [speakerId, myTurn]) // eslint-disable-line react-hooks/exhaustive-deps
 
   /* chat -> speech bubbles */
@@ -362,10 +334,12 @@ export default function Stage() {
     engineRef.current?.setMicLive(voice.micOn && !!state?.you.alive)
   }, [voice.micOn, state?.you.alive]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  /* server errors land on the felt */
+  /* server errors land on the banner */
   useEffect(() => {
     if (!game.error) return
-    engineRef.current?.tableNote(tErr(game.error), { kind: 'alert', ms: 2600 })
+    clearTimeout(noteT.current)
+    setNote({ text: tErr(game.error), alert: true })
+    noteT.current = window.setTimeout(() => setNote(null), 2600)
     setError(null)
   }, [game.error]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -485,7 +459,7 @@ export default function Stage() {
 
       <HudTop left={left} onMenu={() => setMenuOpen(true)} connected={game.connected} />
       <WordPill />
-
+      <Banner override={note} />
 
       <MenuSheet
         open={menuOpen}
@@ -496,12 +470,6 @@ export default function Stage() {
         toggleCalm={() => setCalmOn((c) => { engineRef.current?.setCalm(!c); return !c })}
         openHow={() => setHowOpen(true)}
       />
-
-      <div id="tablenote">
-        <div className="tnkick" />
-        <div className="tnbody" />
-        <div id="readydots" />
-      </div>
 
       <CallVote />
 
@@ -736,8 +704,8 @@ function GameOverCard() {
 
 /* ================= lobby (proto-v3) =================
    The bottom dock is exactly the prototype's: one quiet game-plan row — what
-   game are we about to play — and THE button. Every other status lives on the
-   felt (tablenote), so the stack can never climb over your seat. */
+   game are we about to play — and THE button. Every other status lives in the
+   banner under the top bar, so the stack can never climb over your seat. */
 function LobbyUi({ openSetup }: { openSetup: () => void }) {
   const { state, send } = useGame()
   const { t } = useT()

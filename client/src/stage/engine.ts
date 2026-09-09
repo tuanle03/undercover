@@ -61,6 +61,7 @@ type EngineOpts = {
   /** tapped a ghost chair — share the invite link */
   onInvite?: () => void
   onScoreboardToggle?: (open: boolean) => void
+  onNote?: (text: string | null, o: { ms: number; kind: string }) => void
 }
 
 type P = StagePlayer & { color: string; _x: number; _y: number; _sc: number; _w: number; _near: number; _pose: string }
@@ -178,7 +179,6 @@ export class StageEngine {
   private idleTimer: number | undefined
   private silenceInt: number | undefined
   private thunderT: number | undefined
-  private noteT: number | undefined
   private demoTimers: number[] = []
   private bubbles: { id: string; el: HTMLElement }[] = []
   private phaseSeq = 0
@@ -257,7 +257,6 @@ export class StageEngine {
     clearTimeout(this.idleTimer)
     clearInterval(this.silenceInt)
     clearTimeout(this.thunderT)
-    clearTimeout(this.noteT)
     this.clearDemo()
     cancelAnimationFrame(this.pRAF)
     this.ix.destroy()
@@ -1135,27 +1134,12 @@ export class StageEngine {
   /* ================= table announcements ================= */
   tableNote(
     text: string,
-    { kick = '', ms = 2600, kind = '', big = false, dots }: { kick?: string; ms?: number; kind?: string; big?: boolean; dots?: boolean[] } = {},
+    { ms = 2600, kind = '' }: { kick?: string; ms?: number; kind?: string; big?: boolean; dots?: boolean[] } = {},
   ) {
-    const n = this.q('#tablenote')
-    clearTimeout(this.noteT)
-    n.className = ''
-    if (kind) n.classList.add(kind)
-    if (big) n.classList.add('big')
-    const kickEl = n.querySelector('.tnkick') as HTMLElement
-    kickEl.textContent = kick
-    kickEl.style.display = kick ? '' : 'none'
-    ;(n.querySelector('.tnbody') as HTMLElement).textContent = text
-    /* ready progress: little lamps under the note, one per expected ready (proto-v3) */
-    const dotsEl = n.querySelector('#readydots') as HTMLElement | null
-    if (dotsEl) dotsEl.innerHTML = (dots ?? []).map((d) => `<i class="${d ? 'on' : ''}"></i>`).join('')
-    void n.offsetWidth
-    n.classList.add('on', 'pop')
-    if (ms > 0) this.noteT = window.setTimeout(() => n.classList.remove('on'), ms)
+    this.opts.onNote?.(text, { ms, kind })
   }
   clearNote() {
-    clearTimeout(this.noteT)
-    this.q('#tablenote').classList.remove('on')
+    this.opts.onNote?.(null, { ms: 0, kind: '' })
   }
   /* small confirmation toast under the HUD (proto-v3 "invite link copied") */
   private toastT: number | undefined

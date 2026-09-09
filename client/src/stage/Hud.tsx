@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { Phase } from '../../../shared/types'
 import { useGame } from '../game'
 import { useT } from '../i18n'
-import { fmtClock, phaseSub, wordPillText } from './hud-format'
+import { bannerFor, fmtClock, phaseSub, wordPillText } from './hud-format'
 import { Modal } from './Modal'
 
 export const PHASE_KEY: Record<Phase, string> = {
@@ -118,6 +118,14 @@ export function MenuSheet(p: {
       </Modal>
     </>
   )
+}
+
+export function Banner({ override }: { override: { text: string; alert?: boolean } | null }) {
+  const { state, connected } = useGame()
+  const { t } = useT()
+  if (!state) return null
+  const b = !connected ? { text: t('banner_reconnecting'), alert: true } : (override ?? bannerFor(state, t))
+  return <div className={`banner ${b?.alert ? 'alert' : ''}`} aria-live="polite">{b?.text ?? ''}</div>
 }
 
 export function WordPill() {
