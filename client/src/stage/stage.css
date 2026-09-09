@@ -20,7 +20,6 @@
   --gut:12px;                                    /* the design's own breathing room */
   --edge-l:max(var(--sa-l),var(--gut));          /* left page edge */
   --edge-r:max(var(--sa-r),var(--gut));          /* right page edge */
-  --hud-t:max(var(--sa-t),10px);                 /* first row of chrome */
   --dock-b:max(var(--sa-b),12px);                /* thumb dock floor / home indicator */
   --sheet-b:max(var(--sa-b),14px);               /* bottom-sheet inner floor */
   /* a centred cutout (Island, notch, punch-hole) owns the middle of the top
@@ -386,8 +385,7 @@ html[data-vw="wide"] #convo{background:linear-gradient(90deg,rgba(8,10,20,0),rgb
 
 /* ---- A: dock ---- */
 html[data-vw="wide"][data-convo="dock"]{--rail:clamp(268px,23vw,340px)}
-html[data-vw="wide"][data-convo="dock"] #room,
-html[data-vw="wide"][data-convo="dock"] #actionbar{right:var(--rail)}
+html[data-vw="wide"][data-convo="dock"] #room{right:var(--rail)}
 html[data-vw="wide"][data-convo="dock"] #convo{width:var(--rail)}
 
 /* ---- B: float (world stays full-bleed; only a soft scrim behind the text) ---- */
@@ -400,8 +398,6 @@ html[data-vw="wide"][data-convo="float"] #convo::before{display:none}
 html[data-vw="wide"][data-convo="float"] #convo::after{content:"";position:absolute;inset:0;z-index:-1;
   background:linear-gradient(90deg,transparent,rgba(6,8,16,.5) 26%,rgba(6,8,16,.72))}
 html[data-vw="wide"][data-convo="float"] .centry .ctext{text-shadow:0 1px 6px rgba(0,0,0,.75)}
-/* keep characters out from under the text column */
-html[data-vw="wide"][data-convo="float"] #actionbar{right:var(--rail)}
 
 /* ---- C: band ---- */
 html[data-vw="wide"][data-convo="band"]{--rail:0px;--convo-h:min(24vh,200px);--bar-h:104px}
@@ -418,8 +414,6 @@ html[data-vw="wide"][data-convo="band"] #convo::before{display:none}
 
 /* ---------- wide: two equal rails frame the room ---------- */
 html[data-vw="wide"]{--rail:clamp(268px,23vw,340px)}
-html[data-vw="wide"] #cluewrap{max-width:380px}
-html[data-vw="wide"] #actionbar{gap:10px}
 
 /* ---------- mid + phone: the world keeps the screen, chat is a sheet ----------
    Not a shrunken desktop. The conversation no longer carves a permanent band
@@ -782,7 +776,6 @@ html.deviceframe #stage{left:50%;top:50%;width:var(--dev-w,390px);height:var(--d
    (see the tier rules above), so the same markup serves both. */
 #scrim{position:absolute;inset:0;z-index:60;background:rgba(4,6,14,.55);opacity:0;pointer-events:none;transition:opacity .3s;backdrop-filter:blur(2px)}
 #scrim.on{opacity:1;pointer-events:auto}
-html[data-modal="on"] #actionbar{transform:translateY(150%)!important;pointer-events:none}
 .modalcard{position:absolute;left:50%;top:50%;transform:translate(-50%,-46%) scale(.96);z-index:61;width:min(92%,400px);
   background:linear-gradient(180deg,rgba(24,30,52,.98),rgba(14,18,34,.99));border:1px solid rgba(255,255,255,.12);border-radius:20px;
   box-shadow:0 30px 80px rgba(0,0,0,.7);opacity:0;pointer-events:none;transition:.32s cubic-bezier(.3,1.2,.4,1);

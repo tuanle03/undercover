@@ -43,7 +43,6 @@ export const vi = {
 
   // ---- lobby
   room_code: 'Mã phòng — chạm để chia sẻ',
-  copied: 'Đã copy! ✓',
   share_text: 'Vào chơi Undercover!',
   settings: 'Cài đặt',
   settings_host_only: '(host chỉnh)',
@@ -63,7 +62,6 @@ export const vi = {
   ready: 'Sẵn sàng ✋',
   ready_done: 'Đã sẵn sàng ✓ (bấm để hủy)',
   need_min_players: 'Cần ít nhất {min} người (đang có {n})',
-  too_many_bad_for: 'Tối đa {max} phe xấu với {n} người',
   waiting_ready: 'Chờ mọi người sẵn sàng…',
 
   // ---- game shell / phases (the mockup's stage naming)
@@ -79,11 +77,6 @@ export const vi = {
   // ---- stage world (ported mockup strings)
   room_label: 'PHÒNG',
   hint_lobby: 'Điệp viên đang tới… gõ chuông để bắt đầu',
-  hint_discussion: 'Mô tả từ của bạn — đừng lộ liễu quá',
-  hint_voting: 'Chạm một điệp viên để bỏ phiếu · không ai thấy bạn chọn ai',
-  hint_mrwhite: 'Mr. White đang gõ câu trả lời…',
-  your_turn: 'Tới lượt bạn — mô tả từ của bạn',
-  turn_now: 'đang mô tả',
   you_voted: 'Bạn đã bỏ phiếu',
   tally_note: 'Lật phiếu…',
   tie_title: 'HOÀ PHIẾU',
@@ -200,7 +193,6 @@ export const vi = {
   dock_voted: 'Đã bỏ phiếu',
 
   // ---- lobby (proto-v3): game plan · setup card · ready flow · ghost seats
-  plan_imp: 'gián điệp',
   plan_tip: 'Thiết lập ván chơi',
   setup_title: 'Thiết lập ván chơi',
   setup_sub_host: 'Chỉ chủ phòng chỉnh được · áp dụng cho ván tới',
@@ -219,16 +211,6 @@ export const vi = {
   foot_guest: 'Chỉ xem',
   ghost_wait: 'Ghế trống',
   ghost_invite: '+ Mời',
-  invite_kick: 'MỜI BẠN BÈ',
-  need_more: 'Cần thêm {n} điệp viên nữa',
-  ready_kick: 'SẴN SÀNG CHƯA?',
-  ready_count: '{a}/{b} đã sẵn sàng…',
-  allready_kick: 'TẤT CẢ ĐÃ SẴN SÀNG',
-  allready_host: 'Rung chuông để bắt đầu!',
-  allready_guest: 'Chờ chủ phòng rung chuông…',
-  ready_hint: 'Chạm lần nữa để huỷ',
-  start_locked_min: 'Cần ít nhất {n} người chơi',
-  start_locked_ready: 'Chờ {n} người sẵn sàng…',
   start_flash: 'BẮT ĐẦU!',
   ring_bell: 'Rung chuông bắt đầu',
   ready_label: 'Sẵn sàng',
@@ -289,10 +271,7 @@ export const vi = {
   eliminated: 'bị loại',
   edit_settings: 'Chỉnh cài đặt',
   standings: 'Bảng vàng',
-  mode_chat: 'Trò chuyện',
-  mode_clue: 'Manh mối',
   start_vote: 'Bỏ phiếu ngay',
-  vote_called: 'Cả bàn chuẩn bị bỏ phiếu…',
   send: 'Gửi',
   close: 'Đóng',
   chat_ph: 'Nói gì đó về từ của bạn…',
