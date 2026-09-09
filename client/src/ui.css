@@ -30,13 +30,14 @@
 #stage .btn.icon{width:44px;min-height:44px;padding:0;border-radius:12px}
 #stage .btn.icon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
-/* ---------- chips ---------- */
-/* Scoped to #stage to avoid collisions with setup card chips. Phase 3 lifts scope. */
-#stage .chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:999px;font-family:var(--disp);font-weight:700;font-size:13px;
+/* ---------- role chips ---------- */
+/* Named .rolechip, not .chip: stage.css:447 already owns .chip for the setup
+   card's picker rows, inside #stage, so the two cannot be told apart by scope. */
+.rolechip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:999px;font-family:var(--disp);font-weight:700;font-size:13px;
   background:var(--s2);border:1px solid var(--line2);color:var(--txt);white-space:nowrap}
-#stage .chip.civ{background:rgba(61,220,151,.14);border-color:rgba(61,220,151,.5);color:var(--safe)}
-#stage .chip.uc{background:rgba(255,77,94,.14);border-color:rgba(255,77,94,.5);color:var(--signal)}
-#stage .chip.mw{background:rgba(180,140,255,.14);border-color:rgba(180,140,255,.5);color:var(--wild)}
+.rolechip.civ{background:rgba(61,220,151,.14);border-color:rgba(61,220,151,.5);color:var(--safe)}
+.rolechip.uc{background:rgba(255,77,94,.14);border-color:rgba(255,77,94,.5);color:var(--signal)}
+.rolechip.mw{background:rgba(180,140,255,.14);border-color:rgba(180,140,255,.5);color:var(--wild)}
 
 /* ---------- tabs ---------- */
 /* Scoped to #stage to avoid collisions with Profile tab nav. Phase 3 lifts scope. */
@@ -88,7 +89,7 @@ html[data-vw="phone"] #stage .banner{top:calc(104px + var(--sa-t));font-size:13p
 .wordpill .w.mask{letter-spacing:.2em}
 .wordpill svg{width:16px;height:16px;fill:none;stroke:var(--paper-dim);stroke-width:2;flex:none}
 html[data-vw="phone"] .wordpill{top:calc(104px + var(--sa-t));left:10px;height:32px;font-size:13px}
-html[data-vw="phone"] .wordpill+.banner{top:calc(144px + var(--sa-t))}
+html[data-vw="phone"] #stage .wordpill+.banner{top:calc(144px + var(--sa-t))}
 
 /* ---------- stage HUD: dock ---------- */
 .dock{position:absolute;left:0;right:var(--rail,0px);bottom:0;z-index:52;display:flex;gap:10px;align-items:center;
@@ -117,7 +118,7 @@ html[data-vw="phone"] .wordpill+.banner{top:calc(144px + var(--sa-t))}
   font-size:11px;font-family:var(--disp);font-weight:800;display:none;place-items:center}
 .dock .chatbtn .n.on{display:grid}
 html[data-vw="phone"] .dock{gap:8px;padding-left:10px;padding-right:10px}
-html[data-vw="phone"] .dock .btn.lg{min-height:52px;font-size:16px;padding:0 16px}
+html[data-vw="phone"] #stage .dock .btn.lg{min-height:52px;font-size:16px;padding:0 16px}
 html[data-vw="phone"] .dock .summary{display:none}
 html[data-vw="land"] .dock{padding-top:6px;padding-bottom:calc(8px + var(--sa-b))}
 
