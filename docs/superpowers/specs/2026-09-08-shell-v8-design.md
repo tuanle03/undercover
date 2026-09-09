@@ -192,8 +192,8 @@ sees "Bạn không có từ". Eliminated players see "Bạn bị loại · xem t
 | describing, my turn | clue input (paper, lamp border, send button) · mic |
 | describing, other | status "Lượt của **Linh**…" · chat · mic |
 | discussion | `Mở bỏ phiếu 1/3` (pri) · chat · mic |
-| voting | status "Bạn chọn: **Hà** — chạm lại để đổi" / "Chạm người bạn nghi ngờ" · `Bỏ qua` |
-| result | "Chạm để tua nhanh" |
+| voting | status "Chạm người bạn nghi ngờ" · `Bỏ qua` · mic |
+| result | chat · "Chạm để tua nhanh" · mic |
 | mrwhite_guess | guesser: paper sheet with input + timer; others: status "Minh đang đoán…" |
 | game_over | hidden (result sheet owns the screen) |
 

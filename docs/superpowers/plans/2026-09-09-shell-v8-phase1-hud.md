@@ -194,13 +194,13 @@ html[data-vw="phone"] .wordpill+.banner{top:calc(144px + var(--sa-t))}
 .dock .status b{color:var(--txt)}
 .dock .summary{flex:1;min-width:0;text-align:center;font-family:var(--disp);font-weight:700;font-size:13px;color:var(--dim);background:none;border:0;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dock .summary b{color:var(--txt)}
-.dock .composer{flex:1;min-width:0;display:flex;align-items:center;gap:8px;min-height:52px;padding:0 6px 0 14px;border-radius:16px;
+.composer{flex:1;min-width:0;display:flex;align-items:center;gap:8px;min-height:52px;padding:0 6px 0 14px;border-radius:16px;
   background:var(--paper);border:2px solid var(--lamp);box-shadow:0 8px 20px rgba(0,0,0,.35)}
-.dock .composer input{flex:1;min-width:0;background:none;border:0;outline:0;font-family:var(--body);font-weight:700;font-size:15px;color:var(--paper-ink)}
-.dock .composer input::placeholder{color:var(--paper-dim)}
-.dock .composer .send{width:40px;height:40px;border-radius:11px;background:var(--lamp);color:var(--lamp-ink);display:grid;place-items:center;border:0;cursor:pointer;flex:none}
-.dock .composer .send:disabled{opacity:.4}
-.dock .composer .send svg{width:18px;height:18px;fill:currentColor}
+.composer input{flex:1;min-width:0;background:none;border:0;outline:0;font-family:var(--body);font-weight:700;font-size:15px;color:var(--paper-ink)}
+.composer input::placeholder{color:var(--paper-dim)}
+.composer .send{width:40px;height:40px;border-radius:11px;background:var(--lamp);color:var(--lamp-ink);display:grid;place-items:center;border:0;cursor:pointer;flex:none}
+.composer .send:disabled{opacity:.4}
+.composer .send svg{width:18px;height:18px;fill:currentColor}
 .dock .mic{width:52px;height:52px;border-radius:16px;background:var(--s2);border:1.5px solid var(--line2);display:grid;place-items:center;color:var(--dim);cursor:pointer;flex:none;position:relative;touch-action:none;user-select:none;-webkit-user-select:none}
 .dock .mic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .dock .mic.off{color:var(--signal);border-color:rgba(255,77,94,.42)}
@@ -972,7 +972,7 @@ git commit -m "feat(stage): one banner under the top bar replaces table-centre n
 **Files:**
 - Create: `client/src/stage/Dock.tsx`
 - Modify: `client/src/stage/Stage.tsx` (delete `LobbyUi`, `CallVote`, `ActionBar`, `Composer`, `MicButton`, `useTier`, `MIC_MODES`, `TAP_MS`; render `<Dock …/>`)
-- Modify: `client/src/stage/stage.css` (delete `#lobbyui…#primary…#gameplan…` 251–283 and their tier overrides 664–690; `#actionbar`, `#cluewrap`, `#inputmode`, `#chatinput`, `#sendbtn`, `#skipvote` 400–428; `#callvote` 483–495; `#micbtn` 236–250; `#chatpill` 607–614; keep `#convo #cluewrap` lines for the rail until Task 9)
+- Modify: `client/src/stage/stage.css` (delete `#lobbyui…#primary…#gameplan…` 251–283 and their tier overrides 664–690; `#actionbar`, `#cluewrap`, `#inputmode`, `#chatinput`, `#sendbtn`, `#skipvote` 400–428; `#callvote` 483–495; `#micbtn` 236–250; `#chatpill` 607–614; the `#convo #cluewrap/#chatinput/#sendbtn` overrides must be REWRITTEN, not kept — see below — and the dead `#actionbar` tier overrides go too)
 
 **Interfaces:**
 - Produces:
@@ -1077,12 +1077,19 @@ export function Dock({ myTurn, unread, openChat, openSetup }: { myTurn: boolean;
         {chatBtn}
         <div className="status">{voted ? t('dock_voted') : t('banner_voting')}</div>
         {you.alive && !voted && <button className="btn" onClick={() => void send('vote:cast', { target: 'skip' })}>{t('skip_vote')}</button>}
+        <MicButton />
       </div>
     )
   }
 
   /* result */
-  return <div className="dock"><div className="status" style={{ textAlign: 'center' }}>{t('tap_continue')}</div></div>
+  return (
+    <div className="dock">
+      {chatBtn}
+      <div className="status" style={{ textAlign: 'center' }}>{t('tap_continue')}</div>
+      <MicButton />
+    </div>
+  )
 }
 ```
 
