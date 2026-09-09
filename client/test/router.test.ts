@@ -30,4 +30,9 @@ describe('parsePath', () => {
     expect(parsePath('/me/history').name).toBe('notfound')
     expect(parsePath('/me/history/').name).toBe('notfound')
   })
+
+  it('rejects multi-segment replay IDs', () => {
+    expect(parsePath('/me/history/a/b').name).toBe('notfound')
+    expect(parsePath('/me/history/a/b/c').name).toBe('notfound')
+  })
 })

@@ -9,7 +9,7 @@ export function parsePath(raw: string): Route {
   if (path === '/') return { name: 'home', params: {} }
   if (path === '/rank') return { name: 'rank', params: {} }
   if (path === '/me') return { name: 'me', params: {} }
-  const replay = path.match(/^\/me\/history\/(.+)$/)
+  const replay = path.match(/^\/me\/history\/([^/]+)$/)
   if (replay) return { name: 'replay', params: { id: replay[1] } }
   const room = path.match(/^\/r\/([A-Za-z]{4})$/)
   if (room) return { name: 'room', params: { code: room[1].toUpperCase() } }
@@ -30,6 +30,7 @@ export function useRoute(): Route {
     const sync = () => setRoute(parsePath(location.pathname + location.search))
     subs.add(sync)
     addEventListener('popstate', sync)
+    sync() // reconcile: the URL may have changed between render and commit
     return () => {
       subs.delete(sync)
       removeEventListener('popstate', sync)
