@@ -76,7 +76,7 @@ export default function Profile({ onClose }: { onClose: () => void }) {
         <Face idx={me?.avatarIdx ?? 0} size={64} />
         {editing ? (
           <>
-            <input value={name} maxLength={20} onChange={(e) => setName(e.target.value)} />
+            <input className="input" value={name} maxLength={20} onChange={(e) => setName(e.target.value)} />
             <div className="avatar-grid">
               {Array.from({ length: AVATAR_COUNT }, (_, i) => (
                 <button key={i} className="avatar" onClick={() => save({ avatarIdx: i })}>
@@ -84,7 +84,7 @@ export default function Profile({ onClose }: { onClose: () => void }) {
                 </button>
               ))}
             </div>
-            <button className="btn btn-primary" onClick={() => save({ displayName: name.trim() })}>
+            <button className="btn pri" onClick={() => save({ displayName: name.trim() })}>
               {t('save')}
             </button>
           </>
@@ -128,7 +128,7 @@ export default function Profile({ onClose }: { onClose: () => void }) {
         <div className="card list">
           {matches.length === 0 && <p className="muted">{t('history_empty')}</p>}
           {matches.map((m) => (
-            <button key={m.id} className="row" onClick={() => void openMatch(m)}>
+            <button key={m.id} className="it" onClick={() => void openMatch(m)}>
               <span>{formatMatchDate(m.endedAt, lang)}</span>
               <span>{t(`role_${m.role}`)}</span>
               <span>{m.won ? '🏆' : '—'}</span>
@@ -141,7 +141,7 @@ export default function Profile({ onClose }: { onClose: () => void }) {
       {tab === 'board' && (
         <div className="card list">
           {board.map((r, i) => (
-            <div key={r.userId} className={`row ${r.userId === me?.id ? 'me' : ''}`}>
+            <div key={r.userId} className={`it ${r.userId === me?.id ? 'me' : ''}`}>
               <span>{i + 1}</span>
               <Face idx={r.avatarIdx} size={24} />
               <span>{r.displayName}</span>

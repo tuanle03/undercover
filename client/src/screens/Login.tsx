@@ -52,13 +52,14 @@ export default function Login() {
           <>
             <p className="muted">{t('login_guest_hint')}</p>
             <input
+              className="input"
               placeholder={t('your_name')}
               maxLength={20}
               value={guestName}
               onChange={(e) => setGuestName(e.target.value)}
             />
             <button
-              className="btn btn-primary"
+              className="btn pri"
               disabled={guestName.trim().length < 2}
               onClick={() => loginGuest(guestName.trim()).catch(() => setError(t('login_failed')))}
             >

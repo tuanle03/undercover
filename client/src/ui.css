@@ -12,23 +12,23 @@
 }
 
 /* ---------- buttons ---------- */
-/* Scoped to #stage to avoid collisions with Login/Home/Profile buttons. Phase 3 lifts scope. */
-#stage .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:var(--r-m);
+/* Scope lifted in phase 3, once styles.css gave up its own .btn/.card/.row/.tabs primitives. */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:var(--r-m);
   font-family:var(--disp);font-weight:800;font-size:16px;color:var(--txt);background:var(--s2);border:1.5px solid var(--line2);cursor:pointer;white-space:nowrap;
   transition:transform 80ms ease-out,opacity 180ms}
-#stage .btn:active{transform:scale(.97)}
-#stage .btn:focus-visible{outline:2px solid var(--info);outline-offset:2px}
-#stage .btn:disabled,#stage .btn[aria-disabled="true"]{opacity:.45;cursor:default}
-#stage .btn.pri{background:linear-gradient(180deg,var(--lamp),var(--lamp2));color:var(--lamp-ink);border-color:transparent;
+.btn:active{transform:scale(.97)}
+.btn:focus-visible{outline:2px solid var(--info);outline-offset:2px}
+.btn:disabled,.btn[aria-disabled="true"]{opacity:.45;cursor:default}
+.btn.pri{background:linear-gradient(180deg,var(--lamp),var(--lamp2));color:var(--lamp-ink);border-color:transparent;
   box-shadow:0 8px 20px rgba(255,180,84,.28),inset 0 1px 0 rgba(255,255,255,.35)}
-#stage .btn.ok{background:linear-gradient(180deg,#3DDC97,#2BAB74);color:#04321E;border-color:transparent}
-#stage .btn.ghost{background:transparent;border-color:transparent;color:var(--dim)}
-#stage .btn.danger{background:transparent;border-color:rgba(255,77,94,.5);color:var(--signal)}
-#stage .btn.sm{min-height:36px;padding:0 14px;font-size:14px;border-radius:10px}
-#stage .btn.lg{min-height:56px;font-size:18px;padding:0 28px}
-#stage .btn.wide{width:100%}
-#stage .btn.icon{width:44px;min-height:44px;padding:0;border-radius:12px}
-#stage .btn.icon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.btn.ok{background:linear-gradient(180deg,#3DDC97,#2BAB74);color:#04321E;border-color:transparent}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--dim)}
+.btn.danger{background:transparent;border-color:rgba(255,77,94,.5);color:var(--signal)}
+.btn.sm{min-height:36px;padding:0 14px;font-size:14px;border-radius:10px}
+.btn.lg{min-height:56px;font-size:18px;padding:0 28px}
+.btn.wide{width:100%}
+.btn.icon{width:44px;min-height:44px;padding:0;border-radius:12px}
+.btn.icon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
 /* ---------- role chips ---------- */
 /* Named .rolechip, not .chip: stage.css:447 already owns .chip for the setup
@@ -40,10 +40,10 @@
 .rolechip.mw{background:rgba(180,140,255,.14);border-color:rgba(180,140,255,.5);color:var(--wild)}
 
 /* ---------- tabs ---------- */
-/* Scoped to #stage to avoid collisions with Profile tab nav. Phase 3 lifts scope. */
-#stage .tabs{display:flex;gap:4px;background:var(--s1);border:1px solid var(--line);border-radius:12px;padding:4px}
-#stage .tabs button{flex:1;text-align:center;padding:8px 12px;border-radius:9px;font-family:var(--disp);font-weight:700;font-size:14px;color:var(--dim);background:none;border:0;cursor:pointer}
-#stage .tabs button[aria-selected="true"]{background:var(--s3);color:var(--txt)}
+/* Scope lifted in phase 3, once styles.css gave up its own .btn/.card/.row/.tabs primitives. */
+.tabs{display:flex;gap:4px;background:var(--s1);border:1px solid var(--line);border-radius:12px;padding:4px}
+.tabs button{flex:1;text-align:center;padding:8px 12px;border-radius:9px;font-family:var(--disp);font-weight:700;font-size:14px;color:var(--dim);background:none;border:0;cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--s3);color:var(--txt)}
 
 /* ---------- stage HUD: top bar ---------- */
 .hud-top{position:absolute;left:0;right:var(--rail,0px);top:0;z-index:50;display:flex;align-items:center;gap:10px;
@@ -137,13 +137,13 @@ html[data-vw="land"] .dock{padding-top:6px;padding-bottom:calc(8px + var(--sa-b)
 html[data-vw="wide"] .sheet{left:auto;right:calc(var(--rail,0px) + 14px);bottom:auto;top:calc(64px + var(--sa-t));width:300px;border-radius:16px;border:1px solid var(--line2);padding:8px}
 html[data-vw="wide"] .sheet .grab{display:none}
 
-/* ---------- card + text utilities (scoped where they collide with styles.css) ---------- */
-#stage .card{background:var(--s1);border:1px solid var(--line);border-radius:var(--r-l);padding:18px}
-#stage .card.paper{background:linear-gradient(180deg,var(--paper),var(--paper2));color:var(--paper-ink);
+/* ---------- card + text utilities ---------- */
+.card{background:var(--s1);border:1px solid var(--line);border-radius:var(--r-l);padding:18px}
+.card.paper{background:linear-gradient(180deg,var(--paper),var(--paper2));color:var(--paper-ink);
   border-color:transparent;box-shadow:0 10px 24px rgba(0,0,0,.35)}
-#stage .card.paper .u-dim,#stage .card.paper .u-label{color:var(--paper-dim)}
-#stage .row{display:flex;align-items:center;gap:12px}
-#stage .row.between{justify-content:space-between}
+.card.paper .u-dim,.card.paper .u-label{color:var(--paper-dim)}
+.row{display:flex;align-items:center;gap:12px}
+.row.between{justify-content:space-between}
 .stack{display:flex;flex-direction:column;gap:12px}
 .grow{flex:1;min-width:0}
 .u-label{font-family:var(--disp);font-weight:700;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}

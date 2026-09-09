@@ -50,48 +50,6 @@ h1 { font-size: 28px; }
 }
 
 /* ---------- primitives (home only) ---------- */
-.card {
-  background: var(--s1);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 16px;
-}
-.btn {
-  border: 0;
-  border-radius: 14px;
-  padding: 14px 18px;
-  font-family: var(--home-body);
-  font-size: 16px;
-  font-weight: 800;
-  color: var(--text);
-  background: var(--s2);
-  border: 1.5px solid var(--line);
-  cursor: pointer;
-  transition: transform var(--dur-tap) ease-out, opacity var(--dur-micro), box-shadow var(--dur-micro);
-  min-height: 44px;
-}
-.btn:active { transform: scale(0.96); }
-.btn:disabled { opacity: 0.42; cursor: default; box-shadow: none; }
-.btn:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
-.btn-primary {
-  background: linear-gradient(180deg, #ff6572, #f0384c);
-  border-color: transparent;
-  color: #fff;
-  box-shadow: 0 6px 18px rgba(255, 77, 94, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.25);
-}
-.screen input, .screen textarea {
-  width: 100%;
-  border: 1.5px solid var(--line);
-  border-radius: 14px;
-  background: var(--s1);
-  color: var(--text);
-  padding: 12px 14px;
-  font-size: 16px;
-  font-family: var(--home-body);
-  font-weight: 600;
-}
-.screen input:focus, .screen textarea:focus { outline: none; border-color: #ffb454; }
-.screen input::placeholder { color: var(--muted); }
 .muted { color: var(--muted); font-size: 14px; }
 
 .lang-switch {
@@ -133,11 +91,6 @@ h1 { font-size: 28px; }
 .profile-chip .coins { margin-left: auto; }
 .profile-head { display: flex; justify-content: space-between; align-items: center; }
 .profile-card { display: flex; flex-direction: column; align-items: center; gap: 10px; }
-.tabs { display: flex; gap: 8px; }
-.tabs .on { border-bottom: 2px solid var(--accent); }
-.list .row { display: flex; gap: 10px; align-items: center; width: 100%;
-  padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.08); text-align: left; }
-.list .row.me { font-weight: 700; }
 .stat-table td { padding: 4px 10px 4px 0; }
 .replay { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: grid;
   place-items: center; padding: 16px; overflow: auto; z-index: 50; }

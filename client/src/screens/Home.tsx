@@ -62,20 +62,21 @@ export default function Home() {
         {joining ? (
           <>
             <input
+              className="input"
               placeholder={t('room_code_ph')}
               maxLength={4}
               value={code}
               style={{ textTransform: 'uppercase', textAlign: 'center', letterSpacing: 8, fontSize: 24 }}
               onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z]/g, ''))}
             />
-            <button className="btn btn-primary" disabled={busy || code.length !== 4} onClick={join}>
+            <button className="btn pri" disabled={busy || code.length !== 4} onClick={join}>
               {t('join_room')}
             </button>
             <button className="btn" onClick={() => setJoining(false)}>{t('back')}</button>
           </>
         ) : (
           <>
-            <button className="btn btn-primary" disabled={busy} onClick={create}>{t('create_room')}</button>
+            <button className="btn pri" disabled={busy} onClick={create}>{t('create_room')}</button>
             <button className="btn" onClick={() => setJoining(true)}>{t('enter_code')}</button>
           </>
         )}
