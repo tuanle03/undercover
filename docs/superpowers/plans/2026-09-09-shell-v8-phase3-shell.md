@@ -777,6 +777,8 @@ Spec §5.1. `Login` renders at whatever path was requested and never navigates �
 
 **The behaviour change:** today the guest form only renders when `VITE_GOOGLE_CLIENT_ID` is unset (`Login.tsx:47`). Spec §8 makes the guest form **always** present, with the Google button above it when the client id is set. Task 4 already made the server accept it in both modes.
 
+**Two traps armed by Task 5, found by its review — you must strip, not nest.** `client/src/styles.css:41`'s `.screen` carries `min-height:100dvh`, `max-width:480px`, `margin:0 auto` and its own `padding-bottom: calc(16px + env(safe-area-inset-bottom))`. `AppShell`'s `.shell` is already `min-height:100dvh` and its `.shell-body` is `flex:1` with a 72px bottom reservation, so a `.screen` nested inside counts the viewport height twice — guaranteed scrolling with dead space at the end — and the safe-area inset a third time, while desktop content stays pinned in a 480px column inside the 1100px body. **Remove `.screen` from the markup you write; do not wrap it.** Second, `Home`'s floating `.lang-switch` pill is `position:absolute` against the initial containing block, and `AppShell` already renders a language switch — leaving the pill puts two of them on screen at once. Delete the pill's markup from any screen you rebuild.
+
 - [ ] **Step 1: Add the i18n keys to both dictionaries**
 
 | key | vi | en |
@@ -893,6 +895,8 @@ git commit -m "feat(client): rebuild Login on the v8 kit with guest-in-google"
 - Produces: `normalizeCode(raw: string): string` exported from `client/src/screens/code-input.ts`, reused by nothing else but tested here.
 
 Spec §5.2. Home is wrapped in `<AppShell title={t('nav_play')}>`.
+
+**Two traps armed by Task 5, found by its review — you must strip, not nest.** `client/src/styles.css:41`'s `.screen` carries `min-height:100dvh`, `max-width:480px`, `margin:0 auto` and its own `padding-bottom: calc(16px + env(safe-area-inset-bottom))`. `AppShell`'s `.shell` is already `min-height:100dvh` and its `.shell-body` is `flex:1` with a 72px bottom reservation, so a `.screen` nested inside counts the viewport height twice — guaranteed scrolling with dead space at the end — and the safe-area inset a third time, while desktop content stays pinned in a 480px column inside the 1100px body. **Remove `.screen` from the markup you write; do not wrap it.** Second, `Home`'s floating `.lang-switch` pill is `position:absolute` against the initial containing block, and `AppShell` already renders a language switch — leaving the pill puts two of them on screen at once. Delete the pill's markup from any screen you rebuild.
 
 - [ ] **Step 1: Write the failing test for the code parser**
 
@@ -1026,7 +1030,9 @@ Data comes from `/api/me/stats` and `/api/me/matches?limit=1`, plus `/api/leader
 
 - [ ] **Step 8: Verify in a browser at both sizes**
 
-Create a room and confirm the URL becomes `/r/CODE` and the stage opens. Come back, paste a full `/r/CODE` URL into the first box, and confirm all four fill. Confirm `Vào` is disabled at three letters and enabled at four. Confirm backspace moves focus back. With a fresh account confirm the "Ván gần nhất" card is absent, then play one match and confirm it appears with the right result chip and coin total.
+**This is the first task that renders `AppShell`, so the nav is verifiable here for the first time — Task 5 created it but wrapped nothing in it.** Check both navs at the 900px boundary: at 1440px only the top nav shows, at 390px only the `mtop` and the bottom tab bar show, and at exactly 900px and 899px precisely one of the two is visible. The active tab must match the current route.
+
+Then: create a room and confirm the URL becomes `/r/CODE` and the stage opens. Come back, paste a full `/r/CODE` URL into the first box, and confirm all four fill. Confirm `Vào` is disabled at three letters and enabled at four. Confirm backspace moves focus back. With a fresh account confirm the "Ván gần nhất" card is absent, then play one match and confirm it appears with the right result chip and coin total.
 
 - [ ] **Step 9: Run and commit**
 
@@ -1054,6 +1060,8 @@ git commit -m "feat(client): rebuild Home on the v8 kit"
 - Produces: `relativeDay(ts: number, now: number, lang: 'vi' | 'en'): string` exported from `client/src/profile-format.ts`.
 
 Spec §5.3. Wrapped in `<AppShell title={t('nav_profile')}>`.
+
+**Two traps armed by Task 5, found by its review — you must strip, not nest.** `client/src/styles.css:41`'s `.screen` carries `min-height:100dvh`, `max-width:480px`, `margin:0 auto` and its own `padding-bottom: calc(16px + env(safe-area-inset-bottom))`. `AppShell`'s `.shell` is already `min-height:100dvh` and its `.shell-body` is `flex:1` with a 72px bottom reservation, so a `.screen` nested inside counts the viewport height twice — guaranteed scrolling with dead space at the end — and the safe-area inset a third time, while desktop content stays pinned in a 480px column inside the 1100px body. **Remove `.screen` from the markup you write; do not wrap it.** Second, `Home`'s floating `.lang-switch` pill is `position:absolute` against the initial containing block, and `AppShell` already renders a language switch — leaving the pill puts two of them on screen at once. Delete the pill's markup from any screen you rebuild.
 
 - [ ] **Step 1: Write the failing test for the relative date**
 
