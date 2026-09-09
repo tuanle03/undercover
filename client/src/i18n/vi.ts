@@ -380,6 +380,33 @@ export const vi = {
   err_ENTER_NAME: 'Nhập tên đã!',
   err_MIC_ACCESS: 'Không truy cập được mic',
   err_MIC_DISABLED_DEAD: 'Bạn đã bị loại — mic đã tắt',
+
+  // ---- HUD format helpers
+  phase_describing: 'Mô tả',
+  sub_turn_you: 'lượt của bạn',
+  sub_turn_of: 'lượt của {name}',
+  sub_players: '{n} / {max}',
+  sub_voted: '{a}/{b} đã bỏ phiếu',
+  banner_need_more: 'Cần thêm {n} người. Gửi link cho bạn bè.',
+  banner_ready_count: '{a}/{b} đã sẵn sàng. Bấm Sẵn sàng khi xong.',
+  banner_all_ready_host: 'Đủ người. Rung chuông để bắt đầu.',
+  banner_all_ready_guest: 'Đủ người. Chờ chủ phòng rung chuông.',
+  banner_your_turn: 'Lượt của bạn — một câu về từ của bạn. Đừng lộ liễu quá.',
+  banner_turn_of: 'Lượt của {name}. Nghe kỹ.',
+  banner_discussion: 'Bàn bạc rồi mở bỏ phiếu khi đa số sẵn sàng.',
+  banner_voting: 'Chạm người bạn nghi ngờ.',
+  banner_voted: 'Đã bỏ phiếu. Chờ {n} người nữa.',
+  banner_mrwhite_you: 'Cơ hội cuối: đoán từ của phe Dân.',
+  banner_mrwhite: '{name} đang đoán…',
+  banner_reconnecting: 'Mất kết nối — đang thử lại',
+  word_none: 'Bạn không có từ',
+  word_out: 'Bạn bị loại · xem tiếp',
+  set_uc: 'Gián điệp',
+  set_mw: 'Mr. White',
+  set_pack: 'Bộ từ',
+  set_time: 'Thời gian mô tả',
+  set_secs: '{n} giây',
+  set_mw_never_first: '{n} · không đi đầu',
 }
 
 export type MsgKey = keyof typeof vi
