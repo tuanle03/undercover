@@ -21,6 +21,7 @@
 - The product is **single-theme by design**. Do not add dark/light theming.
 - Vietnamese is the primary dictionary. `client/src/i18n/vi.ts` and `en.ts` must stay **key-for-key identical** — every task that adds a key adds it to both.
 - Never assert something the client cannot know. A label that could be false in a reachable case is a defect, not a nitpick. (Phase 2 shipped five such labels before they were caught.)
+- **Never use a bare `.chip` class.** `stage.css:318` owns a top-level `.chip` for the setup picker, and `main.tsx` loads `stage.css` after `ui.css`, so any `.chip` rule added here loses the cascade app-wide and silently inherits the picker's styling. The v8 chip is `.rolechip`, with `civ` / `uc` / `mw` / `win` / `lose` / `live` modifiers. This is the same trap phase 1 hit and documented at `ui.css:34`.
 - Out of scope, do not build: seasons or weekly boards, friends, shop or cosmetics, new avatars, game-rule changes, diorama-engine changes. The leaderboard's "Tất cả / Tuần này" toggle is **explicitly dropped** (spec §5.4).
 
 ## Where this phase starts
@@ -37,7 +38,7 @@ Baselines before Task 1: **server 237, client 53**, `npm run build` clean.
 - `/auth/guest` returns **404 under `AUTH_MODE=google`** (`server/src/routes.ts:35`). Spec §8 requires it to work in both modes.
 - `publicUser` (`routes.ts:11`) omits `createdAt`, which Profile's "Tham gia {date}" needs. The column exists on `users`.
 - `getLeaderboard` (`store.ts:290`) returns a bare `LeaderRow[]` top-50 with no rank and no `me`.
-- `ui.css` already has: `btn`, `card`, `card.paper`, `chip`, `civ`/`uc`/`mw`/`win`/`lose`/`live`, `coin`, `tabs`, `stack`, `grow`, `rolechip`, `result`, `earn`, `reveal`.
+- `ui.css` already has: `btn`, `card`, `card.paper`, `rolechip` (+ `civ`/`uc`/`mw`), `coin`, `tabs`, `stack`, `grow`, `result`, `earn`, `reveal`. It does **not** have `chip` — see the Global Constraint above.
 - `ui.css` is **missing**: `input`, `code-boxes`, `card.flat`, `tier`, `tile`, `bar`, `list`/`it`, `topnav`, `tabbar`, `mtop`.
 - `styles.css` owns `.card`, `.btn`, `.tabs`, `.list .row` — which is why phase 1 and 2 scoped their versions under `#stage`. Retiring those rules in Task 3 is what lets the scoping come off — which is why Task 3 comes before any screen is built.
 
@@ -208,7 +209,7 @@ git commit -m "feat(client): tier thresholds and a pure path router"
 - Modify: `client/src/ui.css` (append a new section at the end)
 
 **Interfaces:**
-- Produces the CSS classes Tasks 4–8 rely on: `.input`, `.code-boxes` + `.code-boxes input`, `.card.flat`, `.tier` (+ `.bronze` / `.silver` / `.gold`), `.tile`, `.bar` + `.bar > i`, `.list` + `.list .it`, `.topnav`, `.tabbar`, `.mtop`.
+- Produces the CSS classes Tasks 5–9 rely on: `.input`, `.code-boxes` + `.code-boxes input`, `.card.flat`, `.tier` (+ `.bronze` / `.silver` / `.gold`), `.tile`, `.bar` + `.bar > i`, `.list` + `.list .it`, `.topnav`, `.tabbar`, `.mtop`, and `.rolechip.win` / `.lose` / `.live`.
 - Consumes: the `:root` tokens already in `ui.css`.
 
 **Why this task exists, and the trap it avoids.** In phase 2 a task's markup was written against nine classes that did not exist, caught only by a scripted inventory before dispatch. I ran that inventory again for this phase: of the component names spec §3 lists, `input`, `code-boxes`, `card.flat`, `tier`, `tile`, `bar`, `list`/`it`, `topnav`, `tabbar` and `mtop` are all absent from `ui.css`. This task adds them **before** any screen is written against them.
@@ -220,6 +221,13 @@ git commit -m "feat(client): tier thresholds and a pure path router"
 ```css
 
 /* ---------- shell kit (phase 3) ---------- */
+/* Result chips extend .rolechip rather than introducing .chip: stage.css:318
+   owns a top-level .chip for the setup picker, and main.tsx loads stage.css
+   AFTER ui.css, so a .chip here would lose the cascade app-wide. */
+.rolechip.win{background:rgba(61,220,151,.14);border-color:rgba(61,220,151,.5);color:var(--safe)}
+.rolechip.lose{background:rgba(255,77,94,.14);border-color:rgba(255,77,94,.5);color:var(--signal)}
+.rolechip.live{background:rgba(255,180,84,.14);border-color:rgba(255,180,84,.5);color:var(--lamp)}
+
 .input{width:100%;background:var(--s1);color:var(--txt);border:1.5px solid var(--line2);border-radius:var(--r-m);
   padding:13px 15px;font:700 15px/1.2 var(--body);min-height:48px}
 .input::placeholder{color:var(--mute)}
@@ -981,7 +989,7 @@ Structure, with the exact classes:
 
       {last && (
         <button className="card flat last-match row" onClick={() => navigate(`/me/history/${last.id}`)}>
-          <span className={`chip ${last.won ? 'win' : 'lose'}`}>{t(last.won ? 'res_you_won' : 'res_you_lost')}</span>
+          <span className={`rolechip ${last.won ? 'win' : 'lose'}`}>{t(last.won ? 'res_you_won' : 'res_you_lost')}</span>
           <span className={`rolechip ${roleClass(last.role)}`}>{t(`role_${last.role}`)}</span>
           <span className="u-dim">{last.word ?? '—'}</span>
           <span className="grow" />
@@ -1106,7 +1114,7 @@ Four `.tile`s: Ván đã chơi / Tỉ lệ thắng / Chuỗi thắng (with `t('p
 
 "Hiệu suất theo vai": three rows, each a `.rolechip` in the role colour, `"{played} ván · {rate}%"`, and a `.bar` with the matching `civ` / `uc` / `mw` modifier whose `<i>` width is the win rate.
 
-History, 20 most recent from `/api/me/matches?limit=20`, as `.list` with `.it` rows: result chip, role chip, then the word — **or `t('mw_guessed', { word })` when the row is a Mr. White who guessed right, and `—` when there is no word**. Then room code, rounds, coins, and `relativeDay`. Each row navigates to `/me/history/${id}`.
+History, 20 most recent from `/api/me/matches?limit=20`, as `.list` with `.it` rows: result chip (`rolechip win` / `rolechip lose`), role chip (`rolechip civ|uc|mw`), then the word — **or `t('mw_guessed', { word })` when the row is a Mr. White who guessed right, and `—` when there is no word**. Then room code, rounds, coins, and `relativeDay`. Each row navigates to `/me/history/${id}`.
 
 **A Mr. White row has no word.** `MatchListRow.word` is `string | null`. Render `—` rather than an empty cell or the string "null", and only use the `mw_guessed` form when you actually have a guess to show — the list endpoint may not carry one, in which case `—` is the honest answer and you should say so in your report rather than inventing a lookup.
 
