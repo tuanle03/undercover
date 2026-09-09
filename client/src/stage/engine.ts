@@ -187,6 +187,9 @@ export class StageEngine {
   private ballots: Record<string, HTMLElement> = {}
   private notes: HTMLElement[] = []
   private ro: ResizeObserver
+  /** the .dock node currently under observation — re-checked each layoutSeats(),
+      since Dock.tsx unmounts/remounts it across reveal/mrwhite_guess/game_over */
+  private dockEl: Element | null = null
   private wctx: CanvasRenderingContext2D
   private parts: any[] = []
   private pMode: string | null = null
@@ -217,9 +220,11 @@ export class StageEngine {
     })
     this.ro.observe(stage)
     /* the composition band stops above the docked chrome, so when the dock
-       changes height (tier switch, lobby ↔ game) the circle must re-solve */
-    const dockEl = stage.querySelector('.dock')
-    if (dockEl) this.ro.observe(dockEl)
+       changes height (tier switch, lobby ↔ game) the circle must re-solve.
+       Dock unmounts to null at reveal/mrwhite_guess/game_over and remounts as
+       a brand-new node after, so the observed element is re-checked on every
+       layoutSeats() rather than captured once here. */
+    this.observeDock()
     this.room.addEventListener('transitionend', this.onRoomTransitionEnd)
     this.dio = new Diorama(stage, { onPropTap: (_k, x) => this.roomLooks(x) })
     this.ix = new Interactions({
@@ -257,6 +262,7 @@ export class StageEngine {
   destroy() {
     this.destroyed = true
     this.ro.disconnect()
+    this.dockEl = null
     clearTimeout(this.idleTimer)
     clearInterval(this.silenceInt)
     clearTimeout(this.thunderT)
@@ -477,7 +483,20 @@ export class StageEngine {
     }
   }
 
+  /* re-point the ResizeObserver at whatever .dock node is live right now — it
+     gets swapped for a new element whenever Dock.tsx crosses the null phases
+     (reveal/mrwhite_guess/game_over), which would otherwise leave the observer
+     watching a detached node forever */
+  private observeDock() {
+    const el = this.stage.querySelector('.dock')
+    if (el === this.dockEl) return
+    if (this.dockEl) this.ro.unobserve(this.dockEl)
+    this.dockEl = el
+    if (el) this.ro.observe(el)
+  }
+
   layoutSeats() {
+    this.observeDock()
     const W = this.RW(),
       H = this.RH()
     const phone = handheld()
