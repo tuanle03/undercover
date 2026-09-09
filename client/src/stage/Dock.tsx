@@ -285,10 +285,17 @@ export function Dock({ myTurn, unread, openChat, openSetup }: { myTurn: boolean;
         {chatBtn}
         <div className="status">{voted ? t('dock_voted') : t('banner_voting')}</div>
         {you.alive && !voted && <button className="btn" onClick={() => void send('vote:cast', { target: 'skip' })}>{t('skip_vote')}</button>}
+        <MicButton />
       </div>
     )
   }
 
   /* result */
-  return <div className="dock"><div className="status" style={{ textAlign: 'center' }}>{t('tap_continue')}</div></div>
+  return (
+    <div className="dock">
+      {chatBtn}
+      <div className="status" style={{ textAlign: 'center' }}>{t('tap_continue')}</div>
+      <MicButton />
+    </div>
+  )
 }

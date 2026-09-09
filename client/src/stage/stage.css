@@ -460,19 +460,12 @@ html:not([data-vw="wide"]) #convograb{display:flex}
 html:not([data-vw="wide"]) #convo.open ~ #convoscrim,
 html:not([data-vw="wide"]) #convoscrim.on{opacity:1;pointer-events:auto}
 /* the chat input rides at the rail's foot on every tier (proto-v3 #chatrow) */
-#convo #cluewrap{margin:0 max(16px,var(--sa-r)) var(--sheet-b) max(16px,var(--sa-l));flex:0 0 auto;max-width:none}
-#convo #chatinput{height:42px}
-#convo #sendbtn{width:42px;height:42px}
-/* the dock is ONE row: mic, chat, and whatever the phase makes primary */
-html:not([data-vw="wide"]) #actionbar{flex-wrap:nowrap;gap:8px}
-html:not([data-vw="wide"]) #actionbar #cluewrap{flex:1 1 auto;min-width:0}
-/* the dock itself sits on the safe floor and never on the home indicator */
-html:not([data-vw="wide"]) #actionbar{bottom:var(--dock-b);padding-left:var(--edge-l);padding-right:var(--edge-r)}
+#convo .composer{margin:0 max(16px,var(--sa-r)) var(--sheet-b) max(16px,var(--sa-l));flex:0 0 auto;max-width:none;min-height:46px}
+#convo .composer .send{width:38px;height:38px}
 /* ---------- phone compaction ---------- */
 html[data-vw="phone"] .centry .ctext{font-size:14.5px}
 html[data-vw="phone"] .cluetext{font-size:16.5px}
 html[data-vw="phone"] .centry .cface{width:30px;height:30px}
-html[data-vw="phone"] #actionbar{gap:7px;flex-wrap:wrap;justify-content:center}
 html[data-vw="phone"] .seat .nameplate{font-size:10.5px;padding:1px 7px 2px}
 html[data-vw="phone"] #scoreboard{width:30%;min-width:88px;right:var(--edge-r);top:max(12%,calc(var(--sa-t) + 46px))}
 html[data-vw="phone"] .sbtitle{font-size:7px;letter-spacing:.14em}
@@ -489,7 +482,6 @@ html[data-vw="wide"][data-convo="dock"] #verdictwrap{right:var(--rail)}
 /* band + phone: keep them inside the world box above the conversation */
 html[data-vw="mid"] #verdictwrap,html[data-vw="phone"] #verdictwrap,
 html[data-vw="wide"][data-convo="band"] #verdictwrap{bottom:calc(var(--convo-h) + var(--bar-h))}
-html[data-vw="land"] .p-lobby #actionbar{left:auto;right:var(--edge-r);width:auto;justify-content:flex-end;padding:0}
 html[data-vw="mid"] #dossier,html[data-vw="phone"] #dossier,
 html[data-vw="mid"] #whiteui,html[data-vw="phone"] #whiteui{top:calc(50% - (var(--convo-h) + var(--bar-h))/2)}
 
