@@ -16,7 +16,7 @@ export function LangSwitch() {
   return (
     <div className="tabs sm">
       {(['vi', 'en'] as Lang[]).map((l) => (
-        <button key={l} className={lang === l ? 'on' : ''} onClick={() => setLang(l)}>
+        <button key={l} aria-selected={lang === l} onClick={() => setLang(l)}>
           {l.toUpperCase()}
         </button>
       ))}
