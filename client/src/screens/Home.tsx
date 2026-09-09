@@ -3,6 +3,7 @@ import { useGame } from '../game'
 import { useAuth } from '../auth'
 import { Face } from '../stage/Face'
 import { useT, type Lang } from '../i18n'
+import { navigate } from '../router'
 import Profile from './Profile'
 
 const codeFromUrl = () => location.pathname.match(/^\/r\/([a-z]{4})$/i)?.[1].toUpperCase() ?? ''
@@ -33,13 +34,13 @@ export default function Home() {
       const r = await send<{ code: string }>('room:create', {
         nickname: me!.displayName, avatarIdx: me!.avatarIdx,
       })
-      history.replaceState(null, '', `/r/${r.code}`)
+      navigate(`/r/${r.code}`, { replace: true })
     })
 
   const join = () =>
     go(async () => {
       await send('room:join', { code, nickname: me!.displayName, avatarIdx: me!.avatarIdx })
-      history.replaceState(null, '', `/r/${code.toUpperCase()}`)
+      navigate(`/r/${code.toUpperCase()}`, { replace: true })
     })
 
   return (

@@ -4,6 +4,12 @@ import type { MsgKey } from './vi'
 export const en: Record<MsgKey, string> = {
   app_title: 'Undercover',
   tagline: 'Who is lying?',
+  nav_play: 'Play',
+  nav_rank: 'Ranking',
+  nav_profile: 'Profile',
+  tier_bronze: 'Bronze',
+  tier_silver: 'Silver',
+  tier_gold: 'Gold',
   you: 'You',
   back: '← Back',
   leave_room: 'Leave room',

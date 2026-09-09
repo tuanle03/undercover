@@ -3,6 +3,12 @@ export const vi = {
   // ---- generic / app
   app_title: 'Undercover',
   tagline: 'Ai đang nói dối?',
+  nav_play: 'Chơi',
+  nav_rank: 'Xếp hạng',
+  nav_profile: 'Hồ sơ',
+  tier_bronze: 'Đồng',
+  tier_silver: 'Bạc',
+  tier_gold: 'Vàng',
   you: 'Bạn',
   back: '← Quay lại',
   leave_room: 'Rời phòng',

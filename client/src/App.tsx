@@ -2,19 +2,29 @@ import { AuthProvider, useAuth } from './auth'
 import { GameProvider, useGame } from './game'
 import { LangProvider } from './i18n'
 import { VoiceProvider } from './voice-context'
+import { navigate, useRoute } from './router'
 import Home from './screens/Home'
 import Login from './screens/Login'
+import Profile from './screens/Profile'
 import Stage from './stage/Stage'
 import ConnectionBanner from './components/ConnectionBanner'
 
 function Router() {
   const { me, loading } = useAuth()
   const { state } = useGame()
+  const route = useRoute()
   if (loading) return null
+  /* Spec §4: there is no /login path. Unauthenticated, Login renders at
+     whatever path was asked for and the path is kept, so /r/YHXN goes
+     login -> straight into that room without a detour through Home. */
+  if (!me) return <><ConnectionBanner /><Login /></>
+  if (state) return <Stage />
+  if (route.name === 'room') return <><ConnectionBanner /><Home /></>
   return (
     <>
-      {!state && <ConnectionBanner />}
-      {!me ? <Login /> : !state ? <Home /> : <Stage />}
+      <ConnectionBanner />
+      {route.name === 'me' || route.name === 'replay' ? <Profile onClose={() => navigate('/')} />
+        : <Home />}
     </>
   )
 }

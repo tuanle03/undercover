@@ -142,6 +142,8 @@ html[data-vw="wide"] .sheet .grab{display:none}
 .card.paper{background:linear-gradient(180deg,var(--paper),var(--paper2));color:var(--paper-ink);
   border-color:transparent;box-shadow:0 10px 24px rgba(0,0,0,.35)}
 .card.paper .u-dim,.card.paper .u-label{color:var(--paper-dim)}
+/* .sheet .row (0,2,0) above outranks this bare .row (0,1,0) inside .sheet — invisible only
+   because both set the same display/align-items/gap. Keep them in sync or split the scopes. */
 .row{display:flex;align-items:center;gap:12px}
 .row.between{justify-content:space-between}
 .stack{display:flex;flex-direction:column;gap:12px}
@@ -267,3 +269,15 @@ button.it{cursor:pointer}
 .tabbar a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
   min-height:56px;text-decoration:none;color:var(--mute);font:800 11px/1 var(--body);letter-spacing:.04em}
 .tabbar a.on{color:var(--lamp)}
+
+.shell{min-height:100dvh;display:flex;flex-direction:column}
+.shell-body{flex:1;width:100%;max-width:1100px;margin:0 auto;padding:24px}
+@media (max-width:899px){
+  .topnav{display:none}
+  .shell-body{padding:16px;padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+}
+@media (min-width:900px){
+  .mtop{display:none}
+  .tabbar{display:none}
+}
+.tabs.sm button{font-size:12px;padding:4px 10px}

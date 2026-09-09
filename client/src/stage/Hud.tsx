@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { Phase } from '../../../shared/types'
+import { LangSwitch } from '../components/AppShell'
 import { useGame } from '../game'
 import { useT } from '../i18n'
 import { bannerFor, fmtClock, phaseSub, wordPillText } from './hud-format'
@@ -88,7 +89,7 @@ export function MenuSheet(p: {
   calmOn: boolean; toggleCalm: () => void
   openHow: () => void
 }) {
-  const { t, lang, setLang } = useT()
+  const { t } = useT()
   const { leave } = useGame()
   const [confirm, setConfirm] = useState(false)
   const row = (label: string, icon: JSX.Element, onClick: () => void, val?: string, cls = '') => (
@@ -102,7 +103,12 @@ export function MenuSheet(p: {
           {row(t('how_title'), <svg viewBox="0 0 24 24"><path d="M9 9a3 3 0 1 1 4.6 2.5c-1 .7-1.6 1.3-1.6 2.5M12 18h.01" /></svg>, () => { p.close(); p.openHow() })}
           {row(t('menu_sound'), <svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4V5zM15.5 8.5a5 5 0 0 1 0 7" /></svg>, p.toggleSound, t(p.soundOn ? 'on' : 'off'))}
           {row(t('calm_mode'), <svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4" /></svg>, p.toggleCalm, t(p.calmOn ? 'on' : 'off'))}
-          {row(t('menu_lang'), <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.6 3 2.6 15 0 18M12 3c-2.6 3-2.6 15 0 18" /></svg>, () => setLang(lang === 'vi' ? 'en' : 'vi'), lang === 'vi' ? 'Tiếng Việt' : 'English')}
+          <div className="row">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.6 3 2.6 15 0 18M12 3c-2.6 3-2.6 15 0 18" /></svg>
+            {t('menu_lang')}
+            <div className="grow" />
+            <LangSwitch />
+          </div>
           {row(t('leave_room'), <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" /></svg>, () => setConfirm(true), undefined, 'danger')}
         </div>
       </Modal>
