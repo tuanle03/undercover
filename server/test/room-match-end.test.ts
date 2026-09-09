@@ -212,6 +212,34 @@ describe('match end hook', () => {
     expect(room.snapshotFor(ids[0]).winReason).toBe('deadlock')
   })
 
+  /* a civilian win reached without a single concluded round (forfeit mid-round,
+     before any vote ever tallied) has no vote to call a deadlock either —
+     the sheet must say nothing rather than invent a false "deadlock" */
+  it('leaves the win reason undefined for a civilian win with no concluded round', () => {
+    vi.useFakeTimers()
+    const room = new Room('NOVT', () => {})
+    const ids = ['A', 'B', 'C', 'D'].map((n, i) => {
+      const r = room.addPlayer(n, i, `user-${n}`)
+      if ('error' in r) throw new Error(r.error)
+      return r.id
+    })
+    room.updateSettings(ids[0], { undercovers: 1, mrWhites: 0 })
+    for (const id of ids) room.setReady(id, true)
+    expect(room.start(ids[0])).toBeNull()
+    vi.runOnlyPendingTimers() // reveal -> describing
+    while (room.phase === 'describing') {
+      room.submitDescription(room.turnOrder[room.turnIndex], 'clue')
+    }
+    // in discussion, before any vote — forfeit the undercover so checkWin ends
+    // the match without a single tallyVotes call ever having run
+    const bad = ids.find((id) => room.players.get(id)!.role === 'undercover')!
+    room.removePlayer(bad)
+    vi.useRealTimers()
+
+    expect(room.winner).toBe('civilian')
+    expect(room.snapshotFor(ids[0]).winReason).toBeUndefined()
+  })
+
   it('does not duplicate a round that the vote already recorded', () => {
     const seen: MatchEndRecord[] = []
     playToEnd((r) => { seen.push(r); return {} })

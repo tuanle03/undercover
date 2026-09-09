@@ -785,7 +785,8 @@ export class Room {
       this.mrWhiteGuess?.correct ? 'guessed'
       : winner === 'mrwhite' ? 'outnumbered'
       : winner === 'undercover' ? (aliveCivilians === 0 ? 'outnumbered' : 'survived')
-      : this.lastResult?.eliminatedId ? 'exposed' : 'deadlock'
+      : !this.lastResult ? undefined
+      : this.lastResult.eliminatedId ? 'exposed' : 'deadlock'
     for (const player of this.players.values()) {
       if (
         (winner === 'civilian' && player.role === 'civilian') ||
