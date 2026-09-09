@@ -214,7 +214,7 @@ html:not([data-vw="wide"]) .rail-tabs{padding-top:4px}
    AFTER ui.css, so a .chip here would lose the cascade app-wide. */
 .rolechip.win{background:rgba(61,220,151,.14);border-color:rgba(61,220,151,.5);color:var(--safe)}
 .rolechip.lose{background:rgba(255,77,94,.14);border-color:rgba(255,77,94,.5);color:var(--signal)}
-.rolechip.live{background:rgba(255,180,84,.14);border-color:rgba(255,180,84,.5);color:var(--lamp)}
+.rolechip.live{background:rgba(77,214,255,.14);border-color:rgba(77,214,255,.5);color:var(--info)}
 
 .input{width:100%;background:var(--s1);color:var(--txt);border:1.5px solid var(--line2);border-radius:var(--r-m);
   padding:13px 15px;font:700 15px/1.2 var(--body);min-height:48px}
@@ -248,10 +248,10 @@ html:not([data-vw="wide"]) .rail-tabs{padding-top:4px}
 
 .list{display:flex;flex-direction:column}
 .list .it{display:flex;align-items:center;gap:12px;width:100%;padding:12px 0;text-align:left;
-  background:none;border:0;border-bottom:1px solid var(--line);color:var(--txt);font:700 15px/1.3 var(--body)}
+  background:none;border:0;border-bottom:1px solid var(--line);color:var(--txt);font:700 15px/1.3 var(--body);min-height:48px}
+button.it{cursor:pointer}
 .list .it:last-child{border-bottom:0}
 .list .it.me{background:rgba(255,180,84,.07)}
-.list .it .grow{min-width:0}
 
 .topnav{display:flex;align-items:center;gap:20px;padding:14px 24px;border-bottom:1px solid var(--line);background:var(--s1)}
 .topnav .brand{font:800 20px/1 var(--disp);color:var(--txt);margin-right:8px}
