@@ -3,7 +3,7 @@ import { useGame } from '../game'
 import { useT } from '../i18n'
 import { agentSVG, agentColor } from './rig'
 import { Composer, useTier } from './Dock'
-import { settingsSummary } from './hud-format'
+import { settingsSummary, railTabsFor, nextRailTab, type RailTab } from './hud-format'
 
 /* ================= conversation rail ================= */
 export function ConvoRail({ open, close, myTurn, openSetup }: { open: boolean; close: () => void; myTurn: boolean; openSetup: () => void }) {
@@ -47,26 +47,25 @@ export function ConvoRail({ open, close, myTurn, openSetup }: { open: boolean; c
       .map((m) => ({ kind: 'chat' as const, id: m.id, playerId: m.playerId, text: m.text }))
   }, [chat, state?.round]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => {
-    listRef.current?.scrollTo({ top: listRef.current.scrollHeight })
-  }, [clueEntries.length, chatEntries.length])
-
-  const [tab, setTab] = useState<'players' | 'settings' | 'chat' | 'clues'>(state?.phase === 'lobby' || !state ? 'players' : 'clues')
+  const [tab, setTab] = useState<RailTab>(() => railTabsFor(state?.phase ?? 'lobby')[0])
   const prevPhase = useRef(state?.phase)
   useEffect(() => {
     if (!state) return
-    const wasLobby = prevPhase.current === 'lobby'
-    const isLobby = state.phase === 'lobby'
-    if (wasLobby && !isLobby) setTab('clues')
-    else if (!wasLobby && isLobby) setTab('players')
+    setTab((cur) => nextRailTab(prevPhase.current, state.phase, cur))
     prevPhase.current = state.phase
   }, [state?.phase])
+
+  const visibleLen = tab === 'clues' ? clueEntries.length : tab === 'chat' ? chatEntries.length : 0
+  useEffect(() => {
+    if (tab !== 'clues' && tab !== 'chat') return
+    listRef.current?.scrollTo({ top: listRef.current.scrollHeight })
+  }, [tab, visibleLen])
 
   if (!state) return null
   const avatarIdx = (pid: string) => state.players.find((p) => p.id === pid)?.avatarIdx ?? 0
   const nameOf = (pid: string) => (pid === state.you.id ? t('you') : (state.players.find((p) => p.id === pid)?.nickname ?? '?'))
 
-  const tabs = state.phase === 'lobby' ? (['players', 'settings', 'chat'] as const) : (['clues', 'chat', 'players'] as const)
+  const tabs = railTabsFor(state.phase)
   const unreadDot = null
 
   return (

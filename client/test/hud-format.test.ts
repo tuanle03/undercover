@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { fmtClock, phaseSub, bannerFor, wordPillText, settingsSummary } from '../src/stage/hud-format'
+import { fmtClock, phaseSub, bannerFor, wordPillText, settingsSummary, railTabsFor, nextRailTab } from '../src/stage/hud-format'
 import { DEFAULT_SETTINGS, MIN_PLAYERS, type ClientRoomState, type PublicPlayer } from '../../shared/types'
 
 /* a fake t: returns the key with params inlined so assertions read the intent */
@@ -92,5 +92,31 @@ describe('settingsSummary', () => {
       { k: 'set_pack', v: 'pack_vi' },
       { k: 'set_time', v: 'set_secs{n=30}' },
     ])
+  })
+})
+
+describe('railTabsFor', () => {
+  it('offers players/settings/chat in the lobby, clues/chat/players otherwise', () => {
+    expect(railTabsFor('lobby')).toEqual(['players', 'settings', 'chat'])
+    expect(railTabsFor('describing')).toEqual(['clues', 'chat', 'players'])
+    expect(railTabsFor('voting')).toEqual(['clues', 'chat', 'players'])
+  })
+})
+
+describe('nextRailTab', () => {
+  it('lands on the phase default on first snapshot', () => {
+    expect(nextRailTab(undefined, 'lobby', 'players')).toBe('players')
+    expect(nextRailTab(undefined, 'describing', 'players')).toBe('clues')
+  })
+  it('resets to clues on leaving the lobby and players on returning', () => {
+    expect(nextRailTab('lobby', 'describing', 'settings')).toBe('clues')
+    expect(nextRailTab('describing', 'lobby', 'clues')).toBe('players')
+  })
+  it('leaves the tab alone across an intra-game phase change', () => {
+    expect(nextRailTab('describing', 'voting', 'chat')).toBe('chat')
+  })
+  it('falls back to the current set\'s default when the tab is not in it', () => {
+    expect(nextRailTab('lobby', 'lobby', 'clues')).toBe('players')
+    expect(nextRailTab('describing', 'describing', 'settings')).toBe('clues')
   })
 })

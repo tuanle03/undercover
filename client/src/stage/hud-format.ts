@@ -1,4 +1,4 @@
-import type { ClientRoomState, RoomSettings } from '../../../shared/types'
+import type { ClientRoomState, Phase, RoomSettings } from '../../../shared/types'
 import { MIN_PLAYERS, MAX_PLAYERS } from '../../../shared/types'
 
 type T = (key: string, params?: Record<string, string | number>) => string
@@ -70,4 +70,19 @@ export function settingsSummary(s: RoomSettings, t: T): { k: string; v: string }
     { k: t('set_pack'), v: t(`pack_${s.wordPack}`) },
     { k: t('set_time'), v: t('set_secs', { n: s.describeSecs }) },
   ]
+}
+
+export type RailTab = 'players' | 'settings' | 'chat' | 'clues'
+
+export const railTabsFor = (phase: Phase): readonly RailTab[] =>
+  phase === 'lobby' ? ['players', 'settings', 'chat'] : ['clues', 'chat', 'players']
+
+/** The tab to show after a phase change. `prev` is undefined before the first
+    room snapshot arrives — mounting mid-match must still land on that phase's
+    default rather than stranding the lobby's. */
+export function nextRailTab(prev: Phase | undefined, phase: Phase, tab: RailTab): RailTab {
+  const tabs = railTabsFor(phase)
+  if (prev === undefined || !tabs.includes(tab)) return tabs[0]
+  const crossed = (prev === 'lobby') !== (phase === 'lobby')
+  return crossed ? tabs[0] : tab
 }
