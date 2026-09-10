@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, type R
 import type { ChatMessage, ClientRoomState, Expression, ThrowItem } from '../../shared/types'
 import { clearSession, emitAck, getSocket, saveSession } from './socket'
 import { setAuthToken } from './api'
+import { navigate } from './router'
 import { useAuth } from './auth'
 
 export type ThrowFx = { key: number; fromId: string; targetId: string; item: ThrowItem }
@@ -143,7 +144,10 @@ export function GameProvider({ children }: { children: ReactNode }) {
     clearSession()
     setState(null)
     setChat([])
-    history.replaceState(null, '', '/')
+    /* navigate(), not history.replaceState: the raw call does not notify the
+       router's subscribers, so every mounted useRoute kept its old route. Leaving
+       a room after visiting /me left the URL at "/" while Profile stayed on screen. */
+    navigate('/', { replace: true })
   }
 
   // fire-and-forget: reaction spam hitting the rate limit shouldn't toast
