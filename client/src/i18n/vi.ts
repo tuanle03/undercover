@@ -52,7 +52,7 @@ export const vi = {
   replay_nobody: 'Không ai bị loại',
   replay_guess: '{name} đoán "{word}" {result}',
   rank_title: 'Xếp hạng',
-  rank_sub: 'Theo xu tích luỹ · {n} người chơi',
+  rank_sub: 'Top 50 theo xu tích luỹ',
   rank_player: 'Người chơi',
   rank_wins: 'Thắng',
   rank_played: 'ván',

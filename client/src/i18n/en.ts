@@ -51,7 +51,7 @@ export const en: Record<MsgKey, string> = {
   replay_nobody: 'Nobody was eliminated',
   replay_guess: '{name} guessed "{word}" {result}',
   rank_title: 'Ranking',
-  rank_sub: 'By coins earned · {n} players',
+  rank_sub: 'Top 50 by coins earned',
   rank_player: 'Player',
   rank_wins: 'Wins',
   rank_played: 'played',

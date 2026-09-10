@@ -47,7 +47,9 @@ export default function Rank() {
       <div className="card stack rankcard">
         <div>
           <h1>{t('rank_title')}</h1>
-          <p className="u-dim u-small">{board ? t('rank_sub', { n: rows.length }) : '—'}</p>
+          {/* The endpoint returns no population, so the subtitle names the list
+              ("top 50") rather than asserting a player count it cannot back. */}
+          <p className="u-dim u-small">{board ? t('rank_sub') : '—'}</p>
         </div>
         {/* Gated on `board`: an empty table under column headers reads as
             "nobody is ranked", which a dead request has not earned. */}
