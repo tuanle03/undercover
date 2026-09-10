@@ -9,6 +9,9 @@
   --disp:'Baloo 2',system-ui,sans-serif; --body:'Nunito',system-ui,sans-serif;
   --r-s:8px; --r-m:14px; --r-l:22px;
   --sa-t:env(safe-area-inset-top,0px); --sa-b:env(safe-area-inset-bottom,0px);
+  /* The mockup's tab bar. One constant: the bar's own height and the two
+     paddings that keep content out from under a fixed bar all read it. */
+  --tabbar-h:78px;
 }
 
 /* ---------- buttons ---------- */
@@ -263,7 +266,14 @@ button.it{cursor:pointer}
 /* Fixed heights, not vertical padding: the mockup draws these bars at 64 and 56 and
    they held their own controls to that. Padding let the tallest child set the height,
    which is how they had drifted to 67.3 and 61.3 before the user chip was even added. */
-.topnav{display:none;height:64px;align-items:center;gap:20px;padding:0 24px;border-bottom:1px solid var(--line);background:var(--s1)}
+/* Sticky, not fixed: the bar stays in flow, so nothing needs a compensating top
+   padding that could drift out of step with the two heights.
+   z-index 20 — above page content, and under every overlay: the phone replay
+   cover (30, which is meant to blank the page and deliberately keeps only the
+   tab bar on top of it), .tabbar (40), .howover and the desktop drawer (60),
+   scrim and dialogs (71/72), .banner (90). --s1 is an opaque hex, so nothing
+   scrolls into view through either bar. */
+.topnav{display:none;position:sticky;top:0;z-index:20;height:64px;align-items:center;gap:28px;padding:0 28px;border-bottom:1px solid var(--line);background:var(--s1)}
 .topnav .brand{font:800 20px/1 var(--disp);color:var(--txt);margin-right:8px}
 /* :not(.userchip) — the chip is an <a> in this bar too, and must not take the nav
    link's dim colour, tight padding or underline-on-active. */
@@ -271,7 +281,7 @@ button.it{cursor:pointer}
 .topnav a:not(.userchip).on{color:var(--txt);border-bottom-color:var(--lamp)}
 .topnav .me{margin-left:auto;display:flex;align-items:center;gap:10px}
 
-.mtop{display:flex;height:56px;align-items:center;gap:12px;padding:0 16px;border-bottom:1px solid var(--line);background:var(--s1)}
+.mtop{display:flex;position:sticky;top:0;z-index:20;height:56px;align-items:center;gap:12px;padding:0 16px;border-bottom:1px solid var(--line);background:var(--s1)}
 .mtop h1{font:800 18px/1 var(--disp);margin:0}
 
 /* The way to Profile in both bars, so it is a link and not a decoration. The mockup
@@ -288,14 +298,21 @@ button.it{cursor:pointer}
 .mtop .userchip{gap:8px;padding:5px 10px 5px 5px;position:relative}
 .mtop .userchip::after{content:"";position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);height:48px}
 
+/* The mockup's 8/8/18 padding, where the 18px bottom is its allowance for a home
+   indicator. A phone that has one needs the real inset on top of the bar's own
+   proportions, so both the height and the bottom padding carry it: the painted box
+   keeps the mockup's 78px everywhere and the safe area is added below it, never
+   taken out of the labels' room. */
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(3,1fr);
-  background:var(--s1);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-.tabbar a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
-  min-height:56px;text-decoration:none;color:var(--mute);font:800 11px/1 var(--body);letter-spacing:.04em}
+  height:calc(var(--tabbar-h) + var(--sa-b));background:var(--s1);border-top:1px solid var(--line);
+  padding:8px 8px calc(18px + var(--sa-b))}
+.tabbar a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  min-height:48px;text-decoration:none;color:var(--mute);font:800 11px/1 var(--body);letter-spacing:.04em}
 .tabbar a.on{color:var(--lamp)}
+.tabbar svg{width:24px;height:24px}
 
 .shell{min-height:100dvh;display:flex;flex-direction:column}
-.shell-body{flex:1;width:100%;max-width:1100px;margin:0 auto;padding:16px;padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+.shell-body{flex:1;width:100%;max-width:1100px;margin:0 auto;padding:16px;padding-bottom:calc(var(--tabbar-h) + 16px + var(--sa-b))}
 @media (min-width:900px){
   .topnav{display:flex}
   .mtop{display:none}
@@ -483,7 +500,7 @@ button.it{cursor:pointer}
    is done here rather than by unmounting Profile in JS. z-index 30 sits under
    .tabbar's 40, which leaves the tab bar usable on top of it. */
 .replaydrawer{position:fixed;inset:0;z-index:30;overflow-y:auto;background:var(--ink);
-  display:flex;flex-direction:column;gap:12px;padding:16px;padding-bottom:calc(72px + var(--sa-b))}
+  display:flex;flex-direction:column;gap:12px;padding:16px;padding-bottom:calc(var(--tabbar-h) + 16px + var(--sa-b))}
 /* Profile is still behind and still tall, so the document would keep its own
    scrollbar next to the drawer's and chain scrolling into it. While the drawer
    is up it is the only scroller. */

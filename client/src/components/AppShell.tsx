@@ -4,10 +4,13 @@ import { useT, type Lang } from '../i18n'
 import { navigate, useRoute } from '../router'
 import { Face } from '../stage/Face'
 
+/* `icon` is the glyph's paths only — proto-v8-shell.html's own three, lifted from
+   its phone tab bar. The <svg> around them is written once, in the tab bar. */
 const TABS = [
-  { name: 'home', path: '/', key: 'nav_play' },
-  { name: 'rank', path: '/rank', key: 'nav_rank' },
-  { name: 'me', path: '/me', key: 'nav_profile' },
+  { name: 'home', path: '/', key: 'nav_play', icon: <path d="M5 12l7-7 7 7v8H5z" /> },
+  { name: 'rank', path: '/rank', key: 'nav_rank', icon: <path d="M4 20h16M7 20V9M12 20V4M17 20v-6" /> },
+  { name: 'me', path: '/me', key: 'nav_profile',
+    icon: <><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 4-6 8-6s8 2 8 6" /></> },
 ] as const
 /* The bars diverge here: the top bars reach Profile through the user chip, so they
    drop that link, but the phone tab bar keeps all three — a chip nobody notices must
@@ -81,7 +84,12 @@ export default function AppShell({ title, children }: { title: string; children:
       <nav className="tabbar">
         {TABS.map((tab) => (
           <a key={tab.name} href={tab.path} className={on(tab.name) ? 'on' : ''}
-             onClick={(e) => go(e, tab.path)}>{t(tab.key)}</a>
+             aria-current={on(tab.name) ? 'page' : undefined}
+             onClick={(e) => go(e, tab.path)}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+                 aria-hidden="true">{tab.icon}</svg>
+            {t(tab.key)}
+          </a>
         ))}
       </nav>
     </div>
