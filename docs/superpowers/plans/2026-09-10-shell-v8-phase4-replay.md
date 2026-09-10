@@ -338,7 +338,6 @@ Run: `npm test -w client -- replay-format`
 | `replay_guess_right` | `{name} đoán đúng "{word}"` | `{name} guessed "{word}" — right` |
 | `replay_guess_wrong` | `{name} đoán "{word}" — sai` | `{name} guessed "{word}" — wrong` |
 | `replay_earned` | `Nhận được` | `Earned` |
-| `replay_round` | `Vòng {n}` | `Round {n}` |
 | `back` | `← Quay lại` | `← Back` |
 | `replay_gone` | `Không tìm thấy ván này` | `That match could not be found` |
 | `replay_failed` | `Không tải được ván đấu` | `Could not load the match` |
@@ -368,6 +367,8 @@ git commit -m "feat(client): pure helpers for the replay, sharing the result sen
 
 Spec §5.5. **Mobile: full page. Desktop: a 480px right drawer over `/me`.** That is the one structural requirement here, and it means the route renders Profile *and* the drawer at ≥900px, and the drawer alone below it.
 
+**Task 3 did not add `replay_round`** — `round_n` already reads `Vòng {n}` / `Round {n}` and it reused that rather than adding a synonym. Call `t('round_n', { n })`. It also left `replay_guess` in place, superseded by `replay_guess_right` / `replay_guess_wrong`, for the phase-end sweep.
+
 - [ ] **Step 1: Write the screen**
 
 Structure, with the exact classes:
@@ -387,7 +388,7 @@ Structure, with the exact classes:
 
   {v.summary.rounds.map((r) => (
     <section key={r.round} className="card stack">
-      <h3>{t('replay_round', { n: r.round })}</h3>
+      <h3>{t('round_n', { n: r.round })}</h3>
       {r.clues.map((c, i) => (
         <div key={i} className="cluebubble">
           <Face idx={avatarOf(c.userId)} size={28} />
