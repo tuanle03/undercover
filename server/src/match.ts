@@ -61,6 +61,7 @@ export function buildMatchRecord(
     startedAt: end.startedAt,
     endedAt: end.endedAt,
     winner: end.winner,
+    winReason: end.winReason,
     rounds: end.rounds,
     settings: end.settings,
     summary: buildMatchSummary(end),

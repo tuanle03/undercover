@@ -49,6 +49,8 @@ export type MatchEndRecord = {
   startedAt: number
   endedAt: number
   winner: Winner
+  /** why it ended; undefined when no vote ever concluded (a forfeit) */
+  winReason?: WinReason
   rounds: number
   /** seats present when the match started — the anti-farm gate reads this */
   startedSeats: number
@@ -829,6 +831,7 @@ export class Room {
       startedAt: this.startedAt,
       endedAt: Date.now(),
       winner,
+      winReason: this.winReason,
       rounds: this.round,
       startedSeats: this.startedSeats,
       settings: { ...this.settings },

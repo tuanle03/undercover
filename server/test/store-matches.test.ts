@@ -74,6 +74,26 @@ describe('recordMatch', () => {
     expect(getMatchSummary(db, 'nope', ids[0])).toBeNull()
   })
 
+  it('persists the win reason so a replay can say why the match ended', () => {
+    const db = openDb(':memory:')
+    const ids = mk(db, 4).map((u) => u.id)
+    recordMatch(db, { ...match('m1', ids, 1_000, [1]), winReason: 'exposed' })
+    const row = db.prepare('SELECT win_reason FROM matches WHERE id = ?').get('m1') as
+      { win_reason: string | null }
+    expect(row.win_reason).toBe('exposed')
+  })
+
+  it('stores null when the room recorded no reason', () => {
+    // a forfeit-ended match: gameOver leaves winReason undefined, and that
+    // must round-trip as SQL NULL rather than the string "undefined"
+    const db = openDb(':memory:')
+    const ids = mk(db, 4).map((u) => u.id)
+    recordMatch(db, { ...match('m1', ids, 1_000, [1]), winReason: undefined })
+    const row = db.prepare('SELECT win_reason FROM matches WHERE id = ?').get('m1') as
+      { win_reason: string | null }
+    expect(row.win_reason).toBeNull()
+  })
+
   it('rolls the whole match back when one player row fails to insert', () => {
     const db = openDb(':memory:')
     const ids = mk(db, 4).map((u) => u.id)

@@ -93,3 +93,13 @@ describe('buildMatchRecord', () => {
     expect(() => buildMatchRecord(e, {}, 'm1')).toThrow('MATCH_NOT_RECORDABLE')
   })
 })
+
+describe('buildMatchRecord win reason', () => {
+  it('carries the reason the room decided on', () => {
+    expect(buildMatchRecord(end({ winReason: 'exposed' }), {}, 'm1').winReason).toBe('exposed')
+  })
+
+  it('leaves it undefined when the room never established one', () => {
+    expect(buildMatchRecord(end(), {}, 'm1').winReason).toBeUndefined()
+  })
+})

@@ -35,7 +35,8 @@ CREATE TABLE IF NOT EXISTS matches (
   winner        TEXT NOT NULL,
   rounds        INTEGER NOT NULL,
   settings_json TEXT NOT NULL,
-  summary_json  TEXT NOT NULL
+  summary_json  TEXT NOT NULL,
+  win_reason    TEXT
 );
 CREATE INDEX IF NOT EXISTS matches_ended ON matches(ended_at DESC);
 CREATE TABLE IF NOT EXISTS match_players (
@@ -60,5 +61,10 @@ export function openDb(path = process.env.DB_PATH ?? './data/undercover.db'): Da
   db.exec('PRAGMA journal_mode = WAL')
   db.exec('PRAGMA foreign_keys = ON')
   db.exec(SCHEMA)
+  // CREATE TABLE IF NOT EXISTS does nothing to a table that already exists, so a
+  // database written before this column needs the ALTER. Guarded on table_info
+  // so it is idempotent — there is no migration framework here.
+  const cols = (db.prepare('PRAGMA table_info(matches)').all() as { name: string }[]).map((c) => c.name)
+  if (!cols.includes('win_reason')) db.exec('ALTER TABLE matches ADD COLUMN win_reason TEXT')
   return db
 }

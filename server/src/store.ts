@@ -1,6 +1,6 @@
 import { randomBytes, randomUUID } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
-import { AVATAR_COUNT, type Role, type RoomSettings, type Winner } from '../../shared/types'
+import { AVATAR_COUNT, type Role, type RoomSettings, type Winner, type WinReason } from '../../shared/types'
 /* Wire shapes live in shared/ so the client reads the same declaration the SQL
    mappers below write. Re-exported here because that is where callers look. */
 import type {
@@ -179,6 +179,8 @@ export type MatchRecord = {
   startedAt: number
   endedAt: number
   winner: Winner
+  /** why the match ended; undefined when no vote ever concluded (a forfeit) */
+  winReason?: WinReason
   rounds: number
   settings: RoomSettings
   summary: MatchSummary
@@ -193,10 +195,10 @@ export function recordMatch(db: DatabaseSync, rec: MatchRecord): void {
   db.exec('BEGIN')
   try {
     db.prepare(
-      `INSERT INTO matches (id, room_code, started_at, ended_at, winner, rounds, settings_json, summary_json)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO matches (id, room_code, started_at, ended_at, winner, rounds, settings_json, summary_json, win_reason)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).run(rec.id, rec.roomCode, rec.startedAt, rec.endedAt, rec.winner, rec.rounds,
-      JSON.stringify(rec.settings), JSON.stringify(rec.summary))
+      JSON.stringify(rec.settings), JSON.stringify(rec.summary), rec.winReason ?? null)
     const ins = db.prepare(
       `INSERT INTO match_players (match_id, user_id, nickname, avatar_idx, role, word, survived, won, coins)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
