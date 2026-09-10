@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { openDb } from '../src/db'
 import {
-  createDevUser, getLeaderboard, getMatchSummary, getUser, getUserMatches, getUserStats,
+  createDevUser, getLeaderboard, getReplay, getUser, getUserMatches, getUserStats,
   rankOf, recordMatch, type MatchRecord,
 } from '../src/store'
 import { DEFAULT_SETTINGS } from '../../shared/types'
@@ -69,9 +69,9 @@ describe('recordMatch', () => {
     const ids = mk(db, 4).map((u) => u.id)
     const outsider = createDevUser(db, 'Nosy')
     recordMatch(db, match('m1', ids, 1_000, [1]))
-    expect(getMatchSummary(db, 'm1', ids[0])!.rounds[0].eliminatedId).toBe(ids[0])
-    expect(getMatchSummary(db, 'm1', outsider.id)).toBeNull()
-    expect(getMatchSummary(db, 'nope', ids[0])).toBeNull()
+    expect(getReplay(db, 'm1', ids[0])!.summary.rounds[0].eliminatedId).toBe(ids[0])
+    expect(getReplay(db, 'm1', outsider.id)).toBeNull()
+    expect(getReplay(db, 'nope', ids[0])).toBeNull()
   })
 
   it('persists the win reason so a replay can say why the match ended', () => {

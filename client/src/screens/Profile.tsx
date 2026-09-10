@@ -9,19 +9,7 @@ import { tierFor } from '../../../shared/tier'
 import AppShell from '../components/AppShell'
 import EditProfile from './EditProfile'
 import type { Role } from '../../../shared/types'
-import type { LeaderboardResult, MatchListRow, Stats } from '../../../shared/wire'
-type Summary = {
-  players: { userId: string; nickname: string; avatarIdx: number; role: Role; word?: string; survived: boolean }[]
-  rounds: {
-    round: number
-    clues: { userId: string; text: string }[]
-    votes: { voterId: string; target: string }[]
-    counts: Record<string, number>
-    eliminatedId: string | null
-    revealedRole?: Role
-  }[]
-  mrWhiteGuess?: { userId: string; word: string; correct: boolean }
-}
+import type { LeaderboardResult, MatchListRow, MatchSummary, ReplayView, Stats } from '../../../shared/wire'
 
 const ROLES: Role[] = ['civilian', 'undercover', 'mrwhite']
 const roleClass = (r: Role) => (r === 'civilian' ? 'civ' : r === 'undercover' ? 'uc' : 'mw')
@@ -54,7 +42,7 @@ export default function Profile() {
   // request must not render as a fact about the player's record.
   const [matches, setMatches] = useState<MatchListRow[] | null>(null)
   const [rank, setRank] = useState<number | null>(null)
-  const [summary, setSummary] = useState<Summary | null>(null)
+  const [summary, setSummary] = useState<MatchSummary | null>(null)
   const [editing, setEditing] = useState(false)
 
   useEffect(() => {
@@ -70,7 +58,7 @@ export default function Profile() {
   useEffect(() => {
     setSummary(null)
     if (!replayId) return
-    api<Summary>(`/api/matches/${replayId}`).then(setSummary).catch(() => navigate('/me', { replace: true }))
+    api<ReplayView>(`/api/matches/${replayId}`).then((v) => setSummary(v.summary)).catch(() => navigate('/me', { replace: true }))
   }, [replayId])
 
   const tier = tierFor(me!.coins)
@@ -78,7 +66,7 @@ export default function Profile() {
     day: 'numeric', month: 'short', year: 'numeric',
   })
   const now = Date.now()
-  const nameOf = (id: string, s: Summary) =>
+  const nameOf = (id: string, s: MatchSummary) =>
     s.players.find((p) => p.userId === id)?.nickname ?? t('skip_vote')
   const replayRow = matches?.find((m) => m.id === replayId)
 

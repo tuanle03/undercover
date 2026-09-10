@@ -4,9 +4,9 @@ import { AVATAR_COUNT, type Role, type RoomSettings, type Winner, type WinReason
 /* Wire shapes live in shared/ so the client reads the same declaration the SQL
    mappers below write. Re-exported here because that is where callers look. */
 import type {
-  LeaderboardResult, LeaderRow, MatchListRow, RoleStat, Stats,
+  LeaderboardResult, LeaderRow, MatchListRow, MatchSummary, ReplayView, RoleStat, Stats,
 } from '../../shared/wire'
-export type { LeaderboardResult, LeaderRow, MatchListRow, RoleStat, Stats }
+export type { LeaderboardResult, LeaderRow, MatchListRow, MatchSummary, ReplayView, RoleStat, Stats }
 
 export const SESSION_MS = 30 * 24 * 60 * 60 * 1000
 const SLIDE_AFTER_MS = 5 * 24 * 60 * 60 * 1000
@@ -157,22 +157,6 @@ export function claimDailyBonus(db: DatabaseSync, userId: string, now = Date.now
   return true
 }
 
-export type MatchSummary = {
-  players: {
-    userId: string; nickname: string; avatarIdx: number
-    role: Role; word?: string; survived: boolean
-  }[]
-  rounds: {
-    round: number
-    clues: { userId: string; text: string }[]
-    votes: { voterId: string; target: string }[]
-    counts: Record<string, number>
-    eliminatedId: string | null
-    revealedRole?: Role
-  }[]
-  mrWhiteGuess?: { userId: string; word: string; correct: boolean }
-}
-
 export type MatchRecord = {
   id: string
   roomCode: string
@@ -235,14 +219,37 @@ export function getUserMatches(
   }))
 }
 
-/** Replay summaries are private to the people who were in the match. */
-export function getMatchSummary(db: DatabaseSync, matchId: string, viewerId: string): MatchSummary | null {
-  const seat = db.prepare('SELECT 1 FROM match_players WHERE match_id = ? AND user_id = ?')
-    .get(matchId, viewerId)
+const WIN_REASONS: readonly string[] =
+  ['exposed', 'survived', 'guessed', 'misguessed', 'outnumbered', 'deadlock'] satisfies WinReason[]
+
+/** Replays are private to the people who were in the match. */
+export function getReplay(db: DatabaseSync, matchId: string, viewerId: string): ReplayView | null {
+  const seat = db.prepare(
+    'SELECT role, word, won, coins FROM match_players WHERE match_id = ? AND user_id = ?',
+  ).get(matchId, viewerId) as
+    { role: Role; word: string | null; won: number; coins: number } | undefined
   if (!seat) return null
-  const row = db.prepare('SELECT summary_json FROM matches WHERE id = ?')
-    .get(matchId) as { summary_json: string } | undefined
-  return row ? (JSON.parse(row.summary_json) as MatchSummary) : null
+  const row = db.prepare(
+    'SELECT room_code, ended_at, winner, rounds, win_reason, summary_json FROM matches WHERE id = ?',
+  ).get(matchId) as {
+    room_code: string; ended_at: number; winner: Winner; rounds: number
+    win_reason: string | null; summary_json: string
+  } | undefined
+  if (!row) return null
+  // win_reason is a plain TEXT column, so an unrecognised value is treated as
+  // absent rather than cast into the union and rendered as a missing string.
+  const winReason = row.win_reason && WIN_REASONS.includes(row.win_reason)
+    ? (row.win_reason as WinReason) : undefined
+  return {
+    id: matchId,
+    roomCode: row.room_code,
+    endedAt: row.ended_at,
+    rounds: row.rounds,
+    winner: row.winner,
+    ...(winReason ? { winReason } : {}),
+    me: { role: seat.role, word: seat.word, won: !!seat.won, coins: seat.coins },
+    summary: JSON.parse(row.summary_json) as MatchSummary,
+  }
 }
 
 export function getUserStats(db: DatabaseSync, userId: string): Stats {

@@ -2,7 +2,7 @@ import type { Express, NextFunction, Request, Response } from 'express'
 import type { DatabaseSync } from 'node:sqlite'
 import { authMode, bearer, loginGuest, loginWithGoogle } from './auth'
 import {
-  deleteSession, getLeaderboard, getMatchSummary, getUserMatches, getUserStats,
+  deleteSession, getLeaderboard, getReplay, getUserMatches, getUserStats,
   rankOf, resolveSession, updateProfile, type LeaderboardResult, type User,
 } from './store'
 
@@ -71,9 +71,9 @@ export function mountRoutes(app: Express, db: DatabaseSync): void {
   })
 
   app.get('/api/matches/:id', requireUser, (req: AuthedRequest, res) => {
-    const summary = getMatchSummary(db, String(req.params.id), req.user!.id)
-    if (!summary) return res.status(404).json({ error: 'NOT_FOUND' })
-    res.json(summary)
+    const view = getReplay(db, String(req.params.id), req.user!.id)
+    if (!view) return res.status(404).json({ error: 'NOT_FOUND' })
+    res.json(view)
   })
 
   app.get('/api/leaderboard', (req, res) => {
