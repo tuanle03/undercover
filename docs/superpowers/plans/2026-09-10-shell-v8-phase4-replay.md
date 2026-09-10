@@ -165,6 +165,7 @@ git commit -m "feat(server): persist the win reason with the match"
 - Modify: `server/src/store.ts` (`getMatchSummary` → `getReplay`)
 - Modify: `server/src/routes.ts:71`
 - Modify: `client/src/screens/Profile.tsx` (the holding overlay's local `Summary` type)
+- Modify: `server/test/store-matches.test.ts` (two calls to the renamed function)
 - Test: `server/test/api.test.ts`
 
 **Interfaces:**
@@ -233,7 +234,9 @@ Expected: `view.roomCode` undefined.
 
 - [ ] **Step 4: Rename and widen the store function**
 
-`getMatchSummary` becomes `getReplay(db, matchId, viewerId): ReplayView | null`. **Keep the seat gate exactly as it is** — the existing `SELECT 1 FROM match_players WHERE match_id = ? AND user_id = ?` is what stops one player reading another's match, and it must run before anything else. Then read the match row and the viewer's own `match_players` row, and assemble the view. Update the route at `routes.ts:71`.
+`getMatchSummary` becomes `getReplay(db, matchId, viewerId): ReplayView | null`.
+
+**Two existing tests call it** — `server/test/store-matches.test.ts:72` and `:73`. **Rename both call sites; do not delete either.** The second is `getMatchSummary(db, 'm1', outsider.id)` returning null, and it is the only unit-level coverage of the seat gate that stops one player reading another's match. It must survive verbatim apart from the new name, and its assertion must still be that a non-participant gets nothing. **Keep the seat gate exactly as it is** — the existing `SELECT 1 FROM match_players WHERE match_id = ? AND user_id = ?` is what stops one player reading another's match, and it must run before anything else. Then read the match row and the viewer's own `match_players` row, and assemble the view. Update the route at `routes.ts:71`.
 
 - [ ] **Step 5: Keep the holding overlay compiling**
 
