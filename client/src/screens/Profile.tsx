@@ -54,7 +54,9 @@ export default function Profile() {
   const narrow = useNarrow()
   const [tab, setTab] = useState<'stats' | 'history'>('stats')
   const [stats, setStats] = useState<Stats | null>(null)
-  const [matches, setMatches] = useState<MatchRow[]>([])
+  // null is "not known yet / the fetch failed", [] is "no matches". A failed
+  // request must not render as a fact about the player's record.
+  const [matches, setMatches] = useState<MatchRow[] | null>(null)
   const [rank, setRank] = useState<number | null>(null)
   const [summary, setSummary] = useState<Summary | null>(null)
   const [editing, setEditing] = useState(false)
@@ -80,10 +82,9 @@ export default function Profile() {
     day: 'numeric', month: 'short', year: 'numeric',
   })
   const now = Date.now()
-  const roleStat = (r: Role) => stats?.byRole.find((b) => b.role === r) ?? { played: 0, won: 0 }
   const nameOf = (id: string, s: Summary) =>
     s.players.find((p) => p.userId === id)?.nickname ?? t('skip_vote')
-  const replayRow = matches.find((m) => m.id === replayId)
+  const replayRow = matches?.find((m) => m.id === replayId)
 
   const statsPanel = (
     <section className="stack">
@@ -97,29 +98,38 @@ export default function Profile() {
         <div className="tile coins"><div className="n">{me!.coins}</div><div className="k">{t('stat_coins')}</div></div>
       </div>
 
-      <div className="card stack">
-        <h3>{t('prof_by_role')}</h3>
-        {ROLES.map((r) => {
-          const { played, won } = roleStat(r)
-          const rate = winRate(played, won)
-          return (
-            <div key={r} className="rolebar">
-              <div className="row between u-small">
-                <span className={`rolechip ${roleClass(r)}`}>{t(`role_${r}`)}</span>
-                <span>{t('prof_role_line', { n: played, rate })}</span>
+      {/* Gated on `stats`: without it a zeroed bar would declare the player has
+          never won as a Civilian, next to tiles honestly rendering `—` from the
+          very same null. */}
+      {stats && (
+        <div className="card stack">
+          <h3>{t('prof_by_role')}</h3>
+          {ROLES.map((r) => {
+            const { played, won } = stats.byRole.find((b) => b.role === r) ?? { played: 0, won: 0 }
+            const rate = winRate(played, won)
+            return (
+              <div key={r} className="rolebar">
+                <div className="row between u-small">
+                  <span className={`rolechip ${roleClass(r)}`}>{t(`role_${r}`)}</span>
+                  <span>{t('prof_role_line', { n: played, rate })}</span>
+                </div>
+                <div className={`bar ${roleClass(r)}`}><i style={{ width: `${rate}%` }} /></div>
               </div>
-              <div className={`bar ${roleClass(r)}`}><i style={{ width: `${rate}%` }} /></div>
-            </div>
-          )
-        })}
-      </div>
+            )
+          })}
+        </div>
+      )}
     </section>
   )
 
   const historyPanel = (
     <div className="card stack">
       <h3>{t('tab_history')}</h3>
-      {matches.length === 0 ? (
+      {/* Three states, not two: `—` is "we don't know", history_empty is a claim
+          that they have played nothing and needs the list to have actually arrived. */}
+      {matches === null ? (
+        <p className="u-dim">—</p>
+      ) : matches.length === 0 ? (
         <p className="u-dim">{t('history_empty')}</p>
       ) : (
         <div className="list">
@@ -183,10 +193,15 @@ export default function Profile() {
       {editing && <EditProfile close={() => setEditing(false)} />}
 
       {summary && (
-        <div className="replay" onClick={() => navigate('/me')}>
+        <div className="replay" onClick={() => navigate('/me', { replace: true })}>
           <div className="card" onClick={(e) => e.stopPropagation()}>
-            <h3>{t('replay_title', { code: replayRow?.roomCode ?? '' })}</h3>
-            <p className="u-dim">{t('replay_word', { word: replayRow?.word ?? '—' })}</p>
+            {/* The room code is not in MatchSummary, so on a deep link into a match
+                older than the 20 rows fetched there is no title to render — better
+                none than "Phòng ". The word comes from the summary, which always has it. */}
+            {replayRow && <h3>{t('replay_title', { code: replayRow.roomCode })}</h3>}
+            <p className="u-dim">
+              {t('replay_word', { word: summary.players.find((p) => p.userId === me!.id)?.word ?? '—' })}
+            </p>
             {summary.rounds.map((r) => (
               <section key={r.round}>
                 <h4>{t('round_n', { n: r.round })}</h4>
@@ -215,7 +230,7 @@ export default function Profile() {
                 <p key={p.userId}>{p.nickname} — {t(`role_${p.role}`)} {p.word ? `(${p.word})` : ''}</p>
               ))}
             </div>
-            <button className="btn" onClick={() => navigate('/me')}>{t('close')}</button>
+            <button className="btn" onClick={() => navigate('/me', { replace: true })}>{t('close')}</button>
           </div>
         </div>
       )}

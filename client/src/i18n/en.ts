@@ -41,7 +41,7 @@ export const en: Record<MsgKey, string> = {
   prof_by_role: 'Performance by role',
   prof_role_line: '{n} matches · {rate}%',
   prof_best_streak: 'best {n}',
-  prof_guest_caveat: 'A guest account lives only in this browser',
+  prof_guest_caveat: 'Note: a guest account exists only in the browser that created it',
   prof_cancel: 'Cancel',
   today: 'Today',
   yesterday: 'Yesterday',

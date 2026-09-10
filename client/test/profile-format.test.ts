@@ -30,6 +30,10 @@ describe('relativeDay', () => {
   it('falls back to a day and month further back', () => {
     expect(relativeDay(at('2026-09-01T12:00:00'), now, 'en')).toMatch(/1 Sep/)
   })
+  it('adds the year only once the match is from another one', () => {
+    expect(relativeDay(at('2025-12-03T12:00:00'), now, 'en')).toMatch(/2025/)
+    expect(relativeDay(at('2026-12-03T12:00:00'), now, 'en')).not.toMatch(/2026/)
+  })
   it('compares calendar days, not elapsed hours', () => {
     // 23:30 yesterday to 00:30 today is one hour apart but two calendar days
     expect(relativeDay(at('2026-09-08T23:30:00'), at('2026-09-09T00:30:00'), 'vi')).toBe('Hôm qua')

@@ -24,7 +24,11 @@ export const relativeDay = (ts: number, now: number, lang: 'vi' | 'en'): string 
   const dict = lang === 'vi' ? vi : en
   if (days === 0) return dict.today
   if (days === 1) return dict.yesterday
-  return new Date(ts).toLocaleDateString(lang === 'vi' ? 'vi-VN' : 'en-GB', {
+  const then = new Date(ts)
+  // Without the year, last December's match is indistinguishable from this one's
+  // on the screen whose whole job is the player's record.
+  return then.toLocaleDateString(lang === 'vi' ? 'vi-VN' : 'en-GB', {
     day: 'numeric', month: 'short',
+    ...(then.getFullYear() === new Date(now).getFullYear() ? {} : { year: 'numeric' }),
   })
 }

@@ -42,7 +42,7 @@ export const vi = {
   prof_by_role: 'Hiệu suất theo vai',
   prof_role_line: '{n} ván · {rate}%',
   prof_best_streak: 'kỷ lục {n}',
-  prof_guest_caveat: 'Tài khoản khách chỉ ở trình duyệt này',
+  prof_guest_caveat: 'Lưu ý: tài khoản khách chỉ tồn tại trên trình duyệt đã tạo ra nó',
   prof_cancel: 'Huỷ',
   today: 'Hôm nay',
   yesterday: 'Hôm qua',

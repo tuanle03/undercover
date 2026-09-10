@@ -42,7 +42,7 @@
 /* ---------- tabs ---------- */
 /* Scope lifted in phase 3, once styles.css gave up its own .btn/.card/.row/.tabs primitives. */
 .tabs{display:flex;gap:4px;background:var(--s1);border:1px solid var(--line);border-radius:12px;padding:4px}
-.tabs button{flex:1;text-align:center;padding:8px 12px;border-radius:9px;font-family:var(--disp);font-weight:700;font-size:14px;color:var(--dim);background:none;border:0;cursor:pointer}
+.tabs button{flex:1;text-align:center;min-height:48px;padding:8px 12px;border-radius:9px;font-family:var(--disp);font-weight:700;font-size:14px;color:var(--dim);background:none;border:0;cursor:pointer}
 .tabs button[aria-selected="true"]{background:var(--s3);color:var(--txt)}
 
 /* ---------- stage HUD: top bar ---------- */
@@ -336,7 +336,7 @@ button.it{cursor:pointer}
 @media (max-width:899px){
   .prof h2{font-size:22px}
   .prof .phead{gap:14px}
-  .prof .phead .btn{min-height:36px;padding:0 14px;font-size:14px}
+  .prof .phead .btn{padding:0 14px;font-size:14px}
   .prof .cols{grid-template-columns:1fr}
   /* the word drops to its own line rather than being squeezed to one letter per row */
   .prof .list .it{flex-wrap:wrap;gap:8px;row-gap:6px}
