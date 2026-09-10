@@ -44,11 +44,8 @@ export const vi = {
   // profile-format.ts's relativeDay — no t('today') exists to grep for.
   today: 'Hôm nay',
   yesterday: 'Hôm qua',
-  replay_title: 'Phòng {code}',
-  replay_word: 'Từ của bạn: {word}',
   replay_out: '{name} bị loại — {role}',
   replay_nobody: 'Không ai bị loại',
-  replay_guess: '{name} đoán "{word}" {result}',
   replay_out_norole: '{name} bị loại',
   replay_guess_right: '{name} đoán đúng "{word}"',
   replay_guess_wrong: '{name} đoán sai "{word}"',

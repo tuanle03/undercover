@@ -421,6 +421,9 @@ button.it{cursor:pointer}
    is up it is the only scroller. */
 html:has(.replaydrawer){overflow:hidden}
 .cluebubble{display:flex;gap:10px;align-items:flex-start}
+/* a clue whose author has no seat in the record: an empty head, keeping the
+   row aligned, beside the dash nameOf returns. Never a real player's face. */
+.cluebubble .noface{width:28px;height:28px;border-radius:50%;background:var(--paper2);flex:0 0 auto}
 .cluebubble p{margin:2px 0 0;background:var(--paper2);color:var(--paper-ink);
   padding:8px 12px;border-radius:var(--r-m)}
 /* .btn.sm is 36px, under the 48px phone floor, and on phones this is the way off

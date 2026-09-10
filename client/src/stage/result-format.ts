@@ -18,18 +18,26 @@ export function resultHeadline(st: WonInput, t: T): { text: string; won: boolean
   return { text: t(won ? 'res_you_won' : 'res_you_lost'), won }
 }
 
+/* Keyed, not a `? :` chain: `satisfies` makes a seventh WinReason a compile
+   error here instead of a side line that silently drops its reason — the same
+   guard the server's store.ts already has on the way in. */
+const REASON_KEY = {
+  exposed: 'res_exposed',
+  survived: 'res_survived',
+  guessed: 'res_guessed',
+  misguessed: 'res_misguessed',
+  outnumbered: 'res_outnumbered',
+  deadlock: 'res_deadlock',
+} satisfies Record<WinReason, string>
+
 export function resultReason(st: ReasonInput, t: T): string {
   const side = t('res_side_won', { side: t(`side_${st.winner}`) })
   if (!st.winReason) return side
-  const why =
-    st.winReason === 'exposed' ? t('res_exposed', { n: st.round })
-    : st.winReason === 'survived' ? t('res_survived')
-    : st.winReason === 'guessed' ? t('res_guessed')
-    : st.winReason === 'misguessed' ? t('res_misguessed')
-    : st.winReason === 'outnumbered' ? t('res_outnumbered')
-    : st.winReason === 'deadlock' ? t('res_deadlock')
-    : ''
-  return why ? `${side} — ${why}` : side
+  /* the lookup can still miss at runtime — a live socket carries whatever the
+     server sent — and an unknown reason must read as no reason, never as
+     another reason's words. Only res_exposed reads {n}; the rest ignore it. */
+  const key = REASON_KEY[st.winReason] as string | undefined
+  return key ? `${side} — ${t(key, { n: st.round })}` : side
 }
 
 export const coinLineLabel = (key: string, t: T): string => t(`coin_${key}`)

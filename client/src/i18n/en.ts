@@ -43,11 +43,8 @@ export const en: Record<MsgKey, string> = {
   // profile-format.ts's relativeDay — no t('today') exists to grep for.
   today: 'Today',
   yesterday: 'Yesterday',
-  replay_title: 'Room {code}',
-  replay_word: 'Your word: {word}',
   replay_out: '{name} was eliminated — {role}',
   replay_nobody: 'Nobody was eliminated',
-  replay_guess: '{name} guessed "{word}" {result}',
   replay_out_norole: '{name} was voted out',
   replay_guess_right: '{name} guessed "{word}" — right',
   replay_guess_wrong: '{name} guessed "{word}" — wrong',

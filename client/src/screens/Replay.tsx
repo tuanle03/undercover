@@ -47,7 +47,9 @@ export default function Replay({ id }: { id: string }) {
 
   const head = replayHeadline(v, t)
   const guess = guessLine(v.summary, t)
-  const avatarOf = (uid: string) => v.summary.players.find((p) => p.userId === uid)?.avatarIdx ?? 0
+  /* undefined, not 0: an author with no seat in the record is unknown, and
+     nameOf already says so with a dash. Avatar 0 is a real player's face. */
+  const avatarOf = (uid: string) => v.summary.players.find((p) => p.userId === uid)?.avatarIdx
 
   return (
     <div className="replaydrawer">
@@ -79,7 +81,9 @@ export default function Replay({ id }: { id: string }) {
           <h3>{t('round_n', { n: r.round })}</h3>
           {r.clues.map((c, i) => (
             <div key={i} className="cluebubble">
-              <Face idx={avatarOf(c.userId)} size={28} />
+              {avatarOf(c.userId) === undefined
+                ? <span className="noface" />
+                : <Face idx={avatarOf(c.userId)!} size={28} />}
               {/* The clue is what the player typed. The name goes above it, not
                   prefixed into the sentence, which would change what they said. */}
               <div>

@@ -44,7 +44,12 @@ function Router() {
         : route.name === 'me' || route.name === 'replay' ? (
             <>
               <Profile />
-              {route.name === 'replay' && <Replay id={route.params.id} />}
+              {/* keyed by id: the history list stays clickable beside the
+                  drawer, so two quick clicks race two fetches. Without the key
+                  React reuses one Replay and the loser's response overwrites
+                  the winner's — match A's sheet under match B's URL, until the
+                  next navigation. A remount per id gives each its own state. */}
+              {route.name === 'replay' && <Replay key={route.params.id} id={route.params.id} />}
             </>
           )
         : route.name === 'notfound' ? null
