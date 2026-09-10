@@ -62,7 +62,12 @@ export default function Rank() {
             <span className="p">{t('rank_played')}</span>
             <span className="c">{t('stat_coins')}</span>
           </div>
-          {rows.map((r, i) => row(r, i + 1, r.userId === board.me?.userId))}
+          {rows.map((r, i) => {
+            // My own number comes from the server even here, where i + 1 would
+            // agree: no player ever reads a rank this client worked out.
+            const mine = r.userId === board.me?.userId
+            return row(r, mine ? board.me!.rank : i + 1, mine)
+          })}
         </div>}
         {pinned && <div className="list rank pinned">{row(pinned, pinned.rank, true)}</div>}
       </div>
