@@ -51,6 +51,11 @@ export const vi = {
   replay_out: '{name} bị loại — {role}',
   replay_nobody: 'Không ai bị loại',
   replay_guess: '{name} đoán "{word}" {result}',
+  rank_title: 'Xếp hạng',
+  rank_sub: 'Theo xu tích luỹ · {n} người chơi',
+  rank_player: 'Người chơi',
+  rank_wins: 'Thắng',
+  rank_played: 'ván',
 
   // ---- home
   your_name: 'Tên của bạn',

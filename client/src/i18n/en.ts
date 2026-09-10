@@ -50,6 +50,11 @@ export const en: Record<MsgKey, string> = {
   replay_out: '{name} was eliminated — {role}',
   replay_nobody: 'Nobody was eliminated',
   replay_guess: '{name} guessed "{word}" {result}',
+  rank_title: 'Ranking',
+  rank_sub: 'By coins earned · {n} players',
+  rank_player: 'Player',
+  rank_wins: 'Wins',
+  rank_played: 'played',
 
   your_name: 'Your name',
   home_rules_line: '4 players to start, 10 at most',

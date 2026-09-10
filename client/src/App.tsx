@@ -6,6 +6,7 @@ import { useRoute } from './router'
 import Home from './screens/Home'
 import Login from './screens/Login'
 import Profile from './screens/Profile'
+import Rank from './screens/Rank'
 import Stage from './stage/Stage'
 import ConnectionBanner from './components/ConnectionBanner'
 
@@ -23,7 +24,9 @@ function Router() {
   return (
     <>
       <ConnectionBanner />
-      {route.name === 'me' || route.name === 'replay' ? <Profile /> : <Home />}
+      {route.name === 'rank' ? <Rank />
+        : route.name === 'me' || route.name === 'replay' ? <Profile />
+        : <Home />}
     </>
   )
 }

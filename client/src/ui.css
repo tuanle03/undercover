@@ -364,3 +364,32 @@ button.it{cursor:pointer}
   .last-match{flex-wrap:wrap}
   .last-match .u-small{white-space:nowrap}
 }
+
+/* ---------- leaderboard ---------- */
+.rankcard h1{font:800 30px/1.1 var(--disp);margin:0}
+.list.rank .it{gap:10px}
+.list.rank .n{width:28px;font:800 15px/1 var(--disp);color:var(--dim);text-align:right;flex:none}
+.list.rank .n.top{color:var(--lamp)}
+.list.rank .head{color:var(--mute);border-bottom-color:var(--line2)}
+/* A 20-char unbroken nickname is legal, so the name cell breaks rather than
+   pushing the numeric columns off the right edge. */
+.list.rank .grow{overflow-wrap:anywhere}
+/* Fixed trailing columns are what keeps the head labels over their own numbers:
+   the head has no face and no tier, so only these widths line the two up. */
+/* 68px is what the widest of the four head labels needs — THẮNG and PLAYED at
+   .u-label's tracking — so no header ever runs into the column beside it. */
+.list.rank .w,.list.rank .p{width:68px;text-align:right;flex:none;font-variant-numeric:tabular-nums}
+.list.rank .c{width:76px;text-align:right;justify-content:flex-end;flex:none}
+.list.rank .tier,.list.rank .tierpad{width:62px;justify-content:center;flex:none}
+.list.rank.pinned{border-top:1px solid var(--line2);margin-top:4px}
+@media (max-width:899px){
+  /* The tier badge is the one cell a phone can lose: it is derivable from the
+     coin count that stays. Dropping it buys the name back ~70px at 390. */
+  .list.rank .tier,.list.rank .tierpad{display:none}
+  .list.rank .it{gap:8px}
+  /* smaller tracking on the labels buys the two number columns back 14px each,
+     which is what a 20-character nickname needs to stay on three lines at 390 */
+  .list.rank .head{font-size:10px;letter-spacing:.04em}
+  .list.rank .w,.list.rank .p{width:48px}
+  .list.rank .c{width:auto;margin-left:auto}
+}
