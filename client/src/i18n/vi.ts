@@ -341,7 +341,7 @@ export const vi = {
   wait_last: 'Chờ phiếu cuối…',
   tap_continue: 'chạm để tua nhanh ▸',
   role_civilian: 'Dân thường 🧑‍🌾',
-  role_undercover: 'Undercover 🕵️',
+  role_undercover: 'Gián điệp 🕵️',
   role_mrwhite: 'Mr. White 🎭',
   role_civ_blurb: 'Tìm ra kẻ khác từ',
   role_uc_blurb: 'Từ hơi khác · giả vờ',
