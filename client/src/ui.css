@@ -287,11 +287,13 @@ button.it{cursor:pointer}
 /* The way to Profile in both bars, so it is a link and not a decoration. The mockup
    sits it on a surface one step above its bar; here the bar is --s1, so the chip is --s2. */
 .userchip{display:flex;align-items:center;gap:10px;padding:5px 12px 5px 5px;border-radius:999px;
-  background:var(--s2);border:1px solid var(--line);color:var(--txt);text-decoration:none;flex:none}
+  background:var(--s1);border:1px solid var(--line);color:var(--txt);text-decoration:none;flex:none}
 .userchip .name{font:800 15px/1 var(--disp);white-space:nowrap}
 .userchip:hover{background:var(--s3);border-color:var(--line2)}
 .userchip:focus-visible{outline:2px solid var(--info);outline-offset:2px}
-.userchip.on{border-color:var(--lamp)}
+/* A quiet ladder: rest --s1 (the bar), here --s2, hover --s3. The amber ring this
+   replaced was not in the mockup and read as an alert rather than a location. */
+.userchip.on{background:var(--s2);border-color:var(--line2)}
 /* Mobile: mockup box (26px avatar, ~38px tall) with a 48px tap target, using the same
    out-of-flow ::after as .tabs.sm below so the target cannot stretch the 56px bar.
    Bounded by the chip's own width, so it never reaches into the language switch. */
@@ -326,6 +328,12 @@ button.it{cursor:pointer}
    and so costs no layout. It is bounded by the button's own width, so the two items never
    overlap each other, and 44px still sits inside every bar that holds it. */
 .tabs.sm{padding:3px}
+/* In the app bars the switch is a setting, not navigation or identity, so it drops
+   the pill and sits as plain text — the chip is then the only bordered object there.
+   Login keeps the pill: it stands alone in that bar with nothing to compete with. */
+.topnav .tabs.sm,.mtop .tabs.sm{background:none;border-color:transparent;padding:0;gap:2px}
+.topnav .tabs.sm button[aria-selected="true"],.mtop .tabs.sm button[aria-selected="true"]{background:none;color:var(--txt)}
+.topnav .tabs.sm button,.mtop .tabs.sm button{color:var(--mute)}
 /* line-height: the mockup draws these as <span>s, which inherit the body's 1.45; a <button>
    gets the UA's `normal` instead, which is 2px taller in Baloo 2 and misses the mockup box. */
 .tabs.sm button{min-height:0;padding:4px 10px;line-height:1.45;position:relative}
