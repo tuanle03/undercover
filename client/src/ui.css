@@ -281,7 +281,18 @@ button.it{cursor:pointer}
   .tabbar{display:none}
   .shell-body{padding:24px}
 }
-.tabs.sm button{font-size:12px;padding:4px 10px;min-height:44px}
+/* Language switch. proto-v8-shell.html draws it small (Login + Home boards: container
+   padding 3px, item 5px 12px desktop / 4px 10px mobile, inherited 14px). A min-height:44px
+   for the tap target made it the tallest thing in .topnav and .mtop and stretched both open.
+   Painted box stays mockup-sized; only the hit area grows, via an ::after that is out of flow
+   and so costs no layout. It is bounded by the button's own width, so the two items never
+   overlap each other, and 44px still sits inside every bar that holds it. */
+.tabs.sm{padding:3px}
+/* line-height: the mockup draws these as <span>s, which inherit the body's 1.45; a <button>
+   gets the UA's `normal` instead, which is 2px taller in Baloo 2 and misses the mockup box. */
+.tabs.sm button{min-height:0;padding:4px 10px;line-height:1.45;position:relative}
+.tabs.sm button::after{content:"";position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);height:44px}
+@media (min-width:900px){.tabs.sm button{padding:5px 12px}}
 
 /* ---------- login ---------- */
 /* Login is the one screen outside AppShell, so it carries its own brand bar. */
