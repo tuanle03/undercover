@@ -2,7 +2,6 @@
 export const vi = {
   // ---- generic / app
   app_title: 'Undercover',
-  tagline: 'Ai đang nói dối?',
   nav_play: 'Chơi',
   nav_rank: 'Xếp hạng',
   nav_profile: 'Hồ sơ',
@@ -34,9 +33,10 @@ export const vi = {
   tab_stats: 'Thống kê',
   tab_history: 'Lịch sử',
   tab_board: 'Xếp hạng',
-  stat_played: '{n} ván',
-  stat_winrate: 'thắng {n}%',
-  stat_streak: 'Chuỗi thắng {n} (kỷ lục {best})',
+  stat_played: 'Ván',
+  stat_winrate: 'Thắng %',
+  stat_streak: 'Chuỗi',
+  stat_coins: 'Xu',
   history_empty: 'Chưa có ván nào được ghi lại',
   replay_title: 'Phòng {code}',
   replay_word: 'Từ của bạn: {word}',
@@ -46,10 +46,13 @@ export const vi = {
 
   // ---- home
   your_name: 'Tên của bạn',
-  create_room: 'Tạo phòng',
-  enter_code: 'Nhập mã phòng',
-  room_code_ph: 'MÃ PHÒNG',
-  join_room: 'Vào phòng',
+  home_rules_line: 'Cần 4 người để bắt đầu, tối đa 10',
+  home_create: 'Tạo phòng mới',
+  home_go: 'Vào',
+  home_last_match: 'Ván gần nhất',
+  home_howto: 'Cách chơi 60 giây',
+  home_daily: 'Thưởng hằng ngày',
+  home_daily_hint: 'Cho ván đầu tiên mỗi ngày',
   language: 'Ngôn ngữ',
 
   // ---- lobby

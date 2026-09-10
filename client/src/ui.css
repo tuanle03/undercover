@@ -301,3 +301,25 @@ button.it{cursor:pointer}
   .login{grid-template-columns:1fr;gap:24px;padding:20px;align-content:start;padding-top:40px}
   .roles3{grid-template-columns:1fr}
 }
+
+/* ---------- home (phase 3) ---------- */
+.home{display:grid;grid-template-columns:1fr 340px;gap:20px;align-items:start}
+.home .hero h1{font:800 34px/1.1 var(--disp);margin:0}
+.home .hero p{margin:0}
+.home .last-match,.home .howto,.home .you-head{font:inherit;text-align:left;width:100%;cursor:pointer}
+/* .howto is a .card.paper button — leave its colour to .card.paper, which is
+   the same specificity and would lose to anything set here. */
+.home .last-match{color:var(--txt)}
+.home .you-head{background:none;border:0;padding:0;color:var(--txt)}
+.home .code-boxes{flex:none}
+.you-card .tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.gap4{gap:4px}
+.gap6{gap:6px}
+.howover{position:fixed;inset:0;z-index:60}
+@media (max-width:899px){
+  .home{grid-template-columns:1fr}
+  /* the meta drops to a second line rather than squeezing the word to one
+     letter per row on a phone */
+  .last-match{flex-wrap:wrap}
+  .last-match .u-small{white-space:nowrap}
+}

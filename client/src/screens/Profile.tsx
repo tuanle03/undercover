@@ -108,8 +108,8 @@ export default function Profile({ onClose }: { onClose: () => void }) {
 
       {tab === 'stats' && stats && (
         <div className="card">
-          <p>{t('stat_played', { n: stats.played })} · {t('stat_winrate', { n: winRate(stats.played, stats.won) })}</p>
-          <p>{t('stat_streak', { n: stats.streak, best: stats.bestStreak })}</p>
+          <p>{t('stat_played')}: {stats.played} · {t('stat_winrate')}: {winRate(stats.played, stats.won)}</p>
+          <p>{t('stat_streak')}: {stats.streak} / {stats.bestStreak}</p>
           <table className="stat-table">
             <tbody>
               {stats.byRole.map((r) => (
