@@ -316,6 +316,47 @@ button.it{cursor:pointer}
 .home .you-head .stack,.home .daily .stack{gap:4px}
 .home .you-head .row{gap:6px}
 .howover{position:fixed;inset:0;z-index:60}
+
+/* ---------- profile (phase 3) ---------- */
+/* No .screen wrapper: AppShell's .shell already owns min-height:100dvh and
+   .shell-body the max-width, so nesting one counted both twice. */
+.prof{display:flex;flex-direction:column;gap:18px;min-height:100%}
+.prof h2{font:800 30px/1.1 var(--disp);margin:0}
+.prof h3{font:800 16px/1 var(--disp);margin:0}
+.prof .phead{display:flex;align-items:center;gap:18px}
+.prof .phead .row{gap:12px}
+.prof .phead .stack{gap:4px}
+.prof .cols{display:grid;grid-template-columns:1fr 1.4fr;gap:18px;align-items:start}
+.prof .tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.prof .tiles .coins .n{color:var(--coin)}
+.prof .rolebar{display:flex;flex-direction:column;gap:4px}
+.prof .list .it .word{overflow-wrap:anywhere}
+.prof .list .it .when{width:74px;text-align:right;flex:none}
+.prof .foot{margin-top:auto;flex-wrap:wrap}
+@media (max-width:899px){
+  .prof h2{font-size:22px}
+  .prof .phead{gap:14px}
+  .prof .phead .btn{min-height:36px;padding:0 14px;font-size:14px}
+  .prof .cols{grid-template-columns:1fr}
+  /* the word drops to its own line rather than being squeezed to one letter per row */
+  .prof .list .it{flex-wrap:wrap;gap:8px;row-gap:6px}
+  .prof .list .it .word{order:3;flex-basis:100%}
+  .prof .list .it .coin{margin-left:auto}
+  .prof .list .it .when{width:auto}
+}
+
+/* ---------- edit-profile sheet ---------- */
+/* Portalled onto <body> by stage/Modal, which is outside any positioned
+   ancestor — so these two are fixed, not absolute like their #stage siblings. */
+.scrim.fixed{position:fixed}
+.editsheet{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:72;
+  width:min(92vw,420px);max-height:86dvh;overflow-y:auto;background:var(--s1);border:1px solid var(--line2);
+  border-radius:var(--r-l);padding:20px;display:flex;flex-direction:column;gap:14px}
+.editsheet h3{font:800 20px/1 var(--disp);margin:0}
+.avatars{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+.avatars button{display:grid;place-items:center;padding:5px;border-radius:12px;
+  background:var(--s2);border:1.5px solid transparent;cursor:pointer}
+.avatars button[aria-pressed="true"]{border-color:var(--lamp);background:var(--s3)}
 @media (max-width:899px){
   .home{grid-template-columns:1fr}
   /* the meta drops to a second line rather than squeezing the word to one

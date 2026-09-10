@@ -23,8 +23,7 @@ function Router() {
   return (
     <>
       <ConnectionBanner />
-      {route.name === 'me' || route.name === 'replay' ? <Profile onClose={() => navigate('/')} />
-        : <Home />}
+      {route.name === 'me' || route.name === 'replay' ? <Profile /> : <Home />}
     </>
   )
 }

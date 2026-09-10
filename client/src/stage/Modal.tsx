@@ -10,7 +10,9 @@ const stack: symbol[] = []
 
 export function Modal({ open, dismiss, children, scrimClass = '' }: { open: boolean; dismiss: () => void; children: ReactNode; scrimClass?: string }) {
   const [host, setHost] = useState<HTMLElement | null>(null)
-  useEffect(() => setHost(document.getElementById('stage')), [])
+  // #stage when the stage is up; body otherwise, so the shell screens can reuse
+  // this one Escape stack instead of registering a second owner of the key.
+  useEffect(() => setHost(document.getElementById('stage') ?? document.body), [])
   const dismissRef = useRef(dismiss)
   dismissRef.current = dismiss
   useEffect(() => {
