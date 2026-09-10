@@ -219,8 +219,10 @@ export function getUserMatches(
   }))
 }
 
-const WIN_REASONS: readonly string[] =
-  ['exposed', 'survived', 'guessed', 'misguessed', 'outnumbered', 'deadlock'] satisfies WinReason[]
+const WIN_REASON_SET = {
+  exposed: true, survived: true, guessed: true,
+  misguessed: true, outnumbered: true, deadlock: true,
+} satisfies Record<WinReason, true>
 
 /** Replays are private to the people who were in the match. */
 export function getReplay(db: DatabaseSync, matchId: string, viewerId: string): ReplayView | null {
@@ -238,7 +240,10 @@ export function getReplay(db: DatabaseSync, matchId: string, viewerId: string): 
   if (!row) return null
   // win_reason is a plain TEXT column, so an unrecognised value is treated as
   // absent rather than cast into the union and rendered as a missing string.
-  const winReason = row.win_reason && WIN_REASONS.includes(row.win_reason)
+  // The set is keyed, not listed: `satisfies Record<WinReason, true>` demands
+  // every variant and rejects extras, so the compiler catches drift both ways.
+  // hasOwn, not `in`: `in` also answers true for 'constructor' and 'toString'.
+  const winReason = row.win_reason && Object.hasOwn(WIN_REASON_SET, row.win_reason)
     ? (row.win_reason as WinReason) : undefined
   return {
     id: matchId,
