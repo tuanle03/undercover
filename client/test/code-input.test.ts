@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { normalizeCode } from '../src/screens/code-input'
+import { normalizeCode, setSlot, toSlots } from '../src/screens/code-input'
 
 describe('normalizeCode', () => {
   it('upper-cases and keeps only letters', () => {
@@ -19,5 +19,29 @@ describe('normalizeCode', () => {
 
   it('returns empty for input with no letters', () => {
     expect(normalizeCode('1234')).toBe('')
+  })
+})
+
+describe('setSlot', () => {
+  const abcd = toSlots('ABCD')
+
+  it('clears one box without shifting the others', () => {
+    expect(setSlot(abcd, 0, '')).toEqual(['', 'B', 'C', 'D'])
+    expect(setSlot(abcd, 2, '')).toEqual(['A', 'B', '', 'D'])
+  })
+
+  it('leaves the slot alone when the keystroke is not a letter', () => {
+    expect(setSlot(abcd, 1, '7')).toEqual(abcd)
+    expect(setSlot(abcd, 1, 'ầ')).toEqual(abcd)
+  })
+
+  it('writes an upper-case letter into its own slot', () => {
+    expect(setSlot(toSlots(''), 2, 'x')).toEqual(['', '', 'X', ''])
+    expect(setSlot(abcd, 3, 'z')).toEqual(['A', 'B', 'C', 'Z'])
+  })
+
+  it('keeps four slots whatever the code length', () => {
+    expect(toSlots('')).toEqual(['', '', '', ''])
+    expect(toSlots('AB')).toEqual(['A', 'B', '', ''])
   })
 })

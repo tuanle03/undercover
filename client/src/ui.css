@@ -313,8 +313,8 @@ button.it{cursor:pointer}
 .home .you-head{background:none;border:0;padding:0;color:var(--txt)}
 .home .code-boxes{flex:none}
 .you-card .tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-.gap4{gap:4px}
-.gap6{gap:6px}
+.home .you-head .stack,.home .daily .stack{gap:4px}
+.home .you-head .row{gap:6px}
 .howover{position:fixed;inset:0;z-index:60}
 @media (max-width:899px){
   .home{grid-template-columns:1fr}

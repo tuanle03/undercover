@@ -52,29 +52,6 @@ h1 { font-size: 28px; }
 /* ---------- primitives (home only) ---------- */
 .muted { color: var(--muted); font-size: 14px; }
 
-.lang-switch {
-  position: absolute;
-  top: calc(12px + env(safe-area-inset-top));
-  right: 16px;
-  display: flex;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  overflow: hidden;
-}
-.lang-switch button {
-  font-family: var(--home-body);
-  font-weight: 800;
-  font-size: 12px;
-  letter-spacing: 0.06em;
-  padding: 6px 14px;
-  background: none;
-  border: 0;
-  color: var(--muted);
-  cursor: pointer;
-  transition: background var(--dur-micro), color var(--dur-micro);
-}
-.lang-switch button.on { background: var(--accent); color: #fff; }
-
 /* ---------- banners ---------- */
 .banner {
   position: fixed; top: 0; left: 50%; transform: translateX(-50%);
@@ -83,12 +60,15 @@ h1 { font-size: 28px; }
   padding: 8px 20px; border-radius: 0 0 12px 12px; font-size: 14px; font-weight: 700;
   animation: banner-in 0.3s ease;
 }
-.banner.error { background: var(--accent); border-color: transparent; top: 40px; border-radius: 12px; color: #fff; }
+/* 92px clears AppShell's chrome at both sizes — the mobile header ends at 79px,
+   the desktop top nav at 83px. z-index stays at 90 so modals still cover it. */
+.banner.error { background: var(--accent); border-color: transparent; top: 92px; border-radius: 12px; color: #fff;
+  animation: toast-in 0.2s ease; }
+/* its own entrance: banner-in drops from -100%, which would sweep the toast
+   back across the nav it is positioned to clear */
+@keyframes toast-in { from { transform: translate(-50%, -8px); opacity: 0; } to { transform: translate(-50%, 0); opacity: 1; } }
 
 /* ---------- profile / history / leaderboard ---------- */
-.profile-chip { display: flex; align-items: center; gap: 8px; padding: 8px 12px;
-  border-radius: 999px; background: var(--s1); width: 100%; }
-.profile-chip .coins { margin-left: auto; }
 .profile-head { display: flex; justify-content: space-between; align-items: center; }
 .profile-card { display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .stat-table td { padding: 4px 10px 4px 0; }

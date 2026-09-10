@@ -8,7 +8,7 @@ import { useT } from '../i18n'
 import { navigate, useRoute } from '../router'
 import { winRate, formatMatchDate } from '../profile-format'
 import { tierFor } from '../../../shared/tier'
-import { normalizeCode } from './code-input'
+import { normalizeCode, setSlot, toSlots } from './code-input'
 import AppShell from '../components/AppShell'
 import type { Role } from '../../../shared/types'
 
@@ -29,13 +29,15 @@ export default function Home() {
   const { me } = useAuth()
   const { t, lang } = useT()
   const route = useRoute()
-  const [code, setCode] = useState(() => route.params.code ?? '')
+  const [slots, setSlots] = useState(() => toSlots(route.params.code ?? ''))
   const [busy, setBusy] = useState(false)
   const [how, setHow] = useState(false)
   const [stats, setStats] = useState<Stats | null>(null)
   const [last, setLast] = useState<MatchRow | null>(null)
   const [rank, setRank] = useState<number | null>(null)
   const boxes = useRef<(HTMLInputElement | null)[]>([])
+  const goBtn = useRef<HTMLButtonElement | null>(null)
+  const code = slots.join('')
 
   useEffect(() => {
     // Three independent panels — one failing endpoint must not blank the screen.
@@ -70,12 +72,21 @@ export default function Home() {
     })
 
   const onBox = (i: number, v: string) => {
-    const ch = v.toUpperCase().replace(/[^A-Z]/g, '').slice(-1)
-    // Typing into a box past the end appends instead of leaving a hole.
-    const at = Math.min(i, code.length)
-    setCode((code.slice(0, at) + ch + code.slice(at + 1)).slice(0, 4))
-    if (ch) boxes.current[at + 1]?.focus()
+    const next = setSlot(slots, i, v)
+    setSlots(next)
+    // Advance only when a letter actually landed in this slot, and do it now:
+    // a deferred hop drops the next keystroke of a fast typist.
+    if (next[i]) boxes.current[i + 1]?.focus()
   }
+
+  // Focus Go once the fourth letter lands. It cannot happen in onBox — the
+  // button is still disabled, so unfocusable, until this render commits — and
+  // the activeElement guard keeps it from stealing focus from a prefilled URL.
+  useEffect(() => {
+    if (code.length === 4 && boxes.current.includes(document.activeElement as HTMLInputElement)) {
+      goBtn.current?.focus()
+    }
+  }, [code])
 
   const tier = tierFor(me!.coins)
 
@@ -91,13 +102,14 @@ export default function Home() {
               <div className="code-boxes">
                 {[0, 1, 2, 3].map((i) => (
                   <input key={i} ref={(el) => { boxes.current[i] = el }} maxLength={1} inputMode="text"
-                         aria-label={`${t('home_go')} ${i + 1}`}
-                         value={code[i] ?? ''} onChange={(e) => onBox(i, e.target.value)}
-                         onPaste={(e) => { e.preventDefault(); setCode(normalizeCode(e.clipboardData.getData('text'))) }}
-                         onKeyDown={(e) => { if (e.key === 'Backspace' && !code[i]) boxes.current[i - 1]?.focus() }} />
+                         aria-label={t('home_code_box', { n: i + 1 })}
+                         value={slots[i]} onChange={(e) => onBox(i, e.target.value)}
+                         onFocus={(e) => e.target.select()}
+                         onPaste={(e) => { e.preventDefault(); setSlots(toSlots(normalizeCode(e.clipboardData.getData('text')))) }}
+                         onKeyDown={(e) => { if (e.key === 'Backspace' && !slots[i]) boxes.current[i - 1]?.focus() }} />
                 ))}
               </div>
-              <button className="btn" disabled={busy || code.length !== 4} onClick={join}>{t('home_go')}</button>
+              <button className="btn" ref={goBtn} disabled={busy || code.length !== 4} onClick={join}>{t('home_go')}</button>
             </div>
           </div>
 
@@ -120,9 +132,9 @@ export default function Home() {
           <div className="card stack you-card">
             <button className="row you-head" onClick={() => navigate('/me')}>
               <Face idx={me!.avatarIdx} size={44} />
-              <span className="stack gap4">
+              <span className="stack">
                 <b>{me!.displayName}</b>
-                <span className="row gap6">
+                <span className="row">
                   <span className={`tier ${tier}`}>{t(`tier_${tier}`)}</span>
                   {rank !== null && <span className="u-small u-dim">#{rank}</span>}
                 </span>
@@ -153,7 +165,7 @@ export default function Home() {
               claims no state. */}
           <div className="card flat daily row">
             <span className="coin lg"><i />+{DAILY_COINS}</span>
-            <span className="stack gap4">
+            <span className="stack">
               <b>{t('home_daily')}</b>
               <span className="u-small u-dim">{t('home_daily_hint')}</span>
             </span>

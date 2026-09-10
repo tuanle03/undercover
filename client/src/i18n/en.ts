@@ -47,6 +47,7 @@ export const en: Record<MsgKey, string> = {
   home_rules_line: '4 players to start, 10 at most',
   home_create: 'New room',
   home_go: 'Go',
+  home_code_box: 'Room code, letter {n}',
   home_last_match: 'Last match',
   home_howto: 'How to play in 60 seconds',
   home_daily: 'Daily bonus',

@@ -49,6 +49,7 @@ export const vi = {
   home_rules_line: 'Cần 4 người để bắt đầu, tối đa 10',
   home_create: 'Tạo phòng mới',
   home_go: 'Vào',
+  home_code_box: 'Mã phòng, ký tự {n}',
   home_last_match: 'Ván gần nhất',
   home_howto: 'Cách chơi 60 giây',
   home_daily: 'Thưởng hằng ngày',
