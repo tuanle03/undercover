@@ -102,8 +102,6 @@ html[data-vw="phone"] #stage .wordpill+.banner{top:calc(144px + var(--sa-t))}
 .dock>*{pointer-events:auto}
 .dock .status{flex:1;min-width:0;font-family:var(--disp);font-weight:700;color:var(--dim);font-size:14px;padding-left:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dock .status b{color:var(--txt)}
-.dock .summary{flex:1;min-width:0;text-align:center;font-family:var(--disp);font-weight:700;font-size:13px;color:var(--dim);background:none;border:0;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.dock .summary b{color:var(--txt)}
 .composer{flex:1;min-width:0;display:flex;align-items:center;gap:8px;min-height:52px;padding:0 6px 0 14px;border-radius:16px;
   background:var(--paper);border:2px solid var(--lamp);box-shadow:0 8px 20px rgba(0,0,0,.35)}
 .composer input{flex:1;min-width:0;background:none;border:0;outline:0;font-family:var(--body);font-weight:700;font-size:15px;color:var(--paper-ink)}
@@ -124,7 +122,16 @@ html[data-vw="phone"] #stage .wordpill+.banner{top:calc(144px + var(--sa-t))}
 .dock .chatbtn .n.on{display:grid}
 html[data-vw="phone"] .dock{gap:8px;padding-left:10px;padding-right:10px}
 html[data-vw="phone"] #stage .dock .btn.lg{min-height:52px;font-size:16px;padding:0 16px}
-html[data-vw="phone"] .dock .summary{display:none}
+/* Phone dock: the two icon buttons flank the primary, so they match the mic's box
+   (52 / r16) rather than the global .btn.icon 44 / r12 — three different heights in
+   one row was what made it look unbalanced. No #stage needed: (0,3,1) already beats
+   .btn.icon's (0,2,0), and an id here would only invite the override bug this file
+   has hit before. */
+html[data-vw="phone"] .dock .btn.icon{width:52px;min-height:52px;border-radius:16px}
+html[data-vw="phone"] .dock .btn.icon svg{width:22px;height:22px}
+/* Only the lobby row: the discussion row has a .status already taking the slack, and
+   two flex:1 siblings would split it and squeeze the text. */
+html[data-vw="phone"] .dock.lobby .btn.lg{flex:1}
 html[data-vw="land"] .dock{padding-top:6px;padding-bottom:calc(8px + var(--sa-b))}
 
 /* ---------- sheets (menu, confirm) ---------- */

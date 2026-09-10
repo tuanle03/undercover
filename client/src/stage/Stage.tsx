@@ -471,7 +471,7 @@ export default function Stage() {
         openHow={() => setHowOpen(true)}
       />
 
-      <Dock myTurn={myTurn} unread={unread} openChat={() => setSheetOpen(true)} openSetup={() => setSetupOpen(true)} />
+      <Dock myTurn={myTurn} unread={unread} openChat={() => setSheetOpen(true)} />
 
       <ConvoRail
         open={sheetOpen}

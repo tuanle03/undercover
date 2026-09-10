@@ -3,7 +3,6 @@ import { useGame } from '../game'
 import { useT } from '../i18n'
 import { useVoice } from '../voice-context'
 import { MIN_PLAYERS, maxUndercoversFor } from '../../../shared/types'
-import { settingsSummary } from './hud-format'
 
 /* the engine publishes the layout tier on <html>; React needs to see it too,
    because below the wide tier the composer belongs to the chat sheet */
@@ -204,7 +203,7 @@ export function MicButton() {
 /* ================= the dock: one bottom row, phase-dependent contents =================
    Everywhere else the same phase register that drives the diorama also drives
    the row underneath it, so there is exactly one home for "what can I do now". */
-export function Dock({ myTurn, unread, openChat, openSetup }: { myTurn: boolean; unread: number; openChat: () => void; openSetup: () => void }) {
+export function Dock({ myTurn, unread, openChat }: { myTurn: boolean; unread: number; openChat: () => void }) {
   const { state, send } = useGame()
   const { t } = useT()
   const tier = useTier()
@@ -225,13 +224,9 @@ export function Dock({ myTurn, unread, openChat, openSetup }: { myTurn: boolean;
     const readyN = guests.filter((p) => p.ready).length
     const badMax = maxUndercoversFor(Math.max(players.length, MIN_PLAYERS), settings.mrWhites)
     const locked = players.length < MIN_PLAYERS || settings.undercovers > badMax || readyN < guests.length
-    const summary = settingsSummary(settings, t)
     return (
-      <div className="dock">
+      <div className="dock lobby">
         {chatBtn}
-        <button className="summary" onClick={openSetup} title={t('plan_tip')}>
-          {summary.map((r, i) => <span key={r.k}>{i > 0 && ' · '}{r.k} <b>{r.v}</b></span>)}
-        </button>
         {you.isHost ? (
           <button className="btn pri lg" aria-disabled={locked} onClick={() => !locked && void send('lobby:start')}>{t('ring_bell')}</button>
         ) : (
