@@ -3,13 +3,14 @@ import type { DatabaseSync } from 'node:sqlite'
 import { authMode, bearer, loginGuest, loginWithGoogle } from './auth'
 import {
   deleteSession, getLeaderboard, getMatchSummary, getUserMatches, getUserStats,
-  resolveSession, updateProfile, type User,
+  rankOf, resolveSession, updateProfile, type LeaderboardResult, type User,
 } from './store'
 
 type AuthedRequest = Request & { user?: User }
 
 const publicUser = (u: User) => ({
   id: u.id, displayName: u.displayName, avatarIdx: u.avatarIdx, coins: u.coins,
+  createdAt: u.createdAt,
 })
 
 export function mountRoutes(app: Express, db: DatabaseSync): void {
@@ -32,7 +33,8 @@ export function mountRoutes(app: Express, db: DatabaseSync): void {
   })
 
   const guestLogin = (req: Request, res: Response) => {
-    if (authMode() !== 'guest') return res.status(404).json({ error: 'NOT_FOUND' })
+    /* spec §8: guest accounts work in BOTH modes — a player without a Google
+       account still gets to play. /auth/google keeps its google-only guard. */
     const name = String(req.body?.displayName ?? '').trim() || 'Player'
     const { token, user } = loginGuest(db, name.slice(0, 20))
     res.json({ token, user: publicUser(user) })
@@ -74,6 +76,19 @@ export function mountRoutes(app: Express, db: DatabaseSync): void {
     res.json(summary)
   })
 
-  app.get('/api/leaderboard', (req, res) =>
-    res.json(getLeaderboard(db, req.query.sort === 'wins' ? 'wins' : 'coins')))
+  app.get('/api/leaderboard', (req, res) => {
+    const sort = req.query.sort === 'wins' ? 'wins' : 'coins'
+    const rows = getLeaderboard(db, sort)
+    const user = resolveSession(db, bearer(req))
+    if (!user) return res.json({ rows } satisfies LeaderboardResult)
+    const rank = rankOf(db, sort, user.id)
+    // Only a player outside `rows` needs the lookup — the common (in-list) path skips it.
+    const mine = rows.find((r) => r.userId === user.id) ?? (() => {
+      const stats = getUserStats(db, user.id)
+      return { userId: user.id, displayName: user.displayName, avatarIdx: user.avatarIdx,
+               coins: user.coins, wins: stats.won, played: stats.played }
+    })()
+    const result: LeaderboardResult = { rows, me: rank === null ? undefined : { ...mine, rank } }
+    res.json(result)
+  })
 }

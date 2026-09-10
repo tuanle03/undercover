@@ -12,23 +12,23 @@
 }
 
 /* ---------- buttons ---------- */
-/* Scoped to #stage to avoid collisions with Login/Home/Profile buttons. Phase 3 lifts scope. */
-#stage .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:var(--r-m);
+/* Scope lifted in phase 3, once styles.css gave up its own .btn/.card/.row/.tabs primitives. */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:var(--r-m);
   font-family:var(--disp);font-weight:800;font-size:16px;color:var(--txt);background:var(--s2);border:1.5px solid var(--line2);cursor:pointer;white-space:nowrap;
   transition:transform 80ms ease-out,opacity 180ms}
-#stage .btn:active{transform:scale(.97)}
-#stage .btn:focus-visible{outline:2px solid var(--info);outline-offset:2px}
-#stage .btn:disabled,#stage .btn[aria-disabled="true"]{opacity:.45;cursor:default}
-#stage .btn.pri{background:linear-gradient(180deg,var(--lamp),var(--lamp2));color:var(--lamp-ink);border-color:transparent;
+.btn:active{transform:scale(.97)}
+.btn:focus-visible{outline:2px solid var(--info);outline-offset:2px}
+.btn:disabled,.btn[aria-disabled="true"]{opacity:.45;cursor:default}
+.btn.pri{background:linear-gradient(180deg,var(--lamp),var(--lamp2));color:var(--lamp-ink);border-color:transparent;
   box-shadow:0 8px 20px rgba(255,180,84,.28),inset 0 1px 0 rgba(255,255,255,.35)}
-#stage .btn.ok{background:linear-gradient(180deg,#3DDC97,#2BAB74);color:#04321E;border-color:transparent}
-#stage .btn.ghost{background:transparent;border-color:transparent;color:var(--dim)}
-#stage .btn.danger{background:transparent;border-color:rgba(255,77,94,.5);color:var(--signal)}
-#stage .btn.sm{min-height:36px;padding:0 14px;font-size:14px;border-radius:10px}
-#stage .btn.lg{min-height:56px;font-size:18px;padding:0 28px}
-#stage .btn.wide{width:100%}
-#stage .btn.icon{width:44px;min-height:44px;padding:0;border-radius:12px}
-#stage .btn.icon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.btn.ok{background:linear-gradient(180deg,#3DDC97,#2BAB74);color:#04321E;border-color:transparent}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--dim)}
+.btn.danger{background:transparent;border-color:rgba(255,77,94,.5);color:var(--signal)}
+.btn.sm{min-height:36px;padding:0 14px;font-size:14px;border-radius:10px}
+.btn.lg{min-height:56px;font-size:18px;padding:0 28px}
+.btn.wide{width:100%}
+.btn.icon{width:44px;min-height:44px;padding:0;border-radius:12px}
+.btn.icon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
 /* ---------- role chips ---------- */
 /* Named .rolechip, not .chip: stage.css:447 already owns .chip for the setup
@@ -40,10 +40,10 @@
 .rolechip.mw{background:rgba(180,140,255,.14);border-color:rgba(180,140,255,.5);color:var(--wild)}
 
 /* ---------- tabs ---------- */
-/* Scoped to #stage to avoid collisions with Profile tab nav. Phase 3 lifts scope. */
-#stage .tabs{display:flex;gap:4px;background:var(--s1);border:1px solid var(--line);border-radius:12px;padding:4px}
-#stage .tabs button{flex:1;text-align:center;padding:8px 12px;border-radius:9px;font-family:var(--disp);font-weight:700;font-size:14px;color:var(--dim);background:none;border:0;cursor:pointer}
-#stage .tabs button[aria-selected="true"]{background:var(--s3);color:var(--txt)}
+/* Scope lifted in phase 3, once styles.css gave up its own .btn/.card/.row/.tabs primitives. */
+.tabs{display:flex;gap:4px;background:var(--s1);border:1px solid var(--line);border-radius:12px;padding:4px}
+.tabs button{flex:1;text-align:center;min-height:48px;padding:8px 12px;border-radius:9px;font-family:var(--disp);font-weight:700;font-size:14px;color:var(--dim);background:none;border:0;cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--s3);color:var(--txt)}
 
 /* ---------- stage HUD: top bar ---------- */
 .hud-top{position:absolute;left:0;right:var(--rail,0px);top:0;z-index:50;display:flex;align-items:center;gap:10px;
@@ -131,19 +131,22 @@ html[data-vw="land"] .dock{padding-top:6px;padding-bottom:calc(8px + var(--sa-b)
 .sheet .row{display:flex;align-items:center;gap:12px;min-height:52px;padding:0 6px;border-radius:12px;background:none;border:0;color:var(--txt);
   font-family:var(--disp);font-weight:700;font-size:16px;text-align:left;cursor:pointer;width:100%}
 .sheet .row:hover{background:var(--s1)}
+.sheet .row:has(.tabs.sm){cursor:default}
 .sheet .row svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;flex:none}
 .sheet .row .val{margin-left:auto;color:var(--dim);font-size:14px}
 .sheet .row.danger{color:var(--signal)}
 html[data-vw="wide"] .sheet{left:auto;right:calc(var(--rail,0px) + 14px);bottom:auto;top:calc(64px + var(--sa-t));width:300px;border-radius:16px;border:1px solid var(--line2);padding:8px}
 html[data-vw="wide"] .sheet .grab{display:none}
 
-/* ---------- card + text utilities (scoped where they collide with styles.css) ---------- */
-#stage .card{background:var(--s1);border:1px solid var(--line);border-radius:var(--r-l);padding:18px}
-#stage .card.paper{background:linear-gradient(180deg,var(--paper),var(--paper2));color:var(--paper-ink);
+/* ---------- card + text utilities ---------- */
+.card{background:var(--s1);border:1px solid var(--line);border-radius:var(--r-l);padding:18px}
+.card.paper{background:linear-gradient(180deg,var(--paper),var(--paper2));color:var(--paper-ink);
   border-color:transparent;box-shadow:0 10px 24px rgba(0,0,0,.35)}
-#stage .card.paper .u-dim,#stage .card.paper .u-label{color:var(--paper-dim)}
-#stage .row{display:flex;align-items:center;gap:12px}
-#stage .row.between{justify-content:space-between}
+.card.paper .u-dim,.card.paper .u-label{color:var(--paper-dim)}
+/* .sheet .row (0,2,0) above outranks this bare .row (0,1,0) inside .sheet — invisible only
+   because both set the same display/align-items/gap. Keep them in sync or split the scopes. */
+.row{display:flex;align-items:center;gap:12px}
+.row.between{justify-content:space-between}
 .stack{display:flex;flex-direction:column;gap:12px}
 .grow{flex:1;min-width:0}
 .u-label{font-family:var(--disp);font-weight:700;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
@@ -207,3 +210,201 @@ html:not([data-vw="wide"]) .rail-tabs{padding-top:4px}
 .set-summary .k{font-size:11px;color:var(--dim);display:block}
 .set-summary .v{font-family:var(--disp);font-weight:700;color:var(--txt)}
 .rail-body{flex:1;min-height:0;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px;scrollbar-width:thin}
+
+/* ---------- shell kit (phase 3) ---------- */
+/* Result chips extend .rolechip rather than introducing .chip: stage.css:318
+   owns a top-level .chip for the setup picker, and main.tsx loads stage.css
+   AFTER ui.css, so a .chip here would lose the cascade app-wide. */
+.rolechip.win{background:rgba(61,220,151,.14);border-color:rgba(61,220,151,.5);color:var(--safe)}
+.rolechip.lose{background:rgba(255,77,94,.14);border-color:rgba(255,77,94,.5);color:var(--signal)}
+.rolechip.live{background:rgba(77,214,255,.14);border-color:rgba(77,214,255,.5);color:var(--info)}
+
+.input{width:100%;background:var(--s1);color:var(--txt);border:1.5px solid var(--line2);border-radius:var(--r-m);
+  padding:13px 15px;font:700 15px/1.2 var(--body);min-height:48px}
+.input::placeholder{color:var(--mute)}
+.input:focus{outline:none;border-color:var(--lamp)}
+.input:disabled{opacity:.5}
+
+.code-boxes{display:flex;gap:8px}
+.code-boxes input{width:52px;height:56px;text-align:center;text-transform:uppercase;
+  background:var(--s1);color:var(--txt);border:1.5px solid var(--line2);border-radius:var(--r-m);
+  font:800 24px/1 var(--disp);caret-color:var(--lamp)}
+.code-boxes input:focus{outline:none;border-color:var(--lamp)}
+
+.card.flat{background:var(--s2);border-color:var(--line)}
+
+.tier{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:var(--r-s);
+  font:800 12px/1 var(--disp);letter-spacing:.06em;text-transform:uppercase;border:1px solid}
+.tier.bronze{color:#C88B5A;border-color:#7A5433;background:#2A1D12}
+.tier.silver{color:#C9D2E8;border-color:#5A657F;background:#1B2133}
+.tier.gold{color:var(--lamp);border-color:#8A6224;background:#2A1F0C}
+
+.tile{background:var(--s2);border:1px solid var(--line);border-radius:var(--r-m);padding:14px}
+.tile .n{font:800 24px/1 var(--disp);color:var(--txt)}
+.tile .k{margin-top:6px;font:800 12px/1 var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+
+.bar{height:6px;border-radius:3px;background:var(--s3);overflow:hidden}
+.bar>i{display:block;height:100%;border-radius:3px;background:var(--dim)}
+.bar.civ>i{background:var(--safe)}
+.bar.uc>i{background:var(--signal)}
+.bar.mw>i{background:var(--wild)}
+
+.list{display:flex;flex-direction:column}
+.list .it{display:flex;align-items:center;gap:12px;width:100%;padding:12px 0;text-align:left;
+  background:none;border:0;border-bottom:1px solid var(--line);color:var(--txt);font:700 15px/1.3 var(--body);min-height:48px}
+button.it{cursor:pointer}
+.list .it:last-child{border-bottom:0}
+.list .it.me{background:rgba(255,180,84,.07)}
+
+.topnav{display:none;align-items:center;gap:20px;padding:14px 24px;border-bottom:1px solid var(--line);background:var(--s1)}
+.topnav .brand{font:800 20px/1 var(--disp);color:var(--txt);margin-right:8px}
+.topnav a{font:800 15px/1 var(--body);color:var(--dim);text-decoration:none;padding:8px 4px;border-bottom:2px solid transparent}
+.topnav a.on{color:var(--txt);border-bottom-color:var(--lamp)}
+.topnav .me{margin-left:auto;display:flex;align-items:center;gap:10px}
+
+.mtop{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--s1)}
+.mtop h1{font:800 18px/1 var(--disp);margin:0}
+
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(3,1fr);
+  background:var(--s1);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabbar a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  min-height:56px;text-decoration:none;color:var(--mute);font:800 11px/1 var(--body);letter-spacing:.04em}
+.tabbar a.on{color:var(--lamp)}
+
+.shell{min-height:100dvh;display:flex;flex-direction:column}
+.shell-body{flex:1;width:100%;max-width:1100px;margin:0 auto;padding:16px;padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+@media (min-width:900px){
+  .topnav{display:flex}
+  .mtop{display:none}
+  .tabbar{display:none}
+  .shell-body{padding:24px}
+}
+.tabs.sm button{font-size:12px;padding:4px 10px;min-height:44px}
+
+/* ---------- login ---------- */
+.login{position:relative;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:48px;align-items:center;
+  max-width:1100px;margin:0 auto;padding:32px}
+.login>.tabs{position:absolute;top:32px;right:32px;width:auto}
+@media (max-width:899px){
+  .login>.tabs{position:relative;top:auto;right:auto;margin-bottom:12px}
+}
+.login h1{font:800 34px/1.1 var(--disp);margin:8px 0}
+.login-card{width:100%}
+.login-card h2{font:800 24px/1 var(--disp)}
+.roles3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:20px}
+.roles3 p{margin:8px 0 0}
+.divider{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:13px}
+.divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--line)}
+.login-err{color:var(--signal)}
+.info-row{color:var(--info)}
+@media (max-width:899px){
+  .login{grid-template-columns:1fr;gap:24px;padding:20px;align-content:start;padding-top:40px}
+  .roles3{grid-template-columns:1fr}
+}
+
+/* ---------- home (phase 3) ---------- */
+.home{display:grid;grid-template-columns:1fr 340px;gap:20px;align-items:start}
+.home .hero h1{font:800 34px/1.1 var(--disp);margin:0}
+.home .hero p{margin:0}
+.home .last-match,.home .howto,.home .you-head{font:inherit;text-align:left;width:100%;cursor:pointer}
+/* .howto is a .card.paper button — leave its colour to .card.paper, which is
+   the same specificity and would lose to anything set here. */
+.home .last-match{color:var(--txt)}
+.home .you-head{background:none;border:0;padding:0;color:var(--txt)}
+.home .code-boxes{flex:none}
+.you-card .tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.home .you-head .stack,.home .daily .stack{gap:4px}
+.home .you-head .row{gap:6px}
+.howover{position:fixed;inset:0;z-index:60}
+
+/* ---------- profile (phase 3) ---------- */
+/* No .screen wrapper: AppShell's .shell already owns min-height:100dvh and
+   .shell-body the max-width, so nesting one counted both twice. */
+.prof{display:flex;flex-direction:column;gap:18px;min-height:100%}
+.prof h2{font:800 30px/1.1 var(--disp);margin:0}
+.prof h3{font:800 16px/1 var(--disp);margin:0}
+.prof .phead{display:flex;align-items:center;gap:18px}
+.prof .phead .row{gap:12px}
+.prof .phead .stack{gap:4px}
+.prof .cols{display:grid;grid-template-columns:1fr;gap:18px;align-items:start}
+/* Mobile-first on purpose. Profile picks its panels in JS off the same
+   (min-width:900px) the shell uses, so this grid has to key off that exact
+   expression too — a max-width:899px twin leaves 899.5px matching neither,
+   which is how you get one panel sitting in a two-column grid. */
+@media (min-width:900px){ .prof .cols{grid-template-columns:1fr 1.4fr} }
+.prof .tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.prof .tiles .coins .n{color:var(--coin)}
+.prof .rolebar{display:flex;flex-direction:column;gap:4px}
+.prof .list .it .word{overflow-wrap:anywhere}
+.prof .list .it .when{width:74px;text-align:right;flex:none}
+.prof .foot{margin-top:auto;flex-wrap:wrap}
+@media (max-width:899px){
+  .prof h2{font-size:22px}
+  .prof .phead{gap:14px}
+  .prof .phead .btn{padding:0 14px;font-size:14px}
+  /* the word drops to its own line rather than being squeezed to one letter per row */
+  .prof .list .it{flex-wrap:wrap;gap:8px;row-gap:6px}
+  .prof .list .it .word{order:3;flex-basis:100%}
+  .prof .list .it .coin{margin-left:auto}
+  .prof .list .it .when{width:auto}
+}
+
+/* ---------- edit-profile sheet ---------- */
+/* Portalled onto <body> by stage/Modal, which is outside any positioned
+   ancestor — so these two are fixed, not absolute like their #stage siblings. */
+.scrim.fixed{position:fixed}
+.editsheet{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:72;
+  width:min(92vw,420px);max-height:86dvh;overflow-y:auto;background:var(--s1);border:1px solid var(--line2);
+  border-radius:var(--r-l);padding:20px;display:flex;flex-direction:column;gap:14px}
+.editsheet h3{font:800 20px/1 var(--disp);margin:0}
+.avatars{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+.avatars button{display:grid;place-items:center;padding:5px;border-radius:12px;
+  background:var(--s2);border:1.5px solid transparent;cursor:pointer}
+.avatars button[aria-pressed="true"]{border-color:var(--lamp);background:var(--s3)}
+@media (max-width:899px){
+  .home{grid-template-columns:1fr}
+  /* the meta drops to a second line rather than squeezing the word to one
+     letter per row on a phone */
+  .last-match{flex-wrap:wrap}
+  .last-match .u-small{white-space:nowrap}
+}
+
+/* ---------- leaderboard ---------- */
+.rankcard h1{font:800 30px/1.1 var(--disp);margin:0}
+.list.rank .it{gap:10px}
+.list.rank .n{width:28px;font:800 15px/1 var(--disp);color:var(--dim);text-align:right;flex:none}
+.list.rank .n.top{color:var(--lamp)}
+/* The font shorthand is spelled out because .u-label cannot win here: .list .it
+   sets `font:` at (0,2,0), which beats .u-label's (0,1,0) font-size/font-family
+   whatever the order. Same class of collision as .sheet .row and #stage .chip —
+   a scoped rule quietly outranking a utility. Set it where `color` already is. */
+.list.rank .head{color:var(--mute);border-bottom-color:var(--line2);
+  font:700 12px/1.3 var(--disp)}
+/* Fourth in that family, and a different mechanism from the other three: this
+   rule sets font/color on the ROW, so the `#` span only INHERITS them — and
+   .list.rank .n above declares both DIRECTLY on that span. A direct declaration
+   beats an inherited value at any specificity, so no specificity arithmetic
+   catches it; `#` rendered 15px/800 dim beside 12px/700 muted labels. When you
+   ask "does my parent rule win?", ask first whether the child sets it itself. */
+.list.rank .head .n{font:inherit;color:inherit}
+/* A 20-char unbroken nickname is legal, so the name cell breaks rather than
+   pushing the numeric columns off the right edge. */
+.list.rank .grow{overflow-wrap:anywhere}
+/* Fixed trailing columns are what keeps the head labels over their own numbers:
+   the head has no face and no tier, so only these widths line the two up. */
+/* 50px is what the widest head label needs at a true 12px: PLAYED measures 48
+   in en, THẮNG 43 in vi. It was 68 while the head was rendering at 15px. */
+.list.rank .w,.list.rank .p{width:50px;text-align:right;flex:none;font-variant-numeric:tabular-nums}
+.list.rank .c{width:76px;text-align:right;justify-content:flex-end;flex:none}
+.list.rank .tier,.list.rank .tierpad{width:62px;justify-content:center;flex:none}
+.list.rank.pinned{border-top:1px solid var(--line2);margin-top:4px}
+@media (max-width:899px){
+  /* The tier badge is the one cell a phone can lose: it is derivable from the
+     coin count that stays. Dropping it buys the name back ~70px at 390. */
+  .list.rank .tier,.list.rank .tierpad{display:none}
+  .list.rank .it{gap:8px}
+  .list.rank .c{width:auto;margin-left:auto}
+  /* AppShell's .mtop already renders this exact word as the page <h1> below
+     900px, so the card heading would say it twice. */
+  .rankcard h1{display:none}
+}

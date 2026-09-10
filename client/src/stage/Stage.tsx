@@ -953,7 +953,7 @@ function howScene(n: number, t: ReturnType<typeof useT>['t']): string {
   </svg>`
   }
 }
-function HowToPlay({ close }: { close: () => void }) {
+export function HowToPlay({ close }: { close: () => void }) {
   const { t } = useT()
   const [step, setStep] = useState(0)
   const n = HOW_STEPS[step]

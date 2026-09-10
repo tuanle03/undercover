@@ -11,18 +11,12 @@
   --s3: #273052;
   --line: #2a3354;
   --text: #f2f4ff;
-  --muted: #8c93b8;
   --accent: #ff4d5e;
   --info: #4dd6ff;
 
   /* type */
   --home-disp: 'Baloo 2', system-ui, sans-serif;
   --home-body: 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
-
-  /* shape / motion */
-  --radius: 16px;
-  --dur-tap: 80ms;
-  --dur-micro: 180ms;
 }
 
 * { box-sizing: border-box; margin: 0; }
@@ -38,85 +32,6 @@ body {
 h1, h2, h3 { font-family: var(--home-disp); font-weight: 700; line-height: 1.15; }
 h1 { font-size: 28px; }
 
-.screen {
-  max-width: 480px;
-  margin: 0 auto;
-  min-height: 100dvh;
-  display: flex;
-  flex-direction: column;
-  padding: 16px;
-  padding-bottom: calc(16px + env(safe-area-inset-bottom));
-  gap: 16px;
-}
-
-/* ---------- primitives (home only) ---------- */
-.card {
-  background: var(--s1);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 16px;
-}
-.btn {
-  border: 0;
-  border-radius: 14px;
-  padding: 14px 18px;
-  font-family: var(--home-body);
-  font-size: 16px;
-  font-weight: 800;
-  color: var(--text);
-  background: var(--s2);
-  border: 1.5px solid var(--line);
-  cursor: pointer;
-  transition: transform var(--dur-tap) ease-out, opacity var(--dur-micro), box-shadow var(--dur-micro);
-  min-height: 44px;
-}
-.btn:active { transform: scale(0.96); }
-.btn:disabled { opacity: 0.42; cursor: default; box-shadow: none; }
-.btn:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
-.btn-primary {
-  background: linear-gradient(180deg, #ff6572, #f0384c);
-  border-color: transparent;
-  color: #fff;
-  box-shadow: 0 6px 18px rgba(255, 77, 94, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.25);
-}
-.screen input, .screen textarea {
-  width: 100%;
-  border: 1.5px solid var(--line);
-  border-radius: 14px;
-  background: var(--s1);
-  color: var(--text);
-  padding: 12px 14px;
-  font-size: 16px;
-  font-family: var(--home-body);
-  font-weight: 600;
-}
-.screen input:focus, .screen textarea:focus { outline: none; border-color: #ffb454; }
-.screen input::placeholder { color: var(--muted); }
-.muted { color: var(--muted); font-size: 14px; }
-
-.lang-switch {
-  position: absolute;
-  top: calc(12px + env(safe-area-inset-top));
-  right: 16px;
-  display: flex;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  overflow: hidden;
-}
-.lang-switch button {
-  font-family: var(--home-body);
-  font-weight: 800;
-  font-size: 12px;
-  letter-spacing: 0.06em;
-  padding: 6px 14px;
-  background: none;
-  border: 0;
-  color: var(--muted);
-  cursor: pointer;
-  transition: background var(--dur-micro), color var(--dur-micro);
-}
-.lang-switch button.on { background: var(--accent); color: #fff; }
-
 /* ---------- banners ---------- */
 .banner {
   position: fixed; top: 0; left: 50%; transform: translateX(-50%);
@@ -125,21 +40,15 @@ h1 { font-size: 28px; }
   padding: 8px 20px; border-radius: 0 0 12px 12px; font-size: 14px; font-weight: 700;
   animation: banner-in 0.3s ease;
 }
-.banner.error { background: var(--accent); border-color: transparent; top: 40px; border-radius: 12px; color: #fff; }
+/* 92px clears AppShell's chrome at both sizes — the mobile header ends at 79px,
+   the desktop top nav at 83px. z-index stays at 90 so modals still cover it. */
+.banner.error { background: var(--accent); border-color: transparent; top: 92px; border-radius: 12px; color: #fff;
+  animation: toast-in 0.2s ease; }
+/* its own entrance: banner-in drops from -100%, which would sweep the toast
+   back across the nav it is positioned to clear */
+@keyframes toast-in { from { transform: translate(-50%, -8px); opacity: 0; } to { transform: translate(-50%, 0); opacity: 1; } }
 
-/* ---------- profile / history / leaderboard ---------- */
-.profile-chip { display: flex; align-items: center; gap: 8px; padding: 8px 12px;
-  border-radius: 999px; background: var(--s1); width: 100%; }
-.profile-chip .coins { margin-left: auto; }
-.profile-head { display: flex; justify-content: space-between; align-items: center; }
-.profile-card { display: flex; flex-direction: column; align-items: center; gap: 10px; }
-.tabs { display: flex; gap: 8px; }
-.tabs .on { border-bottom: 2px solid var(--accent); }
-.list .row { display: flex; gap: 10px; align-items: center; width: 100%;
-  padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.08); text-align: left; }
-.list .row.me { font-weight: 700; }
-.stat-table td { padding: 4px 10px 4px 0; }
+/* ---------- replay overlay ---------- */
 .replay { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: grid;
   place-items: center; padding: 16px; overflow: auto; z-index: 50; }
-.avatar-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
 @keyframes banner-in { from { transform: translate(-50%, -100%); } to { transform: translate(-50%, 0); } }

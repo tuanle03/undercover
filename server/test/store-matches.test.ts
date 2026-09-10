@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { openDb } from '../src/db'
 import {
   createDevUser, getLeaderboard, getMatchSummary, getUser, getUserMatches, getUserStats,
-  recordMatch, type MatchRecord,
+  rankOf, recordMatch, type MatchRecord,
 } from '../src/store'
 import { DEFAULT_SETTINGS } from '../../shared/types'
 
@@ -125,5 +125,42 @@ describe('stats and leaderboard', () => {
     expect(s.won).toBe(3)
     expect(s.streak).toBe(1)
     expect(s.bestStreak).toBe(2)
+  })
+
+  it('ranks a player below everyone with more coins', () => {
+    const db = openDb(':memory:')
+    const ids = mk(db, 3).map((u) => u.id)
+    // idx0 wins every match (300 coins), idx1 wins half (200), idx2 never (100)
+    for (let i = 0; i < 10; i++) {
+      recordMatch(db, match(`m${i}`, ids, 1_000 + i, i < 5 ? [0, 1] : [0]))
+    }
+    const board = getLeaderboard(db, 'coins')
+    expect(board.map((r) => r.coins)).toEqual([300, 200, 100])
+    expect(rankOf(db, 'coins', ids[2])).toBe(3)
+  })
+
+  it('gives every member of a full tie a rank matching its list position', () => {
+    const db = openDb(':memory:')
+    mk(db, 5) // no matches: all five tie at 0 coins / 0 wins
+    const board = getLeaderboard(db, 'coins')
+    expect(board).toHaveLength(5)
+    board.forEach((r, i) => {
+      expect(rankOf(db, 'coins', r.userId)).toBe(i + 1)
+    })
+  })
+
+  it('breaks a coin tie by wins, the same way the ordering does', () => {
+    const db = openDb(':memory:')
+    // d is a filler for b's extra matches so c doesn't accidentally land on
+    // the same 40-coin total and turn this into a three-way id tie-break.
+    const [a, b, c, d] = mk(db, 4).map((u) => u.id)
+    recordMatch(db, match('m1', [a, b, c], 1_000, [0])) // a wins: +30/+10/+10
+    recordMatch(db, match('m2', [a, b, c], 2_000, []))  // nobody wins: +10/+10/+10
+    recordMatch(db, match('m3', [b, d], 3_000, []))       // b+10, d+10
+    recordMatch(db, match('m4', [b, d], 4_000, []))       // b+10, d+10
+    expect(getUser(db, a)!.coins).toBe(40)
+    expect(getUser(db, b)!.coins).toBe(40)
+    expect(rankOf(db, 'coins', a)).toBe(1)
+    expect(rankOf(db, 'coins', b)).toBe(2)
   })
 })

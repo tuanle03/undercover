@@ -2,19 +2,26 @@
 export const vi = {
   // ---- generic / app
   app_title: 'Undercover',
-  tagline: 'Ai đang nói dối?',
+  nav_play: 'Chơi',
+  nav_rank: 'Xếp hạng',
+  nav_profile: 'Hồ sơ',
+  tier_bronze: 'Đồng',
+  tier_silver: 'Bạc',
+  tier_gold: 'Vàng',
   you: 'Bạn',
-  back: '← Quay lại',
   leave_room: 'Rời phòng',
   leave_title: 'Rời phòng?',
   leave_body: 'Bạn có thể quay lại bằng link phòng chừng nào ván chưa kết thúc.',
   leave_stay: 'Ở lại',
 
   // ---- auth / login
+  login_eyebrow: 'Trò chơi suy luận cho 4–10 người',
   login_pitch: 'Đăng nhập để giữ hồ sơ, lịch sử trận và xu của bạn',
+  login_or_guest: 'hoặc chơi với tên tạm',
+  login_storage_note: 'Tài khoản lưu trên trình duyệt này. Xoá dữ liệu trang hoặc đổi máy là mất lịch sử và xu.',
+  login_enter: 'Vào chơi',
+  login_name_short: 'Tên cần ít nhất 2 ký tự',
   login_failed: 'Đăng nhập thất bại, thử lại',
-  login_guest: 'Chơi ngay',
-  login_guest_hint: 'Tài khoản gắn với thiết bị này. Xoá dữ liệu trình duyệt là mất.',
   logout: 'Đăng xuất',
 
   // ---- profile / history / leaderboard
@@ -22,23 +29,44 @@ export const vi = {
   save: 'Lưu',
   tab_stats: 'Thống kê',
   tab_history: 'Lịch sử',
-  tab_board: 'Xếp hạng',
-  stat_played: '{n} ván',
-  stat_winrate: 'thắng {n}%',
-  stat_streak: 'Chuỗi thắng {n} (kỷ lục {best})',
+  stat_played: 'Ván',
+  stat_winrate: 'Thắng %',
+  stat_streak: 'Chuỗi',
+  stat_coins: 'Xu',
   history_empty: 'Chưa có ván nào được ghi lại',
+  prof_joined: 'Tham gia {date}',
+  prof_by_role: 'Hiệu suất theo vai',
+  prof_role_line: '{n} ván · {rate}%',
+  prof_best_streak: 'kỷ lục {n}',
+  prof_guest_caveat: 'Lưu ý: tài khoản khách chỉ tồn tại trên trình duyệt đã tạo ra nó',
+  prof_cancel: 'Huỷ',
+  // today/yesterday are read as PROPERTIES off the dictionary by
+  // profile-format.ts's relativeDay — no t('today') exists to grep for.
+  today: 'Hôm nay',
+  yesterday: 'Hôm qua',
   replay_title: 'Phòng {code}',
   replay_word: 'Từ của bạn: {word}',
   replay_out: '{name} bị loại — {role}',
   replay_nobody: 'Không ai bị loại',
   replay_guess: '{name} đoán "{word}" {result}',
+  rank_title: 'Xếp hạng',
+  rank_sub: 'Top 50 theo xu tích luỹ',
+  rank_player: 'Người chơi',
+  rank_wins: 'Thắng',
+  rank_played: 'ván',
+  rank_failed: 'Không tải được bảng xếp hạng',
+  rank_retry: 'Thử lại',
 
   // ---- home
   your_name: 'Tên của bạn',
-  create_room: 'Tạo phòng',
-  enter_code: 'Nhập mã phòng',
-  room_code_ph: 'MÃ PHÒNG',
-  join_room: 'Vào phòng',
+  home_rules_line: 'Cần 4 người để bắt đầu, tối đa 10',
+  home_create: 'Tạo phòng mới',
+  home_go: 'Vào',
+  home_code_box: 'Mã phòng, ký tự {n}',
+  home_last_match: 'Ván gần nhất',
+  home_howto: 'Cách chơi 60 giây',
+  home_daily: 'Thưởng hằng ngày',
+  home_daily_hint: 'Cho ván đầu tiên mỗi ngày',
   language: 'Ngôn ngữ',
 
   // ---- lobby
@@ -298,6 +326,9 @@ export const vi = {
   role_civilian: 'Dân thường 🧑‍🌾',
   role_undercover: 'Undercover 🕵️',
   role_mrwhite: 'Mr. White 🎭',
+  role_civ_blurb: 'Biết từ chung. Tìm kẻ lạ.',
+  role_uc_blurb: 'Từ hơi khác. Đừng để lộ.',
+  role_mw_blurb: 'Không có từ nào. Đoán bừa cho khéo.',
 
   // ---- mr white
   mrw_watch_title: 'Mr. White đang đoán từ…',
@@ -323,7 +354,7 @@ export const vi = {
   sys_word_rerolled: '🔁 Host đã đổi bộ từ mới',
 
   // ---- server error codes
-  err_NAME_LENGTH: 'Tên phải từ 1-20 ký tự',
+  err_NAME_LENGTH: 'Tên phải từ 2-20 ký tự',
   err_GAME_IN_PROGRESS: 'Phòng đang chơi — thử lại sau ván này',
   err_ROOM_FULL: 'Phòng đã đầy (10 người)',
   err_NAME_TAKEN: 'Tên đã có người dùng trong phòng',
