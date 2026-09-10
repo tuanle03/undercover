@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest'
 import { openDb } from '../src/db'
 import {
-  createDevUser, getLeaderboard, getMatchSummary, getUser, getUserMatches, getUserStats,
+  createDevUser, getLeaderboard, getReplay, getUser, getUserMatches, getUserStats,
   rankOf, recordMatch, type MatchRecord,
 } from '../src/store'
-import { DEFAULT_SETTINGS } from '../../shared/types'
+import { DEFAULT_SETTINGS, type WinReason } from '../../shared/types'
 
 const mk = (db: any, n: number) => Array.from({ length: n }, (_, i) => createDevUser(db, `P${i}`))
 
@@ -69,9 +69,49 @@ describe('recordMatch', () => {
     const ids = mk(db, 4).map((u) => u.id)
     const outsider = createDevUser(db, 'Nosy')
     recordMatch(db, match('m1', ids, 1_000, [1]))
-    expect(getMatchSummary(db, 'm1', ids[0])!.rounds[0].eliminatedId).toBe(ids[0])
-    expect(getMatchSummary(db, 'm1', outsider.id)).toBeNull()
-    expect(getMatchSummary(db, 'nope', ids[0])).toBeNull()
+    expect(getReplay(db, 'm1', ids[0])!.summary.rounds[0].eliminatedId).toBe(ids[0])
+    expect(getReplay(db, 'm1', outsider.id)).toBeNull()
+    expect(getReplay(db, 'nope', ids[0])).toBeNull()
+  })
+
+  it('persists the win reason so a replay can say why the match ended', () => {
+    const db = openDb(':memory:')
+    const ids = mk(db, 4).map((u) => u.id)
+    recordMatch(db, { ...match('m1', ids, 1_000, [1]), winReason: 'exposed' })
+    const row = db.prepare('SELECT win_reason FROM matches WHERE id = ?').get('m1') as
+      { win_reason: string | null }
+    expect(row.win_reason).toBe('exposed')
+  })
+
+  it('stores null when the room recorded no reason', () => {
+    // a forfeit-ended match: gameOver leaves winReason undefined, and that
+    // must round-trip as SQL NULL rather than the string "undefined"
+    const db = openDb(':memory:')
+    const ids = mk(db, 4).map((u) => u.id)
+    recordMatch(db, { ...match('m1', ids, 1_000, [1]), winReason: undefined })
+    const row = db.prepare('SELECT win_reason FROM matches WHERE id = ?').get('m1') as
+      { win_reason: string | null }
+    expect(row.win_reason).toBeNull()
+  })
+
+  it('replays every real reason and drops anything else the column holds', () => {
+    // win_reason is plain TEXT with no CHECK, so getReplay must decide what a
+    // string is. The six variants survive; NULL and junk both read as absent.
+    const db = openDb(':memory:')
+    const ids = mk(db, 4).map((u) => u.id)
+    const reasons: WinReason[] =
+      ['exposed', 'survived', 'guessed', 'misguessed', 'outnumbered', 'deadlock']
+    recordMatch(db, match('m1', ids, 1_000, [1]))
+    const set = db.prepare('UPDATE matches SET win_reason = ? WHERE id = ?')
+    for (const r of reasons) {
+      set.run(r, 'm1')
+      expect(getReplay(db, 'm1', ids[0])!.winReason).toBe(r)
+    }
+    // 'constructor' is the one that catches an `in` check instead of hasOwn.
+    for (const junk of [null, 'retired-reason', 'constructor', '']) {
+      set.run(junk, 'm1')
+      expect(getReplay(db, 'm1', ids[0])!.winReason).toBeUndefined()
+    }
   })
 
   it('rolls the whole match back when one player row fails to insert', () => {

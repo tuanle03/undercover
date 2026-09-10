@@ -49,6 +49,8 @@ export type MatchEndRecord = {
   startedAt: number
   endedAt: number
   winner: Winner
+  /** why it ended; undefined when no vote ever concluded (a forfeit) */
+  winReason?: WinReason
   rounds: number
   /** seats present when the match started — the anti-farm gate reads this */
   startedSeats: number
@@ -166,10 +168,22 @@ export class Room {
     const p = this.players.get(id)
     if (!p) return
     const inGame = this.phase !== 'lobby' && this.phase !== 'game_over'
-    if (inGame && p.alive) {
-      this.forfeit(id) // clears the grace timer itself
+    if (inGame) {
+      /* the seat stays for anyone who leaves mid-match, dead or alive: they
+         played it, so the match record, the reveal grid, the round verdict,
+         the correct-vote bonus and their own replay all still need the seat.
+         Deleting an already-eliminated leaver dropped them from every one. */
+      if (p.alive) this.forfeit(id) // clears the grace timer itself
+      else {
+        clearTimeout(this.graceTimers.get(id))
+        this.graceTimers.delete(id)
+      }
       p.connected = false
-      return // keep the seat as dead spectator
+      /* the seat outlives the player, so the host flag has to be moved by hand
+         — nobody is left to press Play again otherwise */
+      if (p.isHost) this.migrateHost()
+      this.broadcastState()
+      return
     }
     clearTimeout(this.graceTimers.get(id))
     this.graceTimers.delete(id)
@@ -178,9 +192,16 @@ export class Room {
     this.broadcastState()
   }
 
+  /**
+   * Hand the host to the earliest seat that can still use it. Kept seats mean
+   * the map can hold players who have left, so this skips anyone disconnected
+   * and clears every other flag — the outgoing host may still be sitting there.
+   */
   protected migrateHost(): void {
-    const next = [...this.players.values()].sort((a, b) => a.joinOrder - b.joinOrder)[0]
-    if (next) next.isHost = true
+    const seats = [...this.players.values()].sort((a, b) => a.joinOrder - b.joinOrder)
+    const next = seats.find((x) => x.connected) ?? seats[0]
+    if (!next) return
+    for (const s of seats) s.isHost = s === next
   }
 
   /** Switch to a free avatar in the lobby; each character belongs to one player. */
@@ -829,6 +850,7 @@ export class Room {
       startedAt: this.startedAt,
       endedAt: Date.now(),
       winner,
+      winReason: this.winReason,
       rounds: this.round,
       startedSeats: this.startedSeats,
       settings: { ...this.settings },

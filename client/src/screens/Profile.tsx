@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { api } from '../api'
 import { useAuth } from '../auth'
 import { useT } from '../i18n'
-import { navigate, useRoute } from '../router'
+import { navigate } from '../router'
 import { Face } from '../stage/Face'
 import { relativeDay, winRate } from '../profile-format'
 import { tierFor } from '../../../shared/tier'
@@ -10,18 +10,6 @@ import AppShell from '../components/AppShell'
 import EditProfile from './EditProfile'
 import type { Role } from '../../../shared/types'
 import type { LeaderboardResult, MatchListRow, Stats } from '../../../shared/wire'
-type Summary = {
-  players: { userId: string; nickname: string; avatarIdx: number; role: Role; word?: string; survived: boolean }[]
-  rounds: {
-    round: number
-    clues: { userId: string; text: string }[]
-    votes: { voterId: string; target: string }[]
-    counts: Record<string, number>
-    eliminatedId: string | null
-    revealedRole?: Role
-  }[]
-  mrWhiteGuess?: { userId: string; word: string; correct: boolean }
-}
 
 const ROLES: Role[] = ['civilian', 'undercover', 'mrwhite']
 const roleClass = (r: Role) => (r === 'civilian' ? 'civ' : r === 'undercover' ? 'uc' : 'mw')
@@ -46,7 +34,6 @@ function useNarrow(): boolean {
 export default function Profile() {
   const { me, logout } = useAuth()
   const { t, lang } = useT()
-  const route = useRoute()
   const narrow = useNarrow()
   const [tab, setTab] = useState<'stats' | 'history'>('stats')
   const [stats, setStats] = useState<Stats | null>(null)
@@ -54,7 +41,6 @@ export default function Profile() {
   // request must not render as a fact about the player's record.
   const [matches, setMatches] = useState<MatchListRow[] | null>(null)
   const [rank, setRank] = useState<number | null>(null)
-  const [summary, setSummary] = useState<Summary | null>(null)
   const [editing, setEditing] = useState(false)
 
   useEffect(() => {
@@ -64,23 +50,11 @@ export default function Profile() {
     api<LeaderboardResult>('/api/leaderboard').then((b) => setRank(b.me?.rank ?? null)).catch(() => {})
   }, [])
 
-  /* /me/history/:id keeps the phase-2 replay overlay alive until phase 4 gives
-     it a screen of its own — history rows navigate rather than open a dialog. */
-  const replayId = route.name === 'replay' ? route.params.id : null
-  useEffect(() => {
-    setSummary(null)
-    if (!replayId) return
-    api<Summary>(`/api/matches/${replayId}`).then(setSummary).catch(() => navigate('/me', { replace: true }))
-  }, [replayId])
-
   const tier = tierFor(me!.coins)
   const joined = new Date(me!.createdAt).toLocaleDateString(lang === 'vi' ? 'vi-VN' : 'en-GB', {
     day: 'numeric', month: 'short', year: 'numeric',
   })
   const now = Date.now()
-  const nameOf = (id: string, s: Summary) =>
-    s.players.find((p) => p.userId === id)?.nickname ?? t('skip_vote')
-  const replayRow = matches?.find((m) => m.id === replayId)
 
   const statsPanel = (
     <section className="stack">
@@ -187,49 +161,6 @@ export default function Profile() {
       </div>
 
       {editing && <EditProfile close={() => setEditing(false)} />}
-
-      {summary && (
-        <div className="replay" onClick={() => navigate('/me', { replace: true })}>
-          <div className="card" onClick={(e) => e.stopPropagation()}>
-            {/* The room code is not in MatchSummary, so on a deep link into a match
-                older than the 20 rows fetched there is no title to render — better
-                none than "Phòng ". The word comes from the summary, which always has it. */}
-            {replayRow && <h3>{t('replay_title', { code: replayRow.roomCode })}</h3>}
-            <p className="u-dim">
-              {t('replay_word', { word: summary.players.find((p) => p.userId === me!.id)?.word ?? '—' })}
-            </p>
-            {summary.rounds.map((r) => (
-              <section key={r.round}>
-                <h4>{t('round_n', { n: r.round })}</h4>
-                {r.clues.map((c, i) => (
-                  <p key={i}><b>{nameOf(c.userId, summary)}:</b> {c.text}</p>
-                ))}
-                <p className="u-dim">
-                  {r.eliminatedId
-                    ? t('replay_out', {
-                        name: nameOf(r.eliminatedId, summary),
-                        role: t(`role_${r.revealedRole ?? 'civilian'}`),
-                      })
-                    : t('replay_nobody')}
-                </p>
-              </section>
-            ))}
-            {summary.mrWhiteGuess && (
-              <p>{t('replay_guess', {
-                name: nameOf(summary.mrWhiteGuess.userId, summary),
-                word: summary.mrWhiteGuess.word,
-                result: summary.mrWhiteGuess.correct ? '✅' : '❌',
-              })}</p>
-            )}
-            <div className="reveal-list">
-              {summary.players.map((p) => (
-                <p key={p.userId}>{p.nickname} — {t(`role_${p.role}`)} {p.word ? `(${p.word})` : ''}</p>
-              ))}
-            </div>
-            <button className="btn" onClick={() => navigate('/me', { replace: true })}>{t('close')}</button>
-          </div>
-        </div>
-      )}
     </AppShell>
   )
 }

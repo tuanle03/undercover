@@ -48,7 +48,4 @@ h1 { font-size: 28px; }
    back across the nav it is positioned to clear */
 @keyframes toast-in { from { transform: translate(-50%, -8px); opacity: 0; } to { transform: translate(-50%, 0); opacity: 1; } }
 
-/* ---------- replay overlay ---------- */
-.replay { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: grid;
-  place-items: center; padding: 16px; overflow: auto; z-index: 50; }
 @keyframes banner-in { from { transform: translate(-50%, -100%); } to { transform: translate(-50%, 0); } }

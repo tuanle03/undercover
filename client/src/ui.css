@@ -408,3 +408,33 @@ button.it{cursor:pointer}
      900px, so the card heading would say it twice. */
   .rankcard h1{display:none}
 }
+
+/* ---------- replay (phase 4) ---------- */
+/* Phones: the drawer IS the page. Profile stays mounted behind it — that is what
+   keeps its three endpoints from refiring on every open and close — so the cover
+   is done here rather than by unmounting Profile in JS. z-index 30 sits under
+   .tabbar's 40, which leaves the tab bar usable on top of it. */
+.replaydrawer{position:fixed;inset:0;z-index:30;overflow-y:auto;background:var(--ink);
+  display:flex;flex-direction:column;gap:12px;padding:16px;padding-bottom:calc(72px + var(--sa-b))}
+/* Profile is still behind and still tall, so the document would keep its own
+   scrollbar next to the drawer's and chain scrolling into it. While the drawer
+   is up it is the only scroller. */
+html:has(.replaydrawer){overflow:hidden}
+.cluebubble{display:flex;gap:10px;align-items:flex-start}
+/* a clue whose author has no seat in the record: an empty head, keeping the
+   row aligned, beside the dash nameOf returns. Never a real player's face. */
+.cluebubble .noface{width:28px;height:28px;border-radius:50%;background:var(--paper2);flex:0 0 auto}
+.cluebubble p{margin:2px 0 0;background:var(--paper2);color:var(--paper-ink);
+  padding:8px 12px;border-radius:var(--r-m)}
+/* .btn.sm is 36px, under the 48px phone floor, and on phones this is the way off
+   a full-page screen. Scoped here: other screens use .btn.sm at desktop sizes. */
+.replaydrawer .btn.sm{min-height:48px}
+/* .btn.ghost sets colour itself, so .card.paper's .u-dim/.u-label rule above
+   never reaches it: --dim on --paper is about 2:1. */
+.card.paper .btn.ghost{color:var(--paper-dim)}
+/* One boundary expression, the same one Profile's useNarrow reads. */
+@media (min-width:900px){
+  .replaydrawer{left:auto;right:0;top:0;bottom:0;width:480px;z-index:60;
+    padding:20px;border-left:1px solid var(--line)}
+  html:has(.replaydrawer){overflow:auto}
+}

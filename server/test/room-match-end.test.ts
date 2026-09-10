@@ -1,7 +1,10 @@
 import { describe, it, expect, vi } from 'vitest'
 import { Room, type MatchEndRecord } from '../src/room'
 import { DEFAULT_SETTINGS, type CoinLine } from '../../shared/types'
-import { isRecordable } from '../src/match'
+import { buildMatchRecord, buildMatchSummary, isRecordable } from '../src/match'
+import { awardCoins } from '../src/coins'
+import { openDb } from '../src/db'
+import { createDevUser, getReplay, recordMatch } from '../src/store'
 
 type Payouts = Record<string, { lines: CoinLine[]; balance: number }>
 
@@ -589,5 +592,104 @@ describe('undercover win reason: outnumbered vs survived', () => {
     expect(room.phase).toBe('game_over')
     expect(room.winner).toBe('undercover')
     expect(room.snapshotFor(ids[0]).winReason).toBe('survived')
+  })
+})
+
+/* A player voted out mid-match, who then closes the tab, still played the whole
+   match: the record, the round verdict, the civilian bonus and their own replay
+   all key off their seat. Deleting it lost every one of those — and keeping it
+   is what puts a departed player in reach of migrateHost, so the host handoff
+   is part of the same fixture. */
+describe('a dead player who leaves keeps their seat', () => {
+  /** Round 1 votes Mr. White out; they are then made host and leave; round 2
+      votes the undercover out and the civilians win. */
+  function playWithDeadLeaver(userIds: string[]) {
+    let rec: MatchEndRecord | undefined
+    vi.useFakeTimers()
+    const room = new Room('LEAV', () => {}, (r) => { rec = r; return {} })
+    const ids = userIds.map((u, i) => {
+      const r = room.addPlayer(`P${i}`, i, u)
+      if ('error' in r) throw new Error(r.error)
+      return r.id
+    })
+    room.updateSettings(ids[0], { undercovers: 1, mrWhites: 1 })
+    for (const id of ids) room.setReady(id, true)
+    expect(room.start(ids[0])).toBeNull()
+    vi.runOnlyPendingTimers() // reveal -> describing
+    walkDescribing(room)
+    vi.runOnlyPendingTimers() // discussion -> voting
+    const leaver = ids.find((id) => room.players.get(id)!.role === 'mrwhite')!
+    const leaverUser = room.players.get(leaver)!.userId!
+    voteOut(room, ids, leaver)
+    vi.runOnlyPendingTimers() // result -> mrwhite_guess
+    expect(room.phase).toBe('mrwhite_guess')
+    vi.runOnlyPendingTimers() // guess times out -> round 2
+    expect(room.round).toBe(2)
+    // the departing seat is the host: migrateHost must not re-elect them
+    for (const p of room.players.values()) p.isHost = p.id === leaver
+    room.removePlayer(leaver)
+    walkDescribing(room)
+    vi.runOnlyPendingTimers() // discussion -> voting
+    // `?.` not `!`: before the fix the leaver's seat is gone from the map, and
+    // this fixture must reach its assertions rather than die on a TypeError
+    const uc = ids.find((id) => room.players.get(id)?.role === 'undercover')!
+    voteOut(room, ids.filter((id) => room.players.get(id)?.alive), uc)
+    vi.runOnlyPendingTimers() // result -> game over
+    vi.useRealTimers()
+    expect(room.phase).toBe('game_over')
+    expect(room.winner).toBe('civilian')
+    return { room, ids, leaver, leaverUser, rec: rec! }
+  }
+
+  const users = ['u0', 'u1', 'u2', 'u3', 'u4']
+
+  it('records the seat of a player voted out who then left', () => {
+    const { rec, leaver } = playWithDeadLeaver(users)
+    expect(rec.players).toHaveLength(5)
+    expect(rec.players.find((p) => p.playerId === leaver)).toBeDefined()
+    expect(rec.players.find((p) => p.playerId === leaver)!.survived).toBe(false)
+  })
+
+  it('names them in the round that eliminated them', () => {
+    const { rec, leaverUser } = playWithDeadLeaver(users)
+    const summary = buildMatchSummary(rec)
+    expect(summary.rounds[0].eliminatedId).toBe(leaverUser)
+    expect(summary.rounds[0].revealedRole).toBe('mrwhite')
+  })
+
+  it('pays the civilians the correct-vote bonus for that round', () => {
+    const { rec } = playWithDeadLeaver(users)
+    const summary = buildMatchSummary(rec)
+    const awards = awardCoins({
+      winner: rec.winner,
+      players: rec.players.map((p) => ({ userId: p.userId!, role: p.role, survived: p.survived })),
+      rounds: summary.rounds.map((r) => ({
+        votes: r.votes, eliminatedId: r.eliminatedId, revealedRole: r.revealedRole,
+      })),
+    })
+    // finish 10 + win 20 + two correct votes (Mr. White in round 1, the
+    // undercover in round 2) at 5 each
+    for (const p of rec.players.filter((x) => x.role === 'civilian')) {
+      expect(awards[p.userId!]).toBe(40)
+    }
+  })
+
+  it('gives the leaver a match_players row they can open', () => {
+    const db = openDb(':memory:')
+    const accounts = ['P0', 'P1', 'P2', 'P3', 'P4'].map((n) => createDevUser(db, n).id)
+    const { rec, leaverUser } = playWithDeadLeaver(accounts)
+    recordMatch(db, buildMatchRecord(rec, {}, 'm-leaver'))
+    expect(getReplay(db, 'm-leaver', leaverUser)).not.toBeNull()
+  })
+
+  it('hands the host to a seat that is still at the table', () => {
+    const { room, leaver } = playWithDeadLeaver(users)
+    expect(room.players.has(leaver)).toBe(true)
+    expect(room.players.get(leaver)!.isHost).toBe(false)
+    const hosts = [...room.players.values()].filter((p) => p.isHost)
+    expect(hosts).toHaveLength(1)
+    expect(hosts[0].connected).toBe(true)
+    // the point of the handoff: the room can still start the next match
+    expect(room.playAgain(hosts[0].id)).toBeNull()
   })
 })

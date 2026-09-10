@@ -6,7 +6,38 @@
  *  `undefined`. One declaration, imported by both sides, so it cannot.
  *
  *  Only shapes the client is meant to see belong here. */
-import type { Role, Winner } from './types'
+import type { Role, Winner, WinReason } from './types'
+
+export type MatchSummary = {
+  players: {
+    userId: string; nickname: string; avatarIdx: number
+    role: Role; word?: string; survived: boolean
+  }[]
+  rounds: {
+    round: number
+    clues: { userId: string; text: string }[]
+    votes: { voterId: string; target: string }[]
+    counts: Record<string, number>
+    eliminatedId: string | null
+    revealedRole?: Role
+  }[]
+  mrWhiteGuess?: { userId: string; word: string; correct: boolean }
+}
+
+/** Everything the replay screen renders. `me` is the requesting player's own
+    seat — the endpoint is seat-gated, so there is always exactly one. */
+export type ReplayView = {
+  id: string
+  roomCode: string
+  endedAt: number
+  rounds: number
+  winner: Winner
+  /** absent for matches recorded before the reason was persisted, and for
+      endings the room could not attribute — render the side line alone. */
+  winReason?: WinReason
+  me: { role: Role; word: string | null; won: boolean; coins: number }
+  summary: MatchSummary
+}
 
 export type MatchListRow = {
   id: string; roomCode: string; endedAt: number; winner: Winner; rounds: number

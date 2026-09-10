@@ -87,6 +87,69 @@ describe('data routes', () => {
   })
 })
 
+describe('replay view', () => {
+  const matchId = 'replay-match'
+  let token = '', tokenA = '', tokenB = ''
+
+  beforeAll(async () => {
+    const a = await login('Người A')
+    const b = await login('Người B')
+    token = tokenA = a.token
+    tokenB = b.token
+    const seats = [
+      { userId: a.user.id, nickname: 'Người A', avatarIdx: 0, role: 'civilian' as const, word: 'phở', survived: true },
+      { userId: b.user.id, nickname: 'Người B', avatarIdx: 1, role: 'undercover' as const, word: 'bún', survived: false },
+    ]
+    recordMatch(db, {
+      id: matchId, roomCode: 'ABCD', startedAt: 0, endedAt: 5_000,
+      winner: 'civilian', winReason: 'exposed', rounds: 1, settings: DEFAULT_SETTINGS,
+      summary: {
+        players: seats,
+        rounds: [{
+          round: 1, clues: [{ userId: a.user.id, text: 'nóng' }],
+          votes: [{ voterId: a.user.id, target: b.user.id }],
+          counts: { [b.user.id]: 1 }, eliminatedId: b.user.id, revealedRole: 'undercover',
+        }],
+      },
+      players: [
+        { ...seats[0], won: true, coins: 12 },
+        { ...seats[1], won: false, coins: 0 },
+      ],
+    })
+  })
+
+  it('returns the header facts a replay needs, not just the summary', async () => {
+    const view = await (await get(`/api/matches/${matchId}`, token)).json()
+    expect(view.roomCode).toBe('ABCD')
+    expect(view.winner).toBe('civilian')
+    expect(view.me.won).toBe(true)
+    expect(typeof view.me.coins).toBe('number')
+    expect(view.summary.rounds.length).toBeGreaterThan(0)
+  })
+
+  it('still refuses a match the requester did not play', async () => {
+    const other = await login('Somebody Else')
+    expect((await get(`/api/matches/${matchId}`, other.token)).status).toBe(404)
+  })
+
+  it('gives each player their own seat in me', async () => {
+    // two players in one match: each sees their own role, word, won and coins
+    const a = await (await get(`/api/matches/${matchId}`, tokenA)).json()
+    const b = await (await get(`/api/matches/${matchId}`, tokenB)).json()
+    expect(a.me.role).not.toBe(b.me.role)
+    expect(a.me.won).not.toBe(b.me.won)
+    expect(a.me.word).toBe('phở')
+    expect(b.me.word).toBe('bún')
+    expect(a.me.coins).toBe(12)
+    expect(b.me.coins).toBe(0)
+  })
+
+  it('carries the reason the match ended', async () => {
+    const view = await (await get(`/api/matches/${matchId}`, token)).json()
+    expect(view.winReason).toBe('exposed')
+  })
+})
+
 describe('auth mode and leaderboard rank', () => {
   it('lets a guest sign in under google mode too', async () => {
     const savedMode = process.env.AUTH_MODE
