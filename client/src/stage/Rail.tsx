@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import type { RoomSettings } from '../../../shared/types'
+import { DEFAULT_SETTINGS, MIN_PLAYERS, SETTINGS_LIMITS, WORD_PACKS, PLACES, WEATHER_THEMES, maxUndercoversFor } from '../../../shared/types'
 import { useGame } from '../game'
 import { useT } from '../i18n'
 import { agentSVG, agentColor } from './rig'
@@ -6,7 +8,7 @@ import { Composer, useTier } from './Dock'
 import { settingsSummary, railTabsFor, nextRailTab, type RailTab } from './hud-format'
 
 /* ================= conversation rail ================= */
-export function ConvoRail({ open, close, myTurn, openSetup }: { open: boolean; close: () => void; myTurn: boolean; openSetup: () => void }) {
+export function ConvoRail({ open, close, myTurn }: { open: boolean; close: () => void; myTurn: boolean }) {
   const tier = useTier()
   const { state, chat } = useGame()
   const { t } = useT()
@@ -124,18 +126,156 @@ export function ConvoRail({ open, close, myTurn, openSetup }: { open: boolean; c
           </div>
         ))}
 
-        {tab === 'settings' && (
+        {/* the host edits in place; everyone else reads the rules of the coming
+            match at a glance, which is what a guest actually wants here */}
+        {tab === 'settings' && (state.you.isHost && state.phase === 'lobby' ? <SetupForm /> : (
           <>
             <div className="set-summary">
               {settingsSummary(state.settings, t).map((r) => <div key={r.k}><span className="k">{r.k}</span><span className="v">{r.v}</span></div>)}
             </div>
-            {state.you.isHost && <button className="btn sm" onClick={openSetup}>{t('edit_settings')}</button>}
+            <p className="hostnote">{t('setup_sub_guest', { host: state.players.find((p) => p.isHost)?.nickname ?? '?' })}</p>
           </>
-        )}
+        ))}
       </div>
       {/* the chat input lives at the rail's foot (proto-v3 #chatrow); during your
           clue turn the clue box takes over in the thumb dock instead */}
       {!myTurn && tab === 'chat' && <Composer myTurn={false} autoFocus={open && tier !== 'wide'} />}
     </aside>
+  )
+}
+
+/* ================= room setup, inline in the rail's settings tab =================
+   Was a centred modal that covered the scene; the controls are the same and the
+   `lobby:updateSettings` payloads are unchanged. Only the host in the lobby ever
+   renders it, so nothing here needs a disabled-for-guests branch. */
+function SetupForm() {
+  const { state, send } = useGame()
+  const { t } = useT()
+  const [timersOpen, setTimersOpen] = useState(false)
+  if (!state) return null
+  const { players, settings: s } = state
+  const badMax = maxUndercoversFor(Math.max(players.length, MIN_PLAYERS), s.mrWhites)
+  const patch = (p: Partial<RoomSettings>) => void send('lobby:updateSettings', p)
+
+  const step = (key: keyof typeof SETTINGS_LIMITS, val: number, inc: number, suffix = '') => {
+    const [lo, hi] = SETTINGS_LIMITS[key]
+    return (
+      <div className="step">
+        <button disabled={val <= lo} onClick={() => patch({ [key]: Math.max(lo, val - inc) })}>−</button>
+        <b>
+          {val}
+          {suffix}
+        </b>
+        <button disabled={val >= hi} onClick={() => patch({ [key]: Math.min(hi, val + inc) })}>+</button>
+      </div>
+    )
+  }
+
+  return (
+    <div className="setupform">
+      <h4>{t('sec_roles')}</h4>
+      <div className="rolerow">
+        <span className="rico">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#FF4D5E" strokeWidth="2" strokeLinecap="round">
+            <circle cx="12" cy="9" r="4" />
+            <path d="M3 10h5M16 10h5M12 2v3" />
+            <path d="M6 21c1-3.5 3.2-5 6-5s5 1.5 6 5" />
+          </svg>
+        </span>
+        <span className="rtxt">
+          <b>{t('rg_und')}</b>
+          <span>{t('undercover_sub')}</span>
+        </span>
+        {step('undercovers', s.undercovers, 1)}
+      </div>
+      <div className="rolerow">
+        <span className="rico">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#B48CFF" strokeWidth="2" strokeLinecap="round">
+            <path d="M4 7c2.5-2 13.5-2 16 0 .6 4.5-1 10-8 13C5 17 3.4 11.5 4 7z" />
+            <path d="M8.5 11.2c.5-.8 1.7-.8 2.2 0M13.3 11.2c.5-.8 1.7-.8 2.2 0M9 15c1.8 1.4 4.2 1.4 6 0" />
+          </svg>
+        </span>
+        <span className="rtxt">
+          <b>Mr. White</b>
+          <span>{t('mrwhite_sub')}</span>
+        </span>
+        {step('mrWhites', s.mrWhites, 1)}
+      </div>
+      <div className={`rolewarn ${s.undercovers > badMax ? 'on' : ''}`}>{t('role_warn', { max: badMax, n: Math.max(players.length, MIN_PLAYERS) })}</div>
+      <div className="chips">
+        <button className={`chip ${s.whiteNeverFirst ? 'on' : ''}`} disabled={s.mrWhites === 0} onClick={() => patch({ whiteNeverFirst: !s.whiteNeverFirst })}>
+          {t('set_white_not_first')}
+        </button>
+      </div>
+      <h4>{t('sec_words')}</h4>
+      <div className="chips">
+        {WORD_PACKS.map((wp) => (
+          <button key={wp} className={`chip ${s.wordPack === wp ? 'on' : ''}`} onClick={() => patch({ wordPack: wp })}>
+            {t(`pack_${wp}`)}
+          </button>
+        ))}
+      </div>
+      <h4>{t('sec_world')}</h4>
+      <div className="chips" style={{ marginBottom: 8 }}>
+        {['random', ...PLACES].map((k) => (
+          <button key={k} className={`chip ${(s.place ?? 'random') === k ? 'on' : ''}`} onClick={() => patch({ place: k as RoomSettings['place'] })}>
+            {t(k === 'random' ? 'random_pick' : `place_${k}`)}
+          </button>
+        ))}
+      </div>
+      <div className="chips">
+        {['random', ...WEATHER_THEMES].map((k) => (
+          <button key={k} className={`chip ${(s.weather ?? 'random') === k ? 'on' : ''}`} onClick={() => patch({ weather: k as RoomSettings['weather'] })}>
+            {t(k === 'random' ? 'random_pick' : `weather_${k}`)}
+          </button>
+        ))}
+      </div>
+      <button id="timershead" className={timersOpen ? 'open' : ''} onClick={() => setTimersOpen((v) => !v)}>
+        <b>{t('sec_timers')}</b>
+        <svg className="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+          <path d="M6 9l6 6 6-6" />
+        </svg>
+      </button>
+      <div id="timersbody" className={timersOpen ? 'open' : ''}>
+        <div className="trow">
+          <span>{t('set_describe')}</span>
+          {step('describeSecs', s.describeSecs, 10, 's')}
+        </div>
+        <div className="trow">
+          <span>{t('set_discussion')}</span>
+          {step('discussionSecs', s.discussionSecs, 30, 's')}
+        </div>
+        <div className="trow">
+          <span>{t('set_voting')}</span>
+          {step('votingSecs', s.votingSecs, 15, 's')}
+        </div>
+        <div className="trow">
+          <span>{t('set_guess')}</span>
+          {step('guessSecs', s.guessSecs, 5, 's')}
+        </div>
+      </div>
+      <div className="setupform-foot">
+        <button
+          className="linkbtn"
+          onClick={() =>
+            patch({
+              undercovers: DEFAULT_SETTINGS.undercovers,
+              mrWhites: DEFAULT_SETTINGS.mrWhites,
+              whiteNeverFirst: DEFAULT_SETTINGS.whiteNeverFirst,
+              describeSecs: DEFAULT_SETTINGS.describeSecs,
+              discussionSecs: DEFAULT_SETTINGS.discussionSecs,
+              votingSecs: DEFAULT_SETTINGS.votingSecs,
+              guessSecs: DEFAULT_SETTINGS.guessSecs,
+              wordPack: DEFAULT_SETTINGS.wordPack,
+              place: DEFAULT_SETTINGS.place,
+              weather: DEFAULT_SETTINGS.weather,
+            })
+          }
+        >
+          {t('reset_defaults')}
+        </button>
+        <span className="hostnote">{t('foot_host')}</span>
+      </div>
+    </div>
   )
 }
