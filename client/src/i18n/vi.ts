@@ -405,6 +405,32 @@ export const vi = {
   menu_lang: 'Ngôn ngữ',
   on: 'Bật',
   off: 'Tắt',
+
+  // ---- result sheet
+  res_you_won: 'Bạn thắng',
+  res_you_lost: 'Bạn thua',
+  res_side_won: 'Phe {side} thắng',
+  res_exposed: 'loại hết kẻ giả mạo ở vòng {n}',
+  res_survived: 'gián điệp sống sót',
+  res_guessed: 'Mr. White đoán đúng từ',
+  res_misguessed: 'Mr. White trượt cú đoán cuối',
+  res_outnumbered: 'phe Dân bị áp đảo',
+  res_deadlock: 'bỏ phiếu bế tắc',
+  res_earned: 'Nhận được',
+  res_total: 'Tổng · số dư {n}',
+  res_sign_in: 'Đăng nhập để nhận xu',
+  res_no_coins: 'Ván này không nhận xu',
+  coin_finish: 'Hoàn thành ván',
+  coin_win: 'Thắng',
+  coin_civilianCorrectVote: 'Bỏ phiếu đúng',
+  coin_undercoverWin: 'Gián điệp thắng',
+  coin_undercoverSurvive: 'Sống sót',
+  coin_mrWhiteWin: 'Mr. White thắng',
+  coin_mrWhiteEndgame: 'Trụ tới cuối',
+  coin_daily: 'Ván đầu hôm nay',
+  side_civilian: 'Dân',
+  side_undercover: 'Gián điệp',
+  side_mrwhite: 'Mr. White',
 }
 
 export type MsgKey = keyof typeof vi

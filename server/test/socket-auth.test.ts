@@ -109,6 +109,18 @@ describe('recording a finished match', () => {
 
     const goodIdx = badIdx === 0 ? 1 : 0
     await until(() => getUserMatches(db, users[goodIdx].user.id).length === 1)
+    // the game-over broadcast itself must carry each socket's own coins — this
+    // is what proves onMatchEnd's userId-keyed award map got turned into the
+    // playerId-keyed one Room indexes snapshots by, not just that the DB is
+    // right (that's asserted below via getUserMatches/getUserStats already)
+    await until(() => socks.every((_, i) => states[i].last?.payout != null))
+    const badPayout = states[badIdx].last!.payout!
+    const goodPayout = states[goodIdx].last!.payout!
+    expect(badPayout.lines.reduce((s, l) => s + l.n, 0)).toBeGreaterThan(0)
+    expect(goodPayout.lines.reduce((s, l) => s + l.n, 0)).toBeGreaterThan(0)
+    expect(badPayout).not.toEqual(goodPayout)
+    expect(badPayout.balance).toBe(getUserStats(db, users[badIdx].user.id).coins)
+    expect(goodPayout.balance).toBe(getUserStats(db, users[goodIdx].user.id).coins)
     const rows = getUserMatches(db, users[goodIdx].user.id)
     expect(rows[0].won).toBe(true)
     // Exact, not a loose lower bound: one round, one correct vote against the

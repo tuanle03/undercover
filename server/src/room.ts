@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type {
-  ChatMessage, ClientRoomState, ClueEntry, LastResult, Phase, Place, Role, RoomSettings, VoteRecord, WeatherTheme,
-  Winner,
+  ChatMessage, ClientRoomState, ClueEntry, CoinLine, LastResult, Phase, Place, Role, RoomSettings, VoteRecord,
+  WeatherTheme, WinReason, Winner,
 } from '../../shared/types'
 import { AVATAR_COUNT, DEFAULT_SETTINGS, MAX_PLAYERS, PLACES, WEATHER_THEMES } from '../../shared/types'
 import {
@@ -61,7 +61,7 @@ export type MatchEndRecord = {
   mrWhiteGuess?: { playerId: string; word: string; correct: boolean }
 }
 
-export type MatchEndFn = (rec: MatchEndRecord) => void
+export type MatchEndFn = (rec: MatchEndRecord) => Record<string, { lines: CoinLine[]; balance: number }>
 
 export class Room {
   phase: Phase = 'lobby'
@@ -73,7 +73,12 @@ export class Room {
   weather?: WeatherTheme
   place?: Place
   lastResult?: LastResult
+  /** the round lastResult was produced in — a stale lastResult from an earlier
+      round must not be read as if it decided the current one */
+  private lastResultRound?: number
   winner?: Winner
+  private winReason?: WinReason
+  private payouts: Record<string, { lines: CoinLine[]; balance: number }> = {}
   turnOrder: string[] = []
   turnIndex = 0
   descriptions: Record<string, string> = {}
@@ -94,6 +99,9 @@ export class Room {
   protected mrWhiteGuess?: { playerId: string; word: string; correct: boolean }
   /** who owes the table a guess right now — the eliminated Mr. White, or the last one standing */
   protected guesserId: string | null = null
+  /** a last-stand guess that lost it — wrong, or the clock ran out — so the
+      derivation below can't mistake the deciding vote for an exposure */
+  protected lastStandMiss = false
 
   constructor(
     public code: string,
@@ -273,6 +281,12 @@ export class Room {
       guesserId: this.phase === 'mrwhite_guess' ? this.guesserId ?? undefined : undefined,
       winner: this.winner,
       revealAll: this.phase === 'game_over' ? this.revealAll : undefined,
+      winReason: this.phase === 'game_over' ? this.winReason : undefined,
+      payout: this.phase === 'game_over' ? this.payouts[id] : undefined,
+      mrWhiteGuess:
+        this.phase === 'game_over' && this.mrWhiteGuess
+          ? { playerId: this.mrWhiteGuess.playerId, word: this.mrWhiteGuess.word }
+          : undefined,
     }
   }
 
@@ -463,6 +477,7 @@ export class Room {
     this.startedSeats = players.length
     this.roundHistory = []
     this.mrWhiteGuess = undefined
+    this.lastStandMiss = false
     this.guesserId = null
     /* scores are the room's running scoreboard, not the match's — they carry
        across matches. Coins and the match record are derived from `winner`, not
@@ -470,6 +485,7 @@ export class Room {
     this.winner = undefined
     this.revealAll = undefined
     this.lastResult = undefined
+    this.lastResultRound = undefined
     this.clueLog = []
     this.threads.clear()
     this.rerollsLeft = 2
@@ -661,6 +677,7 @@ export class Room {
       eliminatedId,
       revealedRole: eliminatedId ? this.players.get(eliminatedId)?.role : undefined,
     }
+    this.lastResultRound = this.round
     this.roundHistory.push({
       round: this.round,
       clues: this.clueLog
@@ -720,6 +737,11 @@ export class Room {
       : undefined
     if (lastStandMw && this.mrWhiteGuess?.playerId !== lastStandMw.id) {
       this.guesserId = lastStandMw.id
+      /* set at entry, not at the guess/timeout exits: a last-stand Mr. White
+         can also just leave (forfeit, via room:leave or the disconnect grace
+         timer), which skips both exits and would otherwise reach gameOver
+         with the flag never set. Entry covers every way out. */
+      this.lastStandMiss = true
       this.setPhase('mrwhite_guess', this.settings.guessSecs, () =>
         this.gameOver(lastStandWinner([...this.players.values()])),
       )
@@ -744,6 +766,7 @@ export class Room {
     const isLastStandGuesser = p.alive && mrWhiteLastStand([...this.players.values()])
     this.mrWhiteGuess = { playerId: p.id, word, correct }
     if (correct) {
+      this.lastStandMiss = false // disproved — the flag was speculative, set at entry
       this.gameOver('mrwhite')
     } else if (isLastStandGuesser) {
       this.gameOver(lastStandWinner([...this.players.values()]))
@@ -776,6 +799,19 @@ export class Room {
   protected gameOver(winner: Winner): void {
     this.flushRound()
     this.winner = winner
+    const aliveCivilians = [...this.players.values()].filter((p) => p.alive && p.role === 'civilian').length
+    const aliveUndercovers = [...this.players.values()].filter((p) => p.alive && p.role === 'undercover').length
+    this.winReason =
+      this.mrWhiteGuess?.correct ? 'guessed'
+      /* mrwhite can only win here because the other last-stand survivor quit
+         mid-guess (a failed last stand never produces winner === 'mrwhite' —
+         lastStandWinner only returns 'civilian' | 'undercover') — the flag is
+         stale in that case, so this check must come before it. */
+      : winner === 'mrwhite' ? 'outnumbered'
+      : this.lastStandMiss ? 'misguessed'
+      : winner === 'undercover' ? (aliveUndercovers > aliveCivilians ? 'outnumbered' : 'survived')
+      : !this.lastResult || this.lastResultRound !== this.round ? undefined
+      : this.lastResult.eliminatedId ? 'exposed' : 'deadlock'
     for (const player of this.players.values()) {
       if (
         (winner === 'civilian' && player.role === 'civilian') ||
@@ -788,8 +824,7 @@ export class Room {
     this.revealAll = [...this.players.values()]
       .sort((a, b) => a.joinOrder - b.joinOrder)
       .map((p) => ({ playerId: p.id, role: p.role!, word: p.word }))
-    this.setPhase('game_over', null)
-    this.onMatchEnd?.({
+    this.payouts = this.onMatchEnd?.({
       code: this.code,
       startedAt: this.startedAt,
       endedAt: Date.now(),
@@ -810,7 +845,8 @@ export class Room {
         })),
       history: this.roundHistory,
       mrWhiteGuess: this.mrWhiteGuess,
-    })
+    }) ?? {}
+    this.setPhase('game_over', null)
   }
 
   playAgain(byId: string): string | null {
@@ -834,7 +870,11 @@ export class Room {
     this.round = 0
     this.winner = undefined
     this.revealAll = undefined
+    this.winReason = undefined
+    this.lastStandMiss = false
+    this.payouts = {}
     this.lastResult = undefined
+    this.lastResultRound = undefined
     this.guesserId = null
     this.chat = []
     this.turnOrder = []

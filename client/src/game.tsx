@@ -39,6 +39,10 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const typingTimers = useRef(new Map<string, number>())
   /* after leave(), stray room:state events must not re-save the old session */
   const leftRef = useRef(false)
+  /* room:state is subscribed once below (see the deps comment on that effect),
+     so the handler can't read `state` to detect the game_over transition —
+     it would close over the stale value from mount. Track it here instead. */
+  const prevPhaseRef = useRef<string | null>(null)
 
   const lastChatByPlayer = useMemo(() => {
     const map: Record<string, ChatMessage> = {}
@@ -55,6 +59,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
       if (leftRef.current) return
       setState(st)
       saveSession(st.you.id, st.code)
+      if (st.phase === 'game_over' && prevPhaseRef.current !== 'game_over') void refresh()
+      prevPhaseRef.current = st.phase
     })
     s.on('chat:history', (ms: ChatMessage[]) => setChat(ms))
     s.on('chat:message', (m: ChatMessage) => {

@@ -12,6 +12,7 @@ import { Banner, HudTop, MenuSheet, WordPill, copyInvite, toast } from './Hud'
 import { Dock } from './Dock'
 import { Modal } from './Modal'
 import { ConvoRail } from './Rail'
+import { ResultSheet } from './ResultSheet'
 
 /* server phase -> the mockup's stage class */
 const PHASE_CLASS: Record<Phase, string> = {
@@ -454,7 +455,7 @@ export default function Stage() {
 
       <MrWhiteCard left={left} />
 
-      <GameOverCard />
+      <ResultSheet />
 
       <HudTop left={left} onMenu={() => setMenuOpen(true)} connected={game.connected} />
       <WordPill />
@@ -657,47 +658,6 @@ function MrWhiteCard({ left }: { left: number }) {
         )}
         <div id="whitetimer">00:{String(Math.max(0, left)).padStart(2, '0')}</div>
       </div>
-    </div>
-  )
-}
-
-/* ================= game over ================= */
-function GameOverCard() {
-  const { state, send } = useGame()
-  const { t } = useT()
-  if (!state) return null
-  const winner = state.winner
-  const civWord = state.revealAll?.find((r) => r.role === 'civilian')?.word
-  const undWord = state.revealAll?.find((r) => r.role === 'undercover')?.word
-  return (
-    <div id="gameoverui">
-      <div id="gobanner">
-        <h2 style={winner === 'undercover' ? { color: '#FF4D5E' } : winner === 'mrwhite' ? { color: '#B48CFF' } : undefined}>
-          {winner ? t(`win_${winner}`) : ''}
-        </h2>
-        <p>{winner ? t(`win_sub_${winner}`) : ''}</p>
-      </div>
-      <div id="wordreveal">
-        {civWord && (
-          <div className="wchip">
-            <small>{t('civ_word')}</small>
-            <span>{civWord}</span>
-          </div>
-        )}
-        {undWord && (
-          <div className="wchip und">
-            <small>{t('und_word')}</small>
-            <span>{undWord}</span>
-          </div>
-        )}
-      </div>
-      {state.you.isHost ? (
-        <button id="replaybtn" onClick={() => void send('game:playAgain')}>
-          {t('play_again')}
-        </button>
-      ) : (
-        <p style={{ fontSize: 13, color: 'var(--txt-dim)', fontWeight: 700 }}>{t('wait_host_replay')}</p>
-      )}
     </div>
   )
 }

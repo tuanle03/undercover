@@ -1,4 +1,4 @@
-import type { Role, Winner } from '../../shared/types'
+import type { Role, Winner, CoinLine } from '../../shared/types'
 
 /** Every number the economy is balanced with. Tuning happens here and nowhere else. */
 export const COIN_TABLE = {
@@ -32,15 +32,15 @@ const isWinner = (winner: Winner, role: Role): boolean =>
   : winner === 'undercover' ? role === 'undercover'
   : role === 'mrwhite'
 
-export function awardCoins(input: CoinInput): Record<string, number> {
+export function awardCoinLines(input: CoinInput): Record<string, CoinLine[]> {
   const daily = new Set(input.dailyBonusFor ?? [])
   const aliveAtEnd = input.players.filter((p) => p.survived).length
-  const out: Record<string, number> = {}
+  const out: Record<string, CoinLine[]> = {}
 
   for (const p of input.players) {
-    let n = COIN_TABLE.finish
+    const lines: CoinLine[] = [{ key: 'finish', n: COIN_TABLE.finish }]
     const won = isWinner(input.winner, p.role)
-    if (won) n += COIN_TABLE.win
+    if (won) lines.push({ key: 'win', n: COIN_TABLE.win })
 
     if (p.role === 'civilian') {
       let bonus = 0
@@ -52,21 +52,29 @@ export function awardCoins(input: CoinInput): Record<string, number> {
           bonus += COIN_TABLE.civilianCorrectVote
         }
       }
-      n += Math.min(COIN_TABLE.civilianVoteCap, bonus)
+      const capped = Math.min(COIN_TABLE.civilianVoteCap, bonus)
+      if (capped > 0) lines.push({ key: 'civilianCorrectVote', n: capped })
     }
 
     if (p.role === 'undercover') {
-      if (won) n += COIN_TABLE.undercoverWin
-      if (p.survived) n += COIN_TABLE.undercoverSurvive
+      if (won) lines.push({ key: 'undercoverWin', n: COIN_TABLE.undercoverWin })
+      if (p.survived) lines.push({ key: 'undercoverSurvive', n: COIN_TABLE.undercoverSurvive })
     }
 
     if (p.role === 'mrwhite') {
-      if (input.winner === 'mrwhite') n += COIN_TABLE.mrWhiteWin
-      if (p.survived && aliveAtEnd <= 3) n += COIN_TABLE.mrWhiteEndgame
+      if (input.winner === 'mrwhite') lines.push({ key: 'mrWhiteWin', n: COIN_TABLE.mrWhiteWin })
+      if (p.survived && aliveAtEnd <= 3) lines.push({ key: 'mrWhiteEndgame', n: COIN_TABLE.mrWhiteEndgame })
     }
 
-    if (daily.has(p.userId)) n += COIN_TABLE.daily
-    out[p.userId] = n
+    if (daily.has(p.userId)) lines.push({ key: 'daily', n: COIN_TABLE.daily })
+    out[p.userId] = lines
   }
+  return out
+}
+
+export function awardCoins(input: CoinInput): Record<string, number> {
+  const lines = awardCoinLines(input)
+  const out: Record<string, number> = {}
+  for (const id of Object.keys(lines)) out[id] = lines[id].reduce((s, l) => s + l.n, 0)
   return out
 }

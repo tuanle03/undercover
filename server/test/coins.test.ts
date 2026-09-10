@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { COIN_TABLE, awardCoins, type CoinInput } from '../src/coins'
+import { COIN_TABLE, awardCoins, awardCoinLines, type CoinInput } from '../src/coins'
 
 // userId values are deliberately shaped like the account-id space (prefixed
 // "user-"), distinct from the raw room-player-id space used in the negative
@@ -97,5 +97,61 @@ describe('awardCoins', () => {
     const got = awardCoins(base({ dailyBonusFor: ['user-c1'] }))
     expect(got['user-c1']).toBe(COIN_TABLE.finish + COIN_TABLE.win + COIN_TABLE.daily)
     expect(got['user-c2']).toBe(COIN_TABLE.finish + COIN_TABLE.win)
+  })
+})
+
+describe('awardCoinLines', () => {
+  it('keeps the totals the pre-refactor awardCoins produced', () => {
+    const totals = awardCoins({
+      winner: 'civilian',
+      players: [
+        { userId: 'u1', role: 'civilian', survived: true },
+        { userId: 'u2', role: 'undercover', survived: false },
+      ],
+      rounds: [
+        { votes: [{ voterId: 'u1', target: 'u2' }], eliminatedId: 'u2', revealedRole: 'undercover' },
+      ],
+      dailyBonusFor: ['u1'],
+    })
+    // finish + win + one correct vote + daily
+    expect(totals.u1).toBe(COIN_TABLE.finish + COIN_TABLE.win + COIN_TABLE.civilianCorrectVote + COIN_TABLE.daily)
+    // finish only: lost, did not survive, no daily
+    expect(totals.u2).toBe(COIN_TABLE.finish)
+  })
+
+  it('names every line it awards', () => {
+    const lines = awardCoinLines({
+      winner: 'civilian',
+      players: [{ userId: 'u1', role: 'civilian', survived: true }],
+      rounds: [{ votes: [{ voterId: 'u1', target: 'x' }], eliminatedId: 'x', revealedRole: 'undercover' }],
+      dailyBonusFor: ['u1'],
+    })
+    expect(lines.u1.map((l) => l.key)).toEqual(['finish', 'win', 'civilianCorrectVote', 'daily'])
+    expect(lines.u1.find((l) => l.key === 'finish')!.n).toBe(COIN_TABLE.finish)
+  })
+
+  it('collapses the capped civilian bonus into a single line', () => {
+    const rounds = [1, 2, 3, 4].map((i) => ({
+      votes: [{ voterId: 'u1', target: `bad${i}` }],
+      eliminatedId: `bad${i}`,
+      revealedRole: 'undercover' as const,
+    }))
+    const lines = awardCoinLines({
+      winner: 'civilian',
+      players: [{ userId: 'u1', role: 'civilian', survived: true }],
+      rounds,
+    })
+    const bonus = lines.u1.filter((l) => l.key === 'civilianCorrectVote')
+    expect(bonus).toHaveLength(1)
+    expect(bonus[0].n).toBe(COIN_TABLE.civilianVoteCap)
+  })
+
+  it('omits lines worth nothing', () => {
+    const lines = awardCoinLines({
+      winner: 'undercover',
+      players: [{ userId: 'u1', role: 'civilian', survived: false }],
+      rounds: [],
+    })
+    expect(lines.u1.map((l) => l.key)).toEqual(['finish'])
   })
 })
