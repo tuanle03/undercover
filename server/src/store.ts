@@ -1,6 +1,12 @@
 import { randomBytes, randomUUID } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
 import { AVATAR_COUNT, type Role, type RoomSettings, type Winner } from '../../shared/types'
+/* Wire shapes live in shared/ so the client reads the same declaration the SQL
+   mappers below write. Re-exported here because that is where callers look. */
+import type {
+  LeaderboardResult, LeaderRow, MatchListRow, RoleStat, Stats,
+} from '../../shared/wire'
+export type { LeaderboardResult, LeaderRow, MatchListRow, RoleStat, Stats }
 
 export const SESSION_MS = 30 * 24 * 60 * 60 * 1000
 const SLIDE_AFTER_MS = 5 * 24 * 60 * 60 * 1000
@@ -207,11 +213,6 @@ export function recordMatch(db: DatabaseSync, rec: MatchRecord): void {
   }
 }
 
-export type MatchListRow = {
-  id: string; roomCode: string; endedAt: number; winner: Winner; rounds: number
-  role: Role; word: string | null; survived: boolean; won: boolean; coins: number
-}
-
 export function getUserMatches(
   db: DatabaseSync,
   userId: string,
@@ -240,12 +241,6 @@ export function getMatchSummary(db: DatabaseSync, matchId: string, viewerId: str
   const row = db.prepare('SELECT summary_json FROM matches WHERE id = ?')
     .get(matchId) as { summary_json: string } | undefined
   return row ? (JSON.parse(row.summary_json) as MatchSummary) : null
-}
-
-export type RoleStat = { role: Role; played: number; won: number }
-export type Stats = {
-  played: number; won: number; coins: number
-  byRole: RoleStat[]; streak: number; bestStreak: number
 }
 
 export function getUserStats(db: DatabaseSync, userId: string): Stats {
@@ -282,11 +277,6 @@ export function getUserStats(db: DatabaseSync, userId: string): Stats {
   }
 }
 
-export type LeaderRow = {
-  userId: string; displayName: string; avatarIdx: number
-  coins: number; wins: number; played: number
-}
-
 export function getLeaderboard(db: DatabaseSync, sort: 'coins' | 'wins', limit = 50): LeaderRow[] {
   const order = sort === 'wins' ? 'wins DESC, u.coins DESC, u.id' : 'u.coins DESC, wins DESC, u.id'
   const rows = db.prepare(
@@ -300,8 +290,6 @@ export function getLeaderboard(db: DatabaseSync, sort: 'coins' | 'wins', limit =
     coins: r.coins, wins: r.wins, played: r.played,
   }))
 }
-
-export type LeaderboardResult = { rows: LeaderRow[]; me?: LeaderRow & { rank: number } }
 
 /** 1-based position under the SAME ordering getLeaderboard uses, so a rank
     never disagrees with the list it is shown against. */
