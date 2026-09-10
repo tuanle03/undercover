@@ -20,7 +20,7 @@ const roleClass = (r: Role) => (r === 'civilian' ? 'civ' : r === 'undercover' ? 
     pair leaves a fractional viewport matching NEITHER, so CSS and JS would
     disagree about which layout is on. Both layers key off the same expression. */
 const WIDE = '(min-width:900px)'
-export function useNarrow(): boolean {
+function useNarrow(): boolean {
   const [narrow, setNarrow] = useState(() => !matchMedia(WIDE).matches)
   useEffect(() => {
     const mq = matchMedia(WIDE)
