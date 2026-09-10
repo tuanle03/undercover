@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../auth'
+import { LangSwitch } from '../components/AppShell'
 import { useT } from '../i18n'
 
 const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined
@@ -37,6 +38,7 @@ export default function Login() {
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
+    if (busy) return
     const trimmed = name.trim()
     if (trimmed.length < 2) return setError(t('login_name_short'))
     setBusy(true)
@@ -46,6 +48,7 @@ export default function Login() {
 
   return (
     <div className="login">
+      <LangSwitch />
       <section className="login-pitch">
         <div className="u-label">{t('login_eyebrow')}</div>
         <h1>{t('app_title')}</h1>
