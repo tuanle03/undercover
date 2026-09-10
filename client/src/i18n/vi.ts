@@ -51,7 +51,7 @@ export const vi = {
   replay_guess: '{name} đoán "{word}" {result}',
   replay_out_norole: '{name} bị loại',
   replay_guess_right: '{name} đoán đúng "{word}"',
-  replay_guess_wrong: '{name} đoán "{word}" — sai',
+  replay_guess_wrong: '{name} đoán sai "{word}"',
   replay_earned: 'Nhận được',
   back: '← Quay lại',
   replay_gone: 'Không tìm thấy ván này',

@@ -59,4 +59,12 @@ describe('replayHeadline / replayReason', () => {
     // {n} is the match's round count, not the number of recorded rounds
     expect(replayReason(view, t)).toBe('res_side_won{side=side_civilian} — res_exposed{n=3}')
   })
+
+  it('reports the recorded result, not one re-derived from the role', () => {
+    // me.role civilian + winner civilian would derive a win, but the record —
+    // written with the payout in one pass — says otherwise. The record wins,
+    // or the screen says "you won" beside a zero payout.
+    const lost = { ...view, me: { ...view.me, won: false, coins: 0 } }
+    expect(replayHeadline(lost, t)).toEqual({ text: 'res_you_lost', won: false })
+  })
 })
