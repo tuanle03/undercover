@@ -116,6 +116,11 @@ html[data-vw="phone"] #stage .wordpill+.banner{top:calc(144px + var(--sa-t))}
 .dock .mic.open{color:var(--safe);border-color:rgba(61,220,151,.5);background:rgba(61,220,151,.12)}
 .dock .mic.live{color:var(--safe);border-color:var(--safe);box-shadow:0 0 0 3px rgba(61,220,151,.16),0 0 14px rgba(61,220,151,.35)}
 .dock .mic:disabled{opacity:.4}
+/* The dock's icon buttons match the mic's box (52 / r16) rather than the global
+   .btn.icon 44 / r12: three different heights in one row was what made it look
+   unbalanced, and equal flanks are also what let the primary centre exactly. */
+.dock .btn.icon{width:52px;min-height:52px;border-radius:16px}
+.dock .btn.icon svg{width:22px;height:22px}
 .dock .chatbtn{position:relative}
 .dock .chatbtn .n{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--lamp);color:var(--lamp-ink);
   font-size:11px;font-family:var(--disp);font-weight:800;display:none;place-items:center}
@@ -127,11 +132,17 @@ html[data-vw="phone"] #stage .dock .btn.lg{min-height:52px;font-size:16px;paddin
    one row was what made it look unbalanced. No #stage needed: (0,3,1) already beats
    .btn.icon's (0,2,0), and an id here would only invite the override bug this file
    has hit before. */
-html[data-vw="phone"] .dock .btn.icon{width:52px;min-height:52px;border-radius:16px}
-html[data-vw="phone"] .dock .btn.icon svg{width:22px;height:22px}
 /* Only the lobby row: the discussion row has a .status already taking the slack, and
    two flex:1 siblings would split it and squeeze the text. */
 html[data-vw="phone"] .dock.lobby .btn.lg{flex:1}
+/* Wider than a phone the lobby row is only [chat] [primary] [mic] — and with the
+   settings line gone there is nothing taking the slack, so they collapsed into the
+   left corner of a 1164px bar. Auto margins centre the primary while leaving chat at
+   the left and the mic at the right, which is where every other phase's dock puts
+   them (their .status spacer does the same job) — so the mic does not slide sideways
+   the moment the match starts. */
+.dock.lobby .btn.lg{margin-left:auto;margin-right:auto}
+.dock.lobby:not(:has(.chatbtn))::before{content:"";width:52px;flex:none}
 html[data-vw="land"] .dock{padding-top:6px;padding-bottom:calc(8px + var(--sa-b))}
 
 /* ---------- sheets (menu, confirm) ---------- */
