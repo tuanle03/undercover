@@ -8,16 +8,8 @@ import { relativeDay, winRate } from '../profile-format'
 import { tierFor } from '../../../shared/tier'
 import AppShell from '../components/AppShell'
 import EditProfile from './EditProfile'
-import type { Role, Winner } from '../../../shared/types'
-
-type Stats = {
-  played: number; won: number; coins: number; streak: number; bestStreak: number
-  byRole: { role: Role; played: number; won: number }[]
-}
-type MatchRow = {
-  id: string; roomCode: string; endedAt: number; winner: Winner; rounds: number
-  role: Role; word: string | null; survived: boolean; won: boolean; coins: number
-}
+import type { Role } from '../../../shared/types'
+import type { LeaderboardResult, MatchListRow, Stats } from '../../../shared/wire'
 type Summary = {
   players: { userId: string; nickname: string; avatarIdx: number; role: Role; word?: string; survived: boolean }[]
   rounds: {
@@ -34,13 +26,17 @@ type Summary = {
 const ROLES: Role[] = ['civilian', 'undercover', 'mrwhite']
 const roleClass = (r: Role) => (r === 'civilian' ? 'civ' : r === 'undercover' ? 'uc' : 'mw')
 
-/** 899px is ui.css's own shell breakpoint. The tabs need JS, not a media query:
-    the spec asks for only the active panel to exist, not for the other to be hidden. */
+/** 900px is ui.css's own shell breakpoint. The tabs need JS, not a media query:
+    the spec asks for only the active panel to exist, not for the other to be hidden.
+    Negating min-width is not a style choice: a max-width:899px / min-width:900px
+    pair leaves a fractional viewport matching NEITHER, so CSS and JS would
+    disagree about which layout is on. Both layers key off the same expression. */
+const WIDE = '(min-width:900px)'
 function useNarrow(): boolean {
-  const [narrow, setNarrow] = useState(() => matchMedia('(max-width:899px)').matches)
+  const [narrow, setNarrow] = useState(() => !matchMedia(WIDE).matches)
   useEffect(() => {
-    const mq = matchMedia('(max-width:899px)')
-    const sync = () => setNarrow(mq.matches)
+    const mq = matchMedia(WIDE)
+    const sync = () => setNarrow(!mq.matches)
     mq.addEventListener('change', sync)
     return () => mq.removeEventListener('change', sync)
   }, [])
@@ -56,7 +52,7 @@ export default function Profile() {
   const [stats, setStats] = useState<Stats | null>(null)
   // null is "not known yet / the fetch failed", [] is "no matches". A failed
   // request must not render as a fact about the player's record.
-  const [matches, setMatches] = useState<MatchRow[] | null>(null)
+  const [matches, setMatches] = useState<MatchListRow[] | null>(null)
   const [rank, setRank] = useState<number | null>(null)
   const [summary, setSummary] = useState<Summary | null>(null)
   const [editing, setEditing] = useState(false)
@@ -64,8 +60,8 @@ export default function Profile() {
   useEffect(() => {
     // Three independent panels — one failing endpoint must not blank the screen.
     api<Stats>('/api/me/stats').then(setStats).catch(() => {})
-    api<MatchRow[]>('/api/me/matches?limit=20').then(setMatches).catch(() => {})
-    api<{ me?: { rank: number } }>('/api/leaderboard').then((b) => setRank(b.me?.rank ?? null)).catch(() => {})
+    api<MatchListRow[]>('/api/me/matches?limit=20').then(setMatches).catch(() => {})
+    api<LeaderboardResult>('/api/leaderboard').then((b) => setRank(b.me?.rank ?? null)).catch(() => {})
   }, [])
 
   /* /me/history/:id keeps the phase-2 replay overlay alive until phase 4 gives

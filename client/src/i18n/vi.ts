@@ -9,7 +9,6 @@ export const vi = {
   tier_silver: 'Bạc',
   tier_gold: 'Vàng',
   you: 'Bạn',
-  back: '← Quay lại',
   leave_room: 'Rời phòng',
   leave_title: 'Rời phòng?',
   leave_body: 'Bạn có thể quay lại bằng link phòng chừng nào ván chưa kết thúc.',
@@ -23,8 +22,6 @@ export const vi = {
   login_enter: 'Vào chơi',
   login_name_short: 'Tên cần ít nhất 2 ký tự',
   login_failed: 'Đăng nhập thất bại, thử lại',
-  login_guest: 'Chơi ngay',
-  login_guest_hint: 'Tài khoản gắn với thiết bị này. Xoá dữ liệu trình duyệt là mất.',
   logout: 'Đăng xuất',
 
   // ---- profile / history / leaderboard
@@ -32,7 +29,6 @@ export const vi = {
   save: 'Lưu',
   tab_stats: 'Thống kê',
   tab_history: 'Lịch sử',
-  tab_board: 'Xếp hạng',
   stat_played: 'Ván',
   stat_winrate: 'Thắng %',
   stat_streak: 'Chuỗi',
@@ -44,6 +40,8 @@ export const vi = {
   prof_best_streak: 'kỷ lục {n}',
   prof_guest_caveat: 'Lưu ý: tài khoản khách chỉ tồn tại trên trình duyệt đã tạo ra nó',
   prof_cancel: 'Huỷ',
+  // today/yesterday are read as PROPERTIES off the dictionary by
+  // profile-format.ts's relativeDay — no t('today') exists to grep for.
   today: 'Hôm nay',
   yesterday: 'Hôm qua',
   replay_title: 'Phòng {code}',
@@ -56,6 +54,8 @@ export const vi = {
   rank_player: 'Người chơi',
   rank_wins: 'Thắng',
   rank_played: 'ván',
+  rank_failed: 'Không tải được bảng xếp hạng',
+  rank_retry: 'Thử lại',
 
   // ---- home
   your_name: 'Tên của bạn',
@@ -354,7 +354,7 @@ export const vi = {
   sys_word_rerolled: '🔁 Host đã đổi bộ từ mới',
 
   // ---- server error codes
-  err_NAME_LENGTH: 'Tên phải từ 1-20 ký tự',
+  err_NAME_LENGTH: 'Tên phải từ 2-20 ký tự',
   err_GAME_IN_PROGRESS: 'Phòng đang chơi — thử lại sau ván này',
   err_ROOM_FULL: 'Phòng đã đầy (10 người)',
   err_NAME_TAKEN: 'Tên đã có người dùng trong phòng',

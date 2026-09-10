@@ -11,18 +11,12 @@
   --s3: #273052;
   --line: #2a3354;
   --text: #f2f4ff;
-  --muted: #8c93b8;
   --accent: #ff4d5e;
   --info: #4dd6ff;
 
   /* type */
   --home-disp: 'Baloo 2', system-ui, sans-serif;
   --home-body: 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
-
-  /* shape / motion */
-  --radius: 16px;
-  --dur-tap: 80ms;
-  --dur-micro: 180ms;
 }
 
 * { box-sizing: border-box; margin: 0; }

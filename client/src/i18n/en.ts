@@ -10,7 +10,6 @@ export const en: Record<MsgKey, string> = {
   tier_silver: 'Silver',
   tier_gold: 'Gold',
   you: 'You',
-  back: '← Back',
   leave_room: 'Leave room',
   leave_title: 'Leave the room?',
   leave_body: 'You can come back with the room link while the match is still running.',
@@ -23,15 +22,12 @@ export const en: Record<MsgKey, string> = {
   login_enter: 'Play',
   login_name_short: 'Name needs at least 2 characters',
   login_failed: 'Sign-in failed, try again',
-  login_guest: 'Play now',
-  login_guest_hint: 'Your account lives on this device. Clearing browser data loses it.',
   logout: 'Sign out',
 
   edit_profile: 'Edit profile',
   save: 'Save',
   tab_stats: 'Stats',
   tab_history: 'History',
-  tab_board: 'Ranking',
   stat_played: 'Matches',
   stat_winrate: 'Win %',
   stat_streak: 'Streak',
@@ -43,6 +39,8 @@ export const en: Record<MsgKey, string> = {
   prof_best_streak: 'best {n}',
   prof_guest_caveat: 'Note: a guest account exists only in the browser that created it',
   prof_cancel: 'Cancel',
+  // today/yesterday are read as PROPERTIES off the dictionary by
+  // profile-format.ts's relativeDay — no t('today') exists to grep for.
   today: 'Today',
   yesterday: 'Yesterday',
   replay_title: 'Room {code}',
@@ -55,6 +53,8 @@ export const en: Record<MsgKey, string> = {
   rank_player: 'Player',
   rank_wins: 'Wins',
   rank_played: 'played',
+  rank_failed: 'Could not load the leaderboard',
+  rank_retry: 'Try again',
 
   your_name: 'Your name',
   home_rules_line: '4 players to start, 10 at most',
@@ -333,7 +333,7 @@ export const en: Record<MsgKey, string> = {
   sys_player_left: '{name} left the game ({role})',
   sys_word_rerolled: '🔁 The host drew a new word pair',
 
-  err_NAME_LENGTH: 'Name must be 1-20 characters',
+  err_NAME_LENGTH: 'Name must be 2-20 characters',
   err_GAME_IN_PROGRESS: 'Game in progress — try again after this round',
   err_ROOM_FULL: 'Room is full (10 players)',
   err_NAME_TAKEN: 'That name is already taken in this room',

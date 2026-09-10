@@ -11,12 +11,7 @@ import { tierFor } from '../../../shared/tier'
 import { normalizeCode, setSlot, toSlots } from './code-input'
 import AppShell from '../components/AppShell'
 import type { Role } from '../../../shared/types'
-
-type Stats = { played: number; won: number; coins: number; streak: number }
-type MatchRow = {
-  id: string; roomCode: string; endedAt: number; rounds: number
-  role: Role; word: string | null; won: boolean; coins: number
-}
+import type { LeaderboardResult, MatchListRow, Stats } from '../../../shared/wire'
 
 const roleClass = (r: Role) => (r === 'civilian' ? 'civ' : r === 'undercover' ? 'uc' : 'mw')
 
@@ -33,7 +28,7 @@ export default function Home() {
   const [busy, setBusy] = useState(false)
   const [how, setHow] = useState(false)
   const [stats, setStats] = useState<Stats | null>(null)
-  const [last, setLast] = useState<MatchRow | null>(null)
+  const [last, setLast] = useState<MatchListRow | null>(null)
   const [rank, setRank] = useState<number | null>(null)
   const boxes = useRef<(HTMLInputElement | null)[]>([])
   const goBtn = useRef<HTMLButtonElement | null>(null)
@@ -42,8 +37,8 @@ export default function Home() {
   useEffect(() => {
     // Three independent panels — one failing endpoint must not blank the screen.
     api<Stats>('/api/me/stats').then(setStats).catch(() => {})
-    api<MatchRow[]>('/api/me/matches?limit=1').then((r) => setLast(r[0] ?? null)).catch(() => {})
-    api<{ me?: { rank: number } }>('/api/leaderboard').then((b) => setRank(b.me?.rank ?? null)).catch(() => {})
+    api<MatchListRow[]>('/api/me/matches?limit=1').then((r) => setLast(r[0] ?? null)).catch(() => {})
+    api<LeaderboardResult>('/api/leaderboard').then((b) => setRank(b.me?.rank ?? null)).catch(() => {})
   }, [])
 
   const go = async (action: () => Promise<unknown>) => {

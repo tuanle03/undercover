@@ -326,7 +326,12 @@ button.it{cursor:pointer}
 .prof .phead{display:flex;align-items:center;gap:18px}
 .prof .phead .row{gap:12px}
 .prof .phead .stack{gap:4px}
-.prof .cols{display:grid;grid-template-columns:1fr 1.4fr;gap:18px;align-items:start}
+.prof .cols{display:grid;grid-template-columns:1fr;gap:18px;align-items:start}
+/* Mobile-first on purpose. Profile picks its panels in JS off the same
+   (min-width:900px) the shell uses, so this grid has to key off that exact
+   expression too — a max-width:899px twin leaves 899.5px matching neither,
+   which is how you get one panel sitting in a two-column grid. */
+@media (min-width:900px){ .prof .cols{grid-template-columns:1fr 1.4fr} }
 .prof .tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 .prof .tiles .coins .n{color:var(--coin)}
 .prof .rolebar{display:flex;flex-direction:column;gap:4px}
@@ -337,7 +342,6 @@ button.it{cursor:pointer}
   .prof h2{font-size:22px}
   .prof .phead{gap:14px}
   .prof .phead .btn{padding:0 14px;font-size:14px}
-  .prof .cols{grid-template-columns:1fr}
   /* the word drops to its own line rather than being squeezed to one letter per row */
   .prof .list .it{flex-wrap:wrap;gap:8px;row-gap:6px}
   .prof .list .it .word{order:3;flex-basis:100%}
@@ -376,6 +380,13 @@ button.it{cursor:pointer}
    a scoped rule quietly outranking a utility. Set it where `color` already is. */
 .list.rank .head{color:var(--mute);border-bottom-color:var(--line2);
   font:700 12px/1.3 var(--disp)}
+/* Fourth in that family, and a different mechanism from the other three: this
+   rule sets font/color on the ROW, so the `#` span only INHERITS them — and
+   .list.rank .n above declares both DIRECTLY on that span. A direct declaration
+   beats an inherited value at any specificity, so no specificity arithmetic
+   catches it; `#` rendered 15px/800 dim beside 12px/700 muted labels. When you
+   ask "does my parent rule win?", ask first whether the child sets it itself. */
+.list.rank .head .n{font:inherit;color:inherit}
 /* A 20-char unbroken nickname is legal, so the name cell breaks rather than
    pushing the numeric columns off the right edge. */
 .list.rank .grow{overflow-wrap:anywhere}

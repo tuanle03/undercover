@@ -1,27 +1,24 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { api } from '../api'
 import { useT } from '../i18n'
 import { Face } from '../stage/Face'
 import { tierFor } from '../../../shared/tier'
 import AppShell from '../components/AppShell'
-
-type LeaderRow = {
-  userId: string; displayName: string; avatarIdx: number
-  coins: number; wins: number; played: number
-}
-/** The endpoint's `me` is a LeaderRow (userId), NOT useAuth().me (a Me, with id).
-    Both halves stay in one state so they can never disagree about each other. */
-type Board = { rows: LeaderRow[]; me?: LeaderRow & { rank: number } }
+import type { LeaderboardResult, LeaderRow } from '../../../shared/wire'
 
 export default function Rank() {
   const { t } = useT()
-  // null is "not fetched / the fetch failed", { rows: [] } is "the board is empty".
-  // A dead request must not render as "nobody is on the leaderboard".
-  const [board, setBoard] = useState<Board | null>(null)
+  // Three states, not two: null is "still loading", failed is "the request
+  // died", { rows: [] } is "the board really is empty". A dead request must
+  // render as neither an empty leaderboard nor a spinner that never ends.
+  const [board, setBoard] = useState<LeaderboardResult | null>(null)
+  const [failed, setFailed] = useState(false)
 
-  useEffect(() => {
-    api<Board>('/api/leaderboard').then(setBoard).catch(() => {})
+  const load = useCallback(() => {
+    setFailed(false)
+    api<LeaderboardResult>('/api/leaderboard').then(setBoard).catch(() => setFailed(true))
   }, [])
+  useEffect(load, [load])
 
   const rows = board?.rows ?? []
   /* The server's rank is 1-based position under the same ordering the list uses,
@@ -49,7 +46,7 @@ export default function Rank() {
           <h1>{t('rank_title')}</h1>
           {/* The endpoint returns no population, so the subtitle names the list
               ("top 50") rather than asserting a player count it cannot back. */}
-          <p className="u-dim u-small">{board ? t('rank_sub') : '—'}</p>
+          <p className="u-dim u-small">{board ? t('rank_sub') : failed ? t('rank_failed') : '—'}</p>
         </div>
         {/* Gated on `board`: an empty table under column headers reads as
             "nobody is ranked", which a dead request has not earned. */}
@@ -70,6 +67,9 @@ export default function Rank() {
           })}
         </div>}
         {pinned && <div className="list rank pinned">{row(pinned, pinned.rank, true)}</div>}
+        {/* A failed fetch used to look exactly like a slow one, forever. The
+            retry is the point: the screen is reachable from a nav tab. */}
+        {failed && <button className="btn" onClick={load}>{t('rank_retry')}</button>}
       </div>
     </AppShell>
   )

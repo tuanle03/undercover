@@ -67,9 +67,12 @@ export default function Login() {
           <input className="input" placeholder={t('your_name')} maxLength={20}
                  value={name} onChange={(e) => { setName(e.target.value); setError(null) }} />
           <button className="btn pri lg wide" type="submit" disabled={busy}>{t('login_enter')}</button>
+          {/* Inside the form on purpose: it is true of a guest account only, and
+              with Google offered above the divider it would otherwise read as a
+              caveat on the Google account too, where it is exactly wrong. */}
+          <p className="u-small info-row">{t('login_storage_note')}</p>
         </form>
         {error && <p className="u-small login-err">{error}</p>}
-        <p className="u-small info-row">{t('login_storage_note')}</p>
       </div>
     </div>
   )

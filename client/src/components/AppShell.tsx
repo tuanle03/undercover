@@ -32,13 +32,16 @@ export default function AppShell({ title, children }: { title: string; children:
     e.preventDefault()
     navigate(path)
   }
+  /* /me/history/:id parses to `replay`, not `me` — so clicking a history row,
+     the primary action on Profile, used to leave every tab unlit. */
+  const on = (tab: string) => route.name === tab || (tab === 'me' && route.name === 'replay')
 
   return (
     <div className="shell">
       <nav className="topnav">
         <span className="brand">{t('app_title')}</span>
         {TABS.map((tab) => (
-          <a key={tab.name} href={tab.path} className={route.name === tab.name ? 'on' : ''}
+          <a key={tab.name} href={tab.path} className={on(tab.name) ? 'on' : ''}
              onClick={(e) => go(e, tab.path)}>{t(tab.key)}</a>
         ))}
         <div className="me">
@@ -64,7 +67,7 @@ export default function AppShell({ title, children }: { title: string; children:
 
       <nav className="tabbar">
         {TABS.map((tab) => (
-          <a key={tab.name} href={tab.path} className={route.name === tab.name ? 'on' : ''}
+          <a key={tab.name} href={tab.path} className={on(tab.name) ? 'on' : ''}
              onClick={(e) => go(e, tab.path)}>{t(tab.key)}</a>
         ))}
       </nav>
