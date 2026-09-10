@@ -48,31 +48,43 @@ export default function Login() {
 
   return (
     <div className="login">
-      <LangSwitch />
-      <section className="login-pitch">
-        <div className="u-label">{t('login_eyebrow')}</div>
-        <h1>{t('app_title')}</h1>
-        <p className="u-dim">{t('login_pitch')}</p>
-        <div className="roles3">
-          <div className="card flat"><span className="rolechip civ">{t('role_civilian')}</span><p className="u-small u-dim">{t('role_civ_blurb')}</p></div>
-          <div className="card flat"><span className="rolechip uc">{t('role_undercover')}</span><p className="u-small u-dim">{t('role_uc_blurb')}</p></div>
-          <div className="card flat"><span className="rolechip mw">{t('role_mrwhite')}</span><p className="u-small u-dim">{t('role_mw_blurb')}</p></div>
-        </div>
-      </section>
+      <header className="login-top">
+        <span className="brand"><span className="mark">U</span>{t('app_title')}</span>
+        <LangSwitch />
+      </header>
 
-      <div className="card login-card stack">
-        <h2>{t('login_enter')}</h2>
-        {CLIENT_ID && <><div ref={btn} /><div className="divider">{t('login_or_guest')}</div></>}
-        <form className="stack" onSubmit={submit}>
-          <input className="input" placeholder={t('your_name')} maxLength={20}
-                 value={name} onChange={(e) => { setName(e.target.value); setError(null) }} />
-          <button className="btn pri lg wide" type="submit" disabled={busy}>{t('login_enter')}</button>
-          {/* Inside the form on purpose: it is true of a guest account only, and
-              with Google offered above the divider it would otherwise read as a
-              caveat on the Google account too, where it is exactly wrong. */}
-          <p className="u-small info-row">{t('login_storage_note')}</p>
-        </form>
-        {error && <p className="u-small login-err">{error}</p>}
+      <div className="login-body">
+        <section className="login-pitch">
+          <div className="u-label">{t('login_eyebrow')}</div>
+          <h1>{t('login_headline')}</h1>
+          <p className="u-dim">{t('login_pitch')}</p>
+          <div className="roles3">
+            <div className="civ"><b>{t('rg_civ')}</b><span className="u-small u-dim">{t('role_civ_blurb')}</span></div>
+            <div className="uc"><b>{t('rg_und')}</b><span className="u-small u-dim">{t('role_uc_blurb')}</span></div>
+            <div className="mw"><b>{t('rg_white')}</b><span className="u-small u-dim">{t('role_mw_blurb')}</span></div>
+          </div>
+        </section>
+
+        <div className="card login-card stack">
+          <h2>{t('login_enter')}</h2>
+          {CLIENT_ID && <><div ref={btn} /><div className="divider">{t('login_or_guest')}</div></>}
+          <form className="stack" onSubmit={submit}>
+            <label className="field">
+              <span className="u-label">{t('login_name_label')}</span>
+              <input className="input" placeholder={t('your_name')} maxLength={20}
+                     value={name} onChange={(e) => { setName(e.target.value); setError(null) }} />
+            </label>
+            <button className="btn pri lg wide" type="submit" disabled={busy}>{t('login_cta')}</button>
+            {/* Inside the form on purpose: it is true of a guest account only, and
+                with Google offered above the divider it would otherwise read as a
+                caveat on the Google account too, where it is exactly wrong. */}
+            <p className="info-row">
+              <span aria-hidden="true">ⓘ</span>
+              <span><b>{t('login_storage_lead')}</b> {t('login_storage_note')}</span>
+            </p>
+          </form>
+          {error && <p className="u-small login-err">{error}</p>}
+        </div>
       </div>
     </div>
   )

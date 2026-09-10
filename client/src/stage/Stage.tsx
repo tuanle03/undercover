@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { Phase, RoomSettings } from '../../../shared/types'
-import { DEFAULT_SETTINGS, MIN_PLAYERS, SETTINGS_LIMITS, WORD_PACKS, PLACES, WEATHER_THEMES, maxUndercoversFor } from '../../../shared/types'
+import type { Phase } from '../../../shared/types'
 import { useGame } from '../game'
 import { useT } from '../i18n'
 import { useCountdown, usePrevious } from '../hooks'
@@ -37,8 +36,8 @@ export default function Stage() {
   stateRef.current = state
   const [soundOn, setSoundOn] = useState(isSoundOn())
   const [calmOn, setCalmOn] = useState(false)
-  /* overlay cards (proto-v3): setup · casting call · how to play */
-  const [setupOpen, setSetupOpen] = useState(false)
+  /* overlay cards (proto-v3): casting call · how to play. Room setup is not a
+     card any more — it lives in the rail's settings tab. */
   const [picking, setPicking] = useState(false)
   const [howOpen, setHowOpen] = useState(() => {
     try {
@@ -469,24 +468,16 @@ export default function Stage() {
         calmOn={calmOn}
         toggleCalm={() => setCalmOn((c) => { engineRef.current?.setCalm(!c); return !c })}
         openHow={() => setHowOpen(true)}
+        convoMode={convoMode}
+        pickConvo={pickConvo}
       />
 
-      <Dock myTurn={myTurn} unread={unread} openChat={() => setSheetOpen(true)} openSetup={() => setSetupOpen(true)} />
+      <Dock myTurn={myTurn} unread={unread} openChat={() => setSheetOpen(true)} />
 
-      <ConvoRail
-        open={sheetOpen}
-        close={() => setSheetOpen(false)}
-        myTurn={myTurn}
-        openSetup={() => {
-          setSheetOpen(false)
-          setSetupOpen(true)
-        }}
-      />
+      <ConvoRail open={sheetOpen} close={() => setSheetOpen(false)} myTurn={myTurn} />
       <div id="convoscrim" className={sheetOpen ? 'on' : ''} onClick={() => setSheetOpen(false)} />
 
       <StageModals
-        setupOpen={setupOpen}
-        closeSetup={() => setSetupOpen(false)}
         picking={picking}
         closePicker={() => setPicking(false)}
         howOpen={howOpen}
@@ -498,8 +489,6 @@ export default function Stage() {
             /* private mode: they'll see it again, which is the safe failure */
           }
         }}
-        convoMode={convoMode}
-        pickConvo={pickConvo}
       />
     </div>
   )
@@ -507,34 +496,24 @@ export default function Stage() {
 
 /* the overlay cards own the screen while open; the thumb dock stands down */
 function StageModals({
-  setupOpen,
-  closeSetup,
   picking,
   closePicker,
   howOpen,
   closeHow,
-  convoMode,
-  pickConvo,
 }: {
-  setupOpen: boolean
-  closeSetup: () => void
   picking: boolean
   closePicker: () => void
   howOpen: boolean
   closeHow: () => void
-  convoMode: ConvoMode
-  pickConvo: (m: ConvoMode) => void
 }) {
-  const open = setupOpen || picking || howOpen
+  const open = picking || howOpen
   const dismiss = () => {
-    if (setupOpen) closeSetup()
-    else if (picking) closePicker()
+    if (picking) closePicker()
     else if (howOpen) closeHow()
   }
   /* Escape is owned by Modal now — it calls this same dismiss */
   return (
     <Modal open={open} dismiss={dismiss} scrimClass="cardscrim-compat">
-      {setupOpen && <SetupCard close={closeSetup} convoMode={convoMode} pickConvo={pickConvo} />}
       {picking && <CastingCall close={closePicker} />}
       {howOpen && <HowToPlay close={closeHow} />}
     </Modal>
@@ -657,186 +636,6 @@ function MrWhiteCard({ left }: { left: number }) {
           </button>
         )}
         <div id="whitetimer">00:{String(Math.max(0, left)).padStart(2, '0')}</div>
-      </div>
-    </div>
-  )
-}
-
-/* ================= setup card (proto-v3 progressive disclosure) ================= */
-function SetupCard({ close, convoMode, pickConvo }: { close: () => void; convoMode: ConvoMode; pickConvo: (m: ConvoMode) => void }) {
-  useEffect(() => { document.querySelector('.modalcard-body')?.scrollTo(0, 0) }, [])
-  const { state, send } = useGame()
-  const { t } = useT()
-  const [timersOpen, setTimersOpen] = useState(false)
-  if (!state) return null
-  const { you, players, settings: s } = state
-  const canEdit = you.isHost && state.phase === 'lobby'
-  const host = players.find((p) => p.isHost)
-  const badMax = maxUndercoversFor(Math.max(players.length, MIN_PLAYERS), s.mrWhites)
-  const badCount = s.undercovers
-  const patch = (p: Partial<RoomSettings>) => void send('lobby:updateSettings', p)
-
-  const step = (key: keyof typeof SETTINGS_LIMITS, val: number, inc: number, suffix = '') => {
-    const [lo, hi] = SETTINGS_LIMITS[key]
-    return (
-      <div className="step">
-        <button disabled={!canEdit || val <= lo} onClick={() => patch({ [key]: Math.max(lo, val - inc) })}>
-          −
-        </button>
-        <b>
-          {val}
-          {suffix}
-        </b>
-        <button disabled={!canEdit || val >= hi} onClick={() => patch({ [key]: Math.min(hi, val + inc) })}>
-          +
-        </button>
-      </div>
-    )
-  }
-
-  return (
-    <div className="modalcard on" id="setupcard" role="dialog" aria-label={t('setup_title')}>
-      <div className="modalcard-head">
-        <div>
-          <h3>{t('setup_title')}</h3>
-          <div className="sub">{canEdit ? t('setup_sub_host') : t('setup_sub_guest', { host: host?.nickname ?? '?' })}</div>
-        </div>
-        <button className="modalcard-x" onClick={close} aria-label={t('close')}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
-            <path d="M5 5l14 14M19 5L5 19" />
-          </svg>
-        </button>
-      </div>
-      <div className="modalcard-body">
-        <h4>{t('sec_roles')}</h4>
-        <div className="rolerow">
-          <span className="rico">
-            <svg viewBox="0 0 24 24" fill="none" stroke="#FF4D5E" strokeWidth="2" strokeLinecap="round">
-              <circle cx="12" cy="9" r="4" />
-              <path d="M3 10h5M16 10h5M12 2v3" />
-              <path d="M6 21c1-3.5 3.2-5 6-5s5 1.5 6 5" />
-            </svg>
-          </span>
-          <span className="rtxt">
-            <b>{t('rg_und')}</b>
-            <span>{t('undercover_sub')}</span>
-          </span>
-          {step('undercovers', s.undercovers, 1)}
-        </div>
-        <div className="rolerow">
-          <span className="rico">
-            <svg viewBox="0 0 24 24" fill="none" stroke="#B48CFF" strokeWidth="2" strokeLinecap="round">
-              <path d="M4 7c2.5-2 13.5-2 16 0 .6 4.5-1 10-8 13C5 17 3.4 11.5 4 7z" />
-              <path d="M8.5 11.2c.5-.8 1.7-.8 2.2 0M13.3 11.2c.5-.8 1.7-.8 2.2 0M9 15c1.8 1.4 4.2 1.4 6 0" />
-            </svg>
-          </span>
-          <span className="rtxt">
-            <b>Mr. White</b>
-            <span>{t('mrwhite_sub')}</span>
-          </span>
-          {step('mrWhites', s.mrWhites, 1)}
-        </div>
-        <div className={`rolewarn ${badCount > badMax ? 'on' : ''}`}>{t('role_warn', { max: badMax, n: Math.max(players.length, MIN_PLAYERS) })}</div>
-        <div className="chips">
-          <button
-            className={`chip ${s.whiteNeverFirst ? 'on' : ''}`}
-            disabled={!canEdit || s.mrWhites === 0}
-            onClick={() => patch({ whiteNeverFirst: !s.whiteNeverFirst })}
-          >
-            {t('set_white_not_first')}
-          </button>
-        </div>
-        <h4>{t('sec_words')}</h4>
-        <div className="chips">
-          {WORD_PACKS.map((wp) => (
-            <button key={wp} className={`chip ${s.wordPack === wp ? 'on' : ''}`} disabled={!canEdit} onClick={() => patch({ wordPack: wp })}>
-              {t(`pack_${wp}`)}
-            </button>
-          ))}
-        </div>
-        <h4>{t('sec_world')}</h4>
-        <div className="chips" style={{ marginBottom: 8 }}>
-          {['random', ...PLACES].map((k) => (
-            <button
-              key={k}
-              className={`chip ${(s.place ?? 'random') === k ? 'on' : ''}`}
-              disabled={!canEdit}
-              onClick={() => patch({ place: k as RoomSettings['place'] })}
-            >
-              {t(k === 'random' ? 'random_pick' : `place_${k}`)}
-            </button>
-          ))}
-        </div>
-        <div className="chips">
-          {['random', ...WEATHER_THEMES].map((k) => (
-            <button
-              key={k}
-              className={`chip ${(s.weather ?? 'random') === k ? 'on' : ''}`}
-              disabled={!canEdit}
-              onClick={() => patch({ weather: k as RoomSettings['weather'] })}
-            >
-              {t(k === 'random' ? 'random_pick' : `weather_${k}`)}
-            </button>
-          ))}
-        </div>
-        <button id="timershead" className={timersOpen ? 'open' : ''} onClick={() => setTimersOpen((v) => !v)}>
-          <b>{t('sec_timers')}</b>
-          <svg className="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
-            <path d="M6 9l6 6 6-6" />
-          </svg>
-        </button>
-        <div id="timersbody" className={timersOpen ? 'open' : ''}>
-          <div className="trow">
-            <span>{t('set_describe')}</span>
-            {step('describeSecs', s.describeSecs, 10, 's')}
-          </div>
-          <div className="trow">
-            <span>{t('set_discussion')}</span>
-            {step('discussionSecs', s.discussionSecs, 30, 's')}
-          </div>
-          <div className="trow">
-            <span>{t('set_voting')}</span>
-            {step('votingSecs', s.votingSecs, 15, 's')}
-          </div>
-          <div className="trow">
-            <span>{t('set_guess')}</span>
-            {step('guessSecs', s.guessSecs, 5, 's')}
-          </div>
-        </div>
-        <h4>{t('wp_convo')}</h4>
-        <div className="chips">
-          {CONVO_MODES.map((k) => (
-            <button key={k} className={`chip ${k === convoMode ? 'on' : ''}`} onClick={() => pickConvo(k)}>
-              {t(`convo_${k}`)}
-            </button>
-          ))}
-        </div>
-      </div>
-      <div className="modalcard-foot">
-        {canEdit ? (
-          <button
-            className="linkbtn"
-            onClick={() =>
-              patch({
-                undercovers: DEFAULT_SETTINGS.undercovers,
-                mrWhites: DEFAULT_SETTINGS.mrWhites,
-                whiteNeverFirst: DEFAULT_SETTINGS.whiteNeverFirst,
-                describeSecs: DEFAULT_SETTINGS.describeSecs,
-                discussionSecs: DEFAULT_SETTINGS.discussionSecs,
-                votingSecs: DEFAULT_SETTINGS.votingSecs,
-                guessSecs: DEFAULT_SETTINGS.guessSecs,
-                wordPack: DEFAULT_SETTINGS.wordPack,
-                place: DEFAULT_SETTINGS.place,
-                weather: DEFAULT_SETTINGS.weather,
-              })
-            }
-          >
-            {t('reset_defaults')}
-          </button>
-        ) : (
-          <span />
-        )}
-        <span className="hostnote">{canEdit ? t('foot_host') : t('foot_guest')}</span>
       </div>
     </div>
   )
