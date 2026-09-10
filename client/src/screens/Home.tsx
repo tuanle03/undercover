@@ -90,10 +90,13 @@ export default function Home() {
       <div className="home">
         <section className="stack">
           <div className="card hero stack">
-            <h1>{t('app_title')}</h1>
+            <div className="u-label">{t('home_eyebrow')}</div>
+            <h1>{t('home_headline')}</h1>
             <p className="u-dim">{t('home_rules_line')}</p>
-            <button className="btn pri lg" disabled={busy} onClick={create}>{t('home_create')}</button>
-            <div className="row">
+            <div className="row hero-actions">
+              <button className="btn pri lg" disabled={busy} onClick={create}>{t('home_create')}</button>
+              <span className="u-dim or">{t('home_or')}</span>
+              <div className="row">
               <div className="code-boxes">
                 {[0, 1, 2, 3].map((i) => (
                   <input key={i} ref={(el) => { boxes.current[i] = el }} maxLength={1} inputMode="text"
@@ -105,21 +108,26 @@ export default function Home() {
                 ))}
               </div>
               <button className="btn" ref={goBtn} disabled={busy || code.length !== 4} onClick={join}>{t('home_go')}</button>
+              </div>
             </div>
           </div>
 
           {last && (
-            <>
-              <span className="u-label">{t('home_last_match')}</span>
-              <button className="card flat last-match row" onClick={() => navigate(`/me/history/${last.id}`)}>
+            <div className="card stack">
+              <div className="row between">
+                <h3>{t('home_last_match')}</h3>
+                <button className="seeall u-small" onClick={() => navigate('/me')}>{t('home_see_all')} →</button>
+              </div>
+              <button className="last-match row" onClick={() => navigate(`/me/history/${last.id}`)}>
                 <span className={`rolechip ${last.won ? 'win' : 'lose'}`}>{t(last.won ? 'res_you_won' : 'res_you_lost')}</span>
                 <span className={`rolechip ${roleClass(last.role)}`}>{t(`role_${last.role}`)}</span>
-                <span className="u-dim">{last.word ?? '—'}</span>
-                <span className="grow" />
-                <span className="u-small u-dim">{formatMatchDate(last.endedAt, lang)} · {last.roomCode} · {t('round_n', { n: last.rounds })}</span>
+                <span className="grow word">
+                  {t('home_last_word')} <b>{last.word ?? '—'}</b> · {t('home_last_room', { code: last.roomCode })} · {t('round_n', { n: last.rounds })}
+                </span>
                 <span className="coin"><i />+{last.coins}</span>
+                <span className="u-small u-dim">{formatMatchDate(last.endedAt, lang)}</span>
               </button>
-            </>
+            </div>
           )}
         </section>
 
@@ -131,7 +139,7 @@ export default function Home() {
                 <b>{me!.displayName}</b>
                 <span className="row">
                   <span className={`tier ${tier}`}>{t(`tier_${tier}`)}</span>
-                  {rank !== null && <span className="u-small u-dim">#{rank}</span>}
+                  {rank !== null && <span className="u-small u-dim">{t('home_rank', { n: rank })}</span>}
                 </span>
               </span>
             </button>
@@ -150,19 +158,22 @@ export default function Home() {
             </div>
           </div>
 
-          <button className="card paper howto stack" onClick={() => setHow(true)}>
-            <b>{t('home_howto')}</b>
-            <span className="u-small u-dim">{t('how_sub')}</span>
-          </button>
+          <div className="card paper howto row between">
+            <span className="stack">
+              <b>{t('home_howto')}</b>
+              <span className="u-small u-dim">{t('home_howto_sub')}</span>
+            </span>
+            <button className="btn sm howto-btn" onClick={() => setHow(true)}>{t('home_howto_view')}</button>
+          </div>
 
           {/* Neutral by design: the server has no endpoint that reports whether
               today's bonus is still there, so this states what it is worth and
               claims no state. */}
-          <div className="card flat daily row">
-            <span className="coin lg"><i />+{DAILY_COINS}</span>
-            <span className="stack">
-              <b>{t('home_daily')}</b>
-              <span className="u-small u-dim">{t('home_daily_hint')}</span>
+          <div className="card flat daily stack">
+            <span className="u-label">{t('home_daily')}</span>
+            <span className="row between">
+              <span>{t('home_daily_hint')}</span>
+              <span className="coin"><i />+{DAILY_COINS}</span>
             </span>
           </div>
         </aside>

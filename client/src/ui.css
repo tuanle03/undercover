@@ -231,7 +231,9 @@ html:not([data-vw="wide"]) .rail-tabs{padding-top:4px}
   font:800 24px/1 var(--disp);caret-color:var(--lamp)}
 .code-boxes input:focus{outline:none;border-color:var(--lamp)}
 
-.card.flat{background:var(--s2);border-color:var(--line)}
+/* Mockup: a flat card is the outline only, no fill. Home's daily-bonus card is
+   the sole user since Login's role tiles became .roles3 tiles. */
+.card.flat{background:transparent;border-color:var(--line)}
 
 .tier{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:var(--r-s);
   font:800 12px/1 var(--disp);letter-spacing:.06em;text-transform:uppercase;border:1px solid}
@@ -282,38 +284,63 @@ button.it{cursor:pointer}
 .tabs.sm button{font-size:12px;padding:4px 10px;min-height:44px}
 
 /* ---------- login ---------- */
-.login{position:relative;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:48px;align-items:center;
-  max-width:1100px;margin:0 auto;padding:32px}
-.login>.tabs{position:absolute;top:32px;right:32px;width:auto}
-@media (max-width:899px){
-  .login>.tabs{position:relative;top:auto;right:auto;margin-bottom:12px}
-}
-.login h1{font:800 34px/1.1 var(--disp);margin:8px 0}
-.login-card{width:100%}
+/* Login is the one screen outside AppShell, so it carries its own brand bar. */
+.login{min-height:100dvh;display:flex;flex-direction:column}
+.login-top{display:flex;align-items:center;gap:12px;height:64px;flex:none;padding:0 28px;border-bottom:1px solid var(--line);background:var(--s1)}
+.login-top .tabs{margin-left:auto;width:auto}
+.login-top .brand{display:flex;align-items:center;gap:10px;font:800 20px/1 var(--disp);color:var(--txt)}
+.login-top .brand .mark{width:30px;height:30px;border-radius:9px;flex:none;display:grid;place-items:center;
+  background:linear-gradient(135deg,var(--lamp),var(--lamp2));color:var(--lamp-ink);font-size:16px}
+.login-body{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:60px;align-items:center;
+  width:100%;max-width:1280px;margin:0 auto;padding:32px 80px}
+.login-pitch{display:flex;flex-direction:column;gap:22px}
+.login h1{font:800 52px/1.05 var(--disp);margin:8px 0 0;text-wrap:balance}
+.login-pitch p{font-size:17px;margin:0}
+.login-card{width:100%;padding:26px;gap:14px}
 .login-card h2{font:800 24px/1 var(--disp)}
-.roles3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:20px}
-.roles3 p{margin:8px 0 0}
+.login .field{display:flex;flex-direction:column;gap:6px}
+/* The mockup tints only the role NAME; the tile itself stays the neutral card. */
+.roles3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.roles3>div{display:flex;flex-direction:column;gap:2px;padding:12px;border-radius:var(--r-m);
+  background:var(--s1);border:1px solid var(--line)}
+.roles3 b{font:800 15px/1.15 var(--disp)}
+.roles3 .civ b{color:var(--safe)}
+.roles3 .uc b{color:var(--signal)}
+.roles3 .mw b{color:var(--wild)}
 .divider{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:13px}
 .divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--line)}
 .login-err{color:var(--signal)}
-.info-row{color:var(--info)}
+.info-row{display:flex;gap:10px;align-items:flex-start;margin:0;padding:10px 12px;border-radius:12px;
+  background:rgba(77,214,255,.08);border:1px solid rgba(77,214,255,.25);font-size:13px;color:var(--txt)}
+.info-row b{color:var(--info)}
 @media (max-width:899px){
-  .login{grid-template-columns:1fr;gap:24px;padding:20px;align-content:start;padding-top:40px}
-  .roles3{grid-template-columns:1fr}
+  .login-top{height:56px;padding:0 16px}
+  .login-body{grid-template-columns:1fr;gap:20px;padding:20px 16px;align-content:center}
+  .login-pitch{gap:14px}
+  .login h1{font-size:30px;margin:6px 0 0}
+  .login-pitch p{font-size:15px}
+  .login-card{padding:18px;gap:12px}
+  .roles3 b{font-size:13px}
 }
 
 /* ---------- home (phase 3) ---------- */
-.home{display:grid;grid-template-columns:1fr 340px;gap:20px;align-items:start}
+.home{display:grid;grid-template-columns:1fr 340px;gap:22px;align-items:start}
+.home h3{font:800 18px/1.15 var(--disp);margin:0}
+.home .hero{padding:28px;gap:6px;background:linear-gradient(160deg,#1A2140,#141A2E)}
 .home .hero h1{font:800 34px/1.1 var(--disp);margin:0}
 .home .hero p{margin:0}
-.home .last-match,.home .howto,.home .you-head{font:inherit;text-align:left;width:100%;cursor:pointer}
-/* .howto is a .card.paper button — leave its colour to .card.paper, which is
-   the same specificity and would lose to anything set here. */
-.home .last-match{color:var(--txt)}
-.home .you-head{background:none;border:0;padding:0;color:var(--txt)}
+.home .hero-actions{margin-top:16px;gap:14px;flex-wrap:wrap}
+.home .last-match,.home .you-head{font:inherit;text-align:left;width:100%;cursor:pointer;
+  background:none;border:0;padding:0;color:var(--txt)}
+.home .last-match .word{overflow-wrap:anywhere}
+.home .seeall{background:none;border:0;padding:0;cursor:pointer;color:var(--dim);font:700 13px/1.2 var(--body)}
 .home .code-boxes{flex:none}
 .you-card .tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-.home .you-head .stack,.home .daily .stack{gap:4px}
+.home .howto .stack{gap:2px}
+.home .howto b{font:800 18px/1.15 var(--disp)}
+/* .card.paper sets the ink colour for the card; the button inverts it. */
+.home .howto-btn{background:var(--paper-ink);color:var(--paper);border-color:transparent}
+.home .you-head .stack{gap:4px}
 .home .you-head .row{gap:6px}
 .howover{position:fixed;inset:0;z-index:60}
 
@@ -363,9 +390,18 @@ button.it{cursor:pointer}
 .avatars button[aria-pressed="true"]{border-color:var(--lamp);background:var(--s3)}
 @media (max-width:899px){
   .home{grid-template-columns:1fr}
-  /* the meta drops to a second line rather than squeezing the word to one
-     letter per row on a phone */
-  .last-match{flex-wrap:wrap}
+  .home .hero{padding:22px 18px}
+  .home .hero h1{font-size:28px}
+  /* Mockup phone: the create button owns its own full-width row and the code
+     row sits under it, so "hoặc" has nothing left to sit between. */
+  .home .hero-actions{flex-direction:column;align-items:stretch;gap:12px;margin-top:14px}
+  .home .hero-actions .or{display:none}
+  .home .hero-actions>.row .btn{flex:1}
+  /* the sentence drops to its own line rather than being squeezed to one
+     letter per row between the two role chips and the coin */
+  .last-match{flex-wrap:wrap;row-gap:8px}
+  .last-match .word{order:3;flex-basis:100%}
+  .last-match .coin{margin-left:auto}
   .last-match .u-small{white-space:nowrap}
 }
 

@@ -16,9 +16,13 @@ export const vi = {
 
   // ---- auth / login
   login_eyebrow: 'Trò chơi suy luận cho 4–10 người',
-  login_pitch: 'Đăng nhập để giữ hồ sơ, lịch sử trận và xu của bạn',
+  login_headline: 'Ai đang nói dối về từ bí mật?',
+  login_pitch: 'Mỗi người nhận một từ. Vài người nhận từ hơi khác. Một người không nhận gì. Mô tả, nghi ngờ, bỏ phiếu — trước khi kẻ giả bị lộ hoặc bạn bị loại.',
   login_or_guest: 'hoặc chơi với tên tạm',
-  login_storage_note: 'Tài khoản lưu trên trình duyệt này. Xoá dữ liệu trang hoặc đổi máy là mất lịch sử và xu.',
+  login_name_label: 'Tên hiển thị',
+  login_cta: 'Chơi ngay',
+  login_storage_lead: 'Tài khoản lưu trên trình duyệt này.',
+  login_storage_note: 'Xoá dữ liệu trang hoặc đổi máy là mất lịch sử và xu. Không cần mật khẩu.',
   login_enter: 'Vào chơi',
   login_name_short: 'Tên cần ít nhất 2 ký tự',
   login_failed: 'Đăng nhập thất bại, thử lại',
@@ -63,14 +67,23 @@ export const vi = {
 
   // ---- home
   your_name: 'Tên của bạn',
-  home_rules_line: 'Cần 4 người để bắt đầu, tối đa 10',
+  home_eyebrow: 'Bắt đầu',
+  home_headline: 'Tụ tập bạn bè, tìm kẻ nói dối',
+  home_rules_line: 'Tạo phòng rồi gửi link. Cần 4 người để bắt đầu, tối đa 10.',
   home_create: 'Tạo phòng mới',
+  home_or: 'hoặc',
   home_go: 'Vào',
   home_code_box: 'Mã phòng, ký tự {n}',
   home_last_match: 'Ván gần nhất',
-  home_howto: 'Cách chơi 60 giây',
+  home_see_all: 'Xem tất cả',
+  home_last_word: 'Từ',
+  home_last_room: 'phòng {code}',
+  home_rank: '#{n} bảng xếp hạng',
+  home_howto: 'Cách chơi trong 60 giây',
+  home_howto_sub: '6 bước, có hình',
+  home_howto_view: 'Xem',
   home_daily: 'Thưởng hằng ngày',
-  home_daily_hint: 'Cho ván đầu tiên mỗi ngày',
+  home_daily_hint: 'Ván đầu tiên hôm nay',
   language: 'Ngôn ngữ',
 
   // ---- lobby
@@ -330,9 +343,9 @@ export const vi = {
   role_civilian: 'Dân thường 🧑‍🌾',
   role_undercover: 'Undercover 🕵️',
   role_mrwhite: 'Mr. White 🎭',
-  role_civ_blurb: 'Biết từ chung. Tìm kẻ lạ.',
-  role_uc_blurb: 'Từ hơi khác. Đừng để lộ.',
-  role_mw_blurb: 'Không có từ nào. Đoán bừa cho khéo.',
+  role_civ_blurb: 'Tìm ra kẻ khác từ',
+  role_uc_blurb: 'Từ hơi khác · giả vờ',
+  role_mw_blurb: 'Không có từ · đoán bừa',
 
   // ---- mr white
   mrw_watch_title: 'Mr. White đang đoán từ…',
