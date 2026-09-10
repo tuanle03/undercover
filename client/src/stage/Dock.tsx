@@ -4,7 +4,6 @@ import { useT } from '../i18n'
 import { useVoice } from '../voice-context'
 import { MIN_PLAYERS, maxUndercoversFor } from '../../../shared/types'
 import { settingsSummary } from './hud-format'
-import { copyInvite } from './Hud'
 
 /* the engine publishes the layout tier on <html>; React needs to see it too,
    because below the wide tier the composer belongs to the chat sheet */
@@ -230,7 +229,6 @@ export function Dock({ myTurn, unread, openChat, openSetup }: { myTurn: boolean;
     return (
       <div className="dock">
         {chatBtn}
-        <button className="btn" onClick={() => void copyInvite(state.code, t)}>{t('invite')}</button>
         <button className="summary" onClick={openSetup} title={t('plan_tip')}>
           {summary.map((r, i) => <span key={r.k}>{i > 0 && ' · '}{r.k} <b>{r.v}</b></span>)}
         </button>
