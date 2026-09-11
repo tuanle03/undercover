@@ -74,6 +74,34 @@ describe('game:callVote', () => {
     expect(room.callVote(ids[4])).toBe('ELIMINATED')
   })
 
+  it('a majority during describing skips straight to voting, marking unspoken turns like a timeout', () => {
+    room.start(ids[0])
+    vi.advanceTimersByTime(room.settings.revealSecs * 1000 + 10)
+    expect(room.phase).toBe('describing')
+    const spoke = room.turnOrder[0]
+    room.submitDescription(spoke, 'the one clue we got')
+
+    expect(room.callVote(ids[0])).toBeNull()
+    expect(room.snapshotFor(ids[1]).voteCalls).toEqual([ids[0]])
+    expect(room.callVote(ids[1])).toBeNull()
+    expect(room.phase).toBe('describing')
+    expect(room.callVote(ids[2])).toBeNull()
+    expect(room.phase).toBe('voting')
+
+    // everyone who never got a turn is marked skipped, exactly as the clock does
+    for (const id of ids) expect(room.descriptions[id]).toBeDefined()
+    for (const id of ids) if (id !== spoke) expect(room.descriptions[id]).toBe('')
+    expect(room.clueLog).toHaveLength(1)
+    expect(room.voteCalls.size).toBe(0)
+  })
+
+  it('a call during reveal is refused — nobody has heard a clue yet', () => {
+    room.start(ids[0])
+    expect(room.phase).toBe('reveal')
+    expect(room.callVote(ids[1])).toBe('NOT_DISCUSSION')
+    expect(room.snapshotFor(ids[1]).voteCalls).toBeUndefined()
+  })
+
   it('a death during discussion can tip existing calls into a majority', () => {
     /* one impostor among six, so the deaths below never trip the win check */
     setup(6)

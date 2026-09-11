@@ -278,7 +278,8 @@ export function createApp() {
     socket.on('lobby:start', guard((room, id) => room.start(id)))
     socket.on('game:forceVoting', guard((room, id) => room.forceVoting(id)))
     socket.on('game:callVote', throttledGuard('game:callVote', 250, (room, id) => room.callVote(id)))
-      socket.on('game:rerollWord', throttledGuard('game:rerollWord', 500, (room, id) => room.rerollWord(id)))
+    socket.on('game:rerollWord', throttledGuard('game:rerollWord', 500, (room, id) => room.rerollWord(id)))
+    socket.on('game:callReroll', throttledGuard('game:callReroll', 250, (room, id) => room.callReroll(id)))
     socket.on(
       'describe:submit',
       throttledGuard('describe:submit', 250, (room, id, p) =>

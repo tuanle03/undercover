@@ -239,10 +239,40 @@ export function Dock({ myTurn, unread, openChat }: { myTurn: boolean; unread: nu
     )
   }
 
+  const aliveN = players.filter((p) => p.alive).length
+  const need = Math.floor(aliveN / 2) + 1
+
   if (phase === 'describing') {
     const sp = players.find((p) => p.id === state.turnOrder?.[state.turnIndex ?? 0])
+    const calls = state.voteCalls ?? []
+    const called = calls.includes(you.id)
+    const rerolls = state.rerollsLeft ?? 0
+    const rr = state.rerollCalls ?? []
+    const rrCalled = rr.includes(you.id)
     return (
-      <div className="dock">
+      /* both majority calls ride their own line: the clue composer owns this
+         row on your turn and must not be squeezed to make room for them */
+      <div className="dock describing">
+        {you.alive && (
+          <div className="callrow">
+            {rerolls > 0 && (
+              <button
+                className={`btn sm ${rrCalled ? 'ok' : ''}`}
+                aria-pressed={rrCalled}
+                onClick={() => !rrCalled && void send('game:callReroll')}
+              >
+                {t('reroll_word')} {rr.length}/{need}
+              </button>
+            )}
+            <button
+              className={`btn sm ${called ? 'ok' : 'pri'}`}
+              aria-pressed={called}
+              onClick={() => !called && void send('game:callVote')}
+            >
+              {t('start_vote')} {calls.length}/{need}
+            </button>
+          </div>
+        )}
         {chatBtn}
         {myTurn ? <Composer myTurn autoFocus /> : (
           <div className="status">{t('describe_waiting', { name: sp?.nickname ?? '…' })}</div>
@@ -253,9 +283,7 @@ export function Dock({ myTurn, unread, openChat }: { myTurn: boolean; unread: nu
   }
 
   if (phase === 'discussion') {
-    const alive = players.filter((p) => p.alive).length
     const calls = state.voteCalls ?? []
-    const need = Math.floor(alive / 2) + 1
     const called = calls.includes(you.id)
     return (
       <div className="dock">

@@ -348,7 +348,7 @@ export const en: Record<MsgKey, string> = {
   voice_trouble_badge: 'Voice connection failed',
 
   sys_player_left: '{name} left the game ({role})',
-  sys_word_rerolled: '🔁 The host drew a new word pair',
+  sys_word_rerolled: '🔁 A new word pair was drawn',
 
   err_NAME_LENGTH: 'Name must be 2-20 characters',
   err_GAME_IN_PROGRESS: 'Game in progress — try again after this round',
@@ -373,8 +373,8 @@ export const en: Record<MsgKey, string> = {
   err_NOT_YOUR_TURN: 'Not your turn yet',
   err_ALREADY_DESCRIBED: 'You already described',
   err_DESC_LENGTH: 'Description must be 1-120 characters',
-  err_NOT_DISCUSSION: 'Not in the discussion phase',
-  err_NOT_REVEAL: 'Words can only be redrawn during reveal',
+  err_NOT_DISCUSSION: 'You cannot call a vote right now',
+  err_NOT_REVEAL: 'Words can only be redrawn in round 1',
   err_NO_REROLLS: 'No redraws left',
   err_AVATAR_TAKEN: 'That character is already taken',
   err_INVALID_AVATAR: 'Invalid character',

@@ -144,13 +144,15 @@ export type ClientRoomState = {
   descriptions?: Record<string, string>
   you: { id: string; role?: Role; word?: string; alive: boolean; isHost: boolean }
   players: PublicPlayer[]
-  /** host word-redraws remaining, present during reveal only */
+  /** word-redraws remaining — present only while a redraw is on the table (round 1) */
   rerollsLeft?: number
+  /** who has asked to redraw the words — majority of the living swaps them (round 1 only) */
+  rerollCalls?: string[]
   /** full-game clue log, grouped by round on the evidence board */
   clues?: ClueEntry[]
   /** suspicion threads: voterless social signals, from -> to, visible to all */
   threads?: Record<string, string>
-  /** who has asked to open the vote — majority of the living starts it (discussion only) */
+  /** who has asked to open the vote — majority of the living starts it (describing + discussion) */
   voteCalls?: string[]
   lastResult?: LastResult
   /** who owes the table a guess — the eliminated Mr. White, or the last one standing */

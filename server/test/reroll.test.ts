@@ -68,9 +68,80 @@ describe('game:rerollWord', () => {
     expect(room.snapshotFor(ids[0]).rerollsLeft).toBe(2)
   })
 
-  it('snapshot exposes rerollsLeft only during reveal', () => {
+  it('snapshot exposes rerollsLeft while a redraw is on the table', () => {
     expect(room.snapshotFor(ids[0]).rerollsLeft).toBe(2)
     vi.advanceTimersByTime(room.settings.revealSecs * 1000 + 10)
+    expect(room.phase).toBe('describing')
+    expect(room.snapshotFor(ids[0]).rerollsLeft).toBe(2) // round 1 describing still offers it
+  })
+})
+
+/** Skip a whole round by clue, all-skip ballot, and the result clock. */
+function playARound() {
+  while (room.phase === 'describing') {
+    room.submitDescription(room.turnOrder[room.turnIndex], 'x')
+  }
+  room.forceVoting(ids[0])
+  for (const id of ids) room.castVote(id, 'skip')
+  vi.advanceTimersByTime(room.settings.resultSecs * 1000 + 10)
+}
+
+describe('game:callReroll', () => {
+  const civWord = () => [...room.players.values()].find((p) => p.role === 'civilian')!.word
+
+  it('a majority of the living redraws the pair, keeps roles, drops the round-1 clues, restarts at reveal', () => {
+    const before = wordsOf()
+    const wordBefore = civWord()
+    vi.advanceTimersByTime(room.settings.revealSecs * 1000 + 10)
+    expect(room.phase).toBe('describing')
+    room.submitDescription(room.turnOrder[room.turnIndex], 'a clue for the old word')
+    expect(room.clueLog).toHaveLength(1)
+
+    expect(room.callReroll(ids[0])).toBeNull() // the host counts once like anyone
+    expect(room.callReroll(ids[0])).toBeNull() // duplicate is a no-op
+    expect(room.callReroll(ids[1])).toBeNull()
+    expect(room.phase).toBe('describing') // 2 of 5 is not a majority
+    expect(room.callReroll(ids[2])).toBeNull()
+
+    expect(room.phase).toBe('reveal')
+    expect(room.round).toBe(1)
+    expect(room.rerollsLeft).toBe(1)
+    expect(room.clueLog).toEqual([]) // clues described a word nobody holds now
+    expect(room.descriptions).toEqual({})
+    expect(civWord()).not.toBe(wordBefore)
+    const after = wordsOf()
+    for (const [id, b] of before) expect(after.get(id)!.role).toBe(b.role)
+  })
+
+  it('below the majority nothing changes', () => {
+    const wordBefore = civWord()
+    expect(room.callReroll(ids[0])).toBeNull()
+    expect(room.callReroll(ids[1])).toBeNull()
+    expect(room.phase).toBe('reveal')
+    expect(room.rerollsLeft).toBe(2)
+    expect(civWord()).toBe(wordBefore)
+    expect(room.snapshotFor(ids[3]).rerollCalls).toEqual([ids[0], ids[1]])
+  })
+
+  it('refused once the table has moved past round 1', () => {
+    vi.advanceTimersByTime(room.settings.revealSecs * 1000 + 10)
+    playARound()
+    expect(room.round).toBe(2)
+    expect(room.phase).toBe('describing')
+    expect(room.callReroll(ids[0])).toBe('NOT_REVEAL')
     expect(room.snapshotFor(ids[0]).rerollsLeft).toBeUndefined()
+    expect(room.snapshotFor(ids[0]).rerollCalls).toBeUndefined()
+  })
+
+  it('refused once the redraw budget is spent', () => {
+    expect(room.rerollWord(ids[0])).toBeNull()
+    expect(room.rerollWord(ids[0])).toBeNull()
+    expect(room.rerollsLeft).toBe(0)
+    expect(room.callReroll(ids[1])).toBe('NO_REROLLS')
+  })
+
+  it('rejects spectators', () => {
+    room.forfeit(ids[4])
+    expect(room.callReroll(ids[4])).toBe('ELIMINATED')
   })
 })
