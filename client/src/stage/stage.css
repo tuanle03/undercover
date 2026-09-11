@@ -224,6 +224,7 @@ button:focus-visible{outline:2px solid var(--lamp);outline-offset:2px}
 #rerollrow{display:flex;justify-content:center;margin-top:10px}
 #rerollbtn{font-family:var(--disp);font-weight:700;font-size:12px;color:#6B5B45;border:1.5px dashed #A98F5F;padding:5px 12px;border-radius:8px}
 #rerollbtn:hover{color:#4A3512;border-color:#4A3512}
+#rerollbtn.on{color:#2F5B3A;border-style:solid;border-color:#2F5B3A}
 
 /* ============ VERDICT ============ */
 #verdictwrap{position:absolute;inset:0;z-index:56;display:none;align-items:center;justify-content:center;flex-direction:column;gap:20px}

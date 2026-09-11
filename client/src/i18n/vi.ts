@@ -368,7 +368,7 @@ export const vi = {
 
   // ---- system chat messages (from server sys codes)
   sys_player_left: '{name} đã rời game ({role})',
-  sys_word_rerolled: '🔁 Host đã đổi bộ từ mới',
+  sys_word_rerolled: '🔁 Bàn đã bốc bộ từ mới',
 
   // ---- server error codes
   err_NAME_LENGTH: 'Tên phải từ 2-20 ký tự',
@@ -394,8 +394,8 @@ export const vi = {
   err_NOT_YOUR_TURN: 'Chưa tới lượt bạn',
   err_ALREADY_DESCRIBED: 'Bạn đã mô tả rồi',
   err_DESC_LENGTH: 'Mô tả 1-120 ký tự',
-  err_NOT_DISCUSSION: 'Không ở giai đoạn thảo luận',
-  err_NOT_REVEAL: 'Chỉ đổi từ lúc đang xem từ',
+  err_NOT_DISCUSSION: 'Chưa thể kêu gọi bỏ phiếu lúc này',
+  err_NOT_REVEAL: 'Chỉ đổi từ được ở vòng 1',
   err_NO_REROLLS: 'Hết lượt đổi từ rồi',
   err_AVATAR_TAKEN: 'Nhân vật này đã có người chọn',
   err_INVALID_AVATAR: 'Nhân vật không hợp lệ',

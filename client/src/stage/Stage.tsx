@@ -546,6 +546,11 @@ function DossierCard() {
   const isMrWhite = you.role === 'mrwhite'
   const rerolls = state.rerollsLeft ?? 0
   const word = isMrWhite ? t('mrwhite_card') : (you.word ?? '…')
+  /* the redraw is the table's call, not the host's: everyone gets the button and
+     the count comes from the server, which is the only place that knows it */
+  const calls = state.rerollCalls ?? []
+  const need = Math.floor(state.players.filter((p) => p.alive).length / 2) + 1
+  const called = calls.includes(you.id)
 
   return (
     <div id="dossier">
@@ -558,10 +563,15 @@ function DossierCard() {
             <span id="secretword">{word}</span>
           </div>
         </div>
-        {you.isHost && rerolls > 0 && (
+        {you.alive && rerolls > 0 && (
           <div id="rerollrow">
-            <button id="rerollbtn" onClick={() => void send('game:rerollWord')}>
-              ↺ {t('reroll_word')} ({t('rerolls_left', { n: rerolls })})
+            <button
+              id="rerollbtn"
+              className={called ? 'on' : ''}
+              aria-pressed={called}
+              onClick={() => !called && void send('game:callReroll')}
+            >
+              {t('reroll_word')} {calls.length}/{need} ({t('rerolls_left', { n: rerolls })})
             </button>
           </div>
         )}

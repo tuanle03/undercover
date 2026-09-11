@@ -84,8 +84,10 @@ export class Room {
   turnOrder: string[] = []
   turnIndex = 0
   descriptions: Record<string, string> = {}
-  /** who has asked to open the vote this discussion — majority triggers it */
+  /** who has asked to open the vote — majority triggers it */
   voteCalls = new Set<string>()
+  /** who has asked to redraw a repeated word — majority triggers it (round 1 only) */
+  rerollCalls = new Set<string>()
   clueLog: ClueEntry[] = []
   threads = new Map<string, string>() // suspicion: from -> to, round-scoped
   rerollsLeft = 0
@@ -267,13 +269,17 @@ export class Room {
       turnIndex: this.phase === 'describing' ? this.turnIndex : undefined,
       descriptions:
         this.phase === 'lobby' || this.phase === 'game_over' ? undefined : this.descriptions,
-      rerollsLeft: this.phase === 'reveal' ? this.rerollsLeft : undefined,
+      rerollsLeft: this.canReroll() ? this.rerollsLeft : undefined,
+      rerollCalls: this.canReroll() ? [...this.rerollCalls] : undefined,
       clues: this.phase === 'lobby' ? undefined : this.clueLog,
       threads:
         this.phase === 'describing' || this.phase === 'discussion'
           ? Object.fromEntries(this.threads)
           : undefined,
-      voteCalls: this.phase === 'discussion' ? [...this.voteCalls] : undefined,
+      voteCalls:
+        this.phase === 'discussion' || this.phase === 'describing'
+          ? [...this.voteCalls]
+          : undefined,
       you: {
         id,
         role: roleVisible ? me.role : undefined,
@@ -432,13 +438,18 @@ export class Room {
       this.tightenVoteClock() /* one fewer ballot to wait on */
     }
     if (this.settleOrContinue()) return
+    /* a death shrinks the table: the remaining calls may now be a majority */
+    this.rerollCalls.delete(id)
+    if (this.canReroll() && this.rerollsLeft > 0 && this.rerollCalls.size * 2 > this.alive().length) {
+      this.redraw()
+      return
+    }
     if (this.phase === 'describing' && this.turnOrder[this.turnIndex] === id) {
       if (this.descriptions[id] === undefined) this.descriptions[id] = ''
       this.nextTurn()
       return
     }
-    /* a death shrinks the table: the remaining calls may now be a majority */
-    if (this.phase === 'discussion') {
+    if (this.phase === 'discussion' || this.phase === 'describing') {
       this.voteCalls.delete(id)
       if (this.voteCalls.size * 2 > this.alive().length) {
         this.enterVoting()
@@ -510,6 +521,8 @@ export class Room {
     this.clueLog = []
     this.threads.clear()
     this.rerollsLeft = 2
+    this.rerollCalls.clear()
+    this.voteCalls.clear()
     this.setPhase('reveal', this.settings.revealSecs, () => this.enterDescribing())
     return null
   }
@@ -524,7 +537,42 @@ export class Room {
     if (!p?.isHost) return 'ONLY_HOST'
     if (this.phase !== 'reveal') return 'NOT_REVEAL'
     if (this.rerollsLeft <= 0) return 'NO_REROLLS'
+    this.redraw()
+    return null
+  }
+
+  /** A redraw is only on the table while the words are still fresh: round 1,
+      before anyone has voted on them. */
+  private canReroll(): boolean {
+    return (this.phase === 'reveal' || this.phase === 'describing') && this.round === 1
+  }
+
+  /**
+   * Any living player may ask for a redraw — the pair turning out to be one the
+   * table already played is something only the table can see. Strictly more than
+   * half of the living asking swaps it, on the same budget as the host redraw.
+   */
+  callReroll(byId: string): string | null {
+    const p = this.players.get(byId)
+    if (!p) return 'NOT_IN_ROOM'
+    if (!this.canReroll()) return 'NOT_REVEAL'
+    if (!p.alive) return 'ELIMINATED'
+    if (this.rerollsLeft <= 0) return 'NO_REROLLS'
+    if (this.rerollCalls.has(byId)) return null
+    this.rerollCalls.add(byId)
+    if (this.rerollCalls.size * 2 > this.alive().length) this.redraw()
+    else this.broadcastState()
+    return null
+  }
+
+  /**
+   * Swap the pair, keep the roles, and restart the round at reveal. Clues given
+   * for the old word describe a word nobody holds any more, so they go with it.
+   */
+  private redraw(): void {
     this.rerollsLeft--
+    this.rerollCalls.clear()
+    this.voteCalls.clear()
     const { pair } = pickPair(this.usedPairs, this.settings.wordPack)
     const [civWord, ucWord] = Math.random() < 0.5 ? pair : [pair[1], pair[0]]
     this.wordPair = [civWord, ucWord]
@@ -534,9 +582,11 @@ export class Room {
           player.role === 'civilian' ? civWord : player.role === 'undercover' ? ucWord : undefined
       }
     }
-    this.systemChat('word_rerolled', { name: p.nickname })
+    this.descriptions = {}
+    this.clueLog = this.clueLog.filter((c) => c.round !== this.round)
+    this.threads.clear()
+    this.systemChat('word_rerolled')
     this.setPhase('reveal', this.settings.revealSecs, () => this.enterDescribing())
-    return null
   }
 
   protected enterDescribing(): void {
@@ -606,12 +656,13 @@ export class Room {
     return null
   }
 
-  /** Any living player may ask to open the vote; once strictly more than half
-      of the living table has asked, voting begins immediately. */
+  /** Any living player may ask to open the vote — while clues are still being
+      typed as much as during discussion; once strictly more than half of the
+      living table has asked, voting begins immediately. */
   callVote(byId: string): string | null {
     const p = this.players.get(byId)
     if (!p) return 'NOT_IN_ROOM'
-    if (this.phase !== 'discussion') return 'NOT_DISCUSSION'
+    if (this.phase !== 'discussion' && this.phase !== 'describing') return 'NOT_DISCUSSION'
     if (!p.alive) return 'ELIMINATED'
     if (this.voteCalls.has(byId)) return null
     this.voteCalls.add(byId)
@@ -621,6 +672,11 @@ export class Room {
   }
 
   protected enterVoting(): void {
+    /* a vote called mid-round leaves turns unspoken — mark them the way the
+       describe clock does, so "never described" reads the same either way */
+    if (this.phase === 'describing') {
+      for (const p of this.alive()) this.descriptions[p.id] ??= ''
+    }
     this.voteCalls.clear()
     for (const p of this.players.values()) p.vote = null
     this.threads.clear() // votes replace suspicion threads

@@ -121,6 +121,10 @@ html[data-vw="phone"] #stage .wordpill+.banner{top:calc(144px + var(--sa-t))}
    unbalanced, and equal flanks are also what let the primary centre exactly. */
 .dock .btn.icon{width:52px;min-height:52px;border-radius:16px}
 .dock .btn.icon svg{width:22px;height:22px}
+/* describing carries the majority calls as well as the clue composer: they get
+   their own line above the row so the composer keeps its full width */
+.dock.describing{flex-wrap:wrap}
+.dock .callrow{flex:0 0 100%;order:-1;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-bottom:2px}
 .dock .chatbtn{position:relative}
 .dock .chatbtn .n{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--lamp);color:var(--lamp-ink);
   font-size:11px;font-family:var(--disp);font-weight:800;display:none;place-items:center}
